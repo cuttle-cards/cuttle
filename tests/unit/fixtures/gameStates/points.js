@@ -35,22 +35,26 @@ const gameStateRow = {
 
 export const points = {
   gameState: {
-    p0: {
-      hand: [ Card.ACE_OF_SPADES ],
-      points: [
-        Card.TEN_OF_SPADES,
-        {
-          ...Card.EIGHT_OF_DIAMONDS,
-          attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
-        },
-      ],
-      faceCards: [ Card.KING_OF_SPADES ],
-    },
-    p1: {
-      hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
-      points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS ],
-      faceCards: [],
-    },
+    players: [
+      {
+        hand: [ Card.ACE_OF_SPADES ],
+        points: [
+          Card.TEN_OF_SPADES,
+          {
+            ...Card.EIGHT_OF_DIAMONDS,
+            attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
+          },
+        ],
+        faceCards: [ Card.KING_OF_SPADES ],
+        seenCards: [],
+      },
+      {
+        hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
+        points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS ],
+        faceCards: [],
+        seenCards: [],
+      },
+    ],
     deck: [ Card.SEVEN_OF_SPADES, Card.SEVEN_OF_CLUBS,
       Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS,
       Card.EIGHT_OF_CLUBS, Card.NINE_OF_CLUBS, Card.TEN_OF_CLUBS, Card.QUEEN_OF_CLUBS, Card.KING_OF_CLUBS,

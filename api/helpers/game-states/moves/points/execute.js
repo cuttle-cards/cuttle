@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
+const { ruleSetFor } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Play Points',
@@ -29,14 +30,20 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true, // synchronous helper
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
+    ruleSetFor(currentState, ruleSet);
+
     const { cardId } = requestedMove;
     let result = _.cloneDeep(currentState);
 
-    const player = playedBy ? result.p1 : result.p0;
+    const player = result.players[playedBy];
     const cardIndex = player.hand.findIndex(({ id }) => id === cardId);
 
     player.points.push(...player.hand.splice(cardIndex, 1));

@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { ruleSetFor } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to resolve pending one-off and counters',
@@ -31,11 +32,17 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
-  fn: ({ currentState, playedBy }, exits) => {
+  fn: ({ currentState, playedBy, ruleSet }, exits) => {
     try {
+      ruleSetFor(currentState, ruleSet);
+
 
       // Must be COUNTERING phase
       if (currentState.phase !== GamePhase.COUNTERING) {

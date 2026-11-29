@@ -1,4 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
+const { ruleSetFor } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Counter One-Off',
@@ -29,14 +30,20 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true, // synchronous helper
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
+    ruleSetFor(currentState, ruleSet);
+
     let result = _.cloneDeep(currentState);
 
     const { cardId } = requestedMove;
-    const player = playedBy ? result.p1 : result.p0;
+    const player = result.players[playedBy];
     const cardIndex = player.hand.findIndex(({ id }) => id === cardId);
     const targetCard = result.twos[result.twos.length - 1] ?? result.oneOff;
     const [ playedCard ] = player.hand.splice(cardIndex, 1);

@@ -46,16 +46,20 @@ export const resolveThree = {
     revealedCards: [],
     turn: 1,
     phase: GamePhase.MAIN,
-    p0: {
-      hand: [ Card.TEN_OF_HEARTS ],
-      points: [],
-      faceCards: [],
-    },
-    p1: {
-      hand: [ Card.TEN_OF_DIAMONDS ],
-      points: [ Card.ACE_OF_HEARTS ],
-      faceCards: [],
-    },
+    players: [
+      {
+        hand: [ Card.TEN_OF_HEARTS ],
+        points: [],
+        faceCards: [],
+        seenCards: [],
+      },
+      {
+        hand: [ Card.TEN_OF_DIAMONDS ],
+        points: [ Card.ACE_OF_HEARTS ],
+        faceCards: [],
+        seenCards: [],
+      },
+    ],
     deck: [
       Card.ACE_OF_CLUBS, Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, 
       Card.FIVE_OF_CLUBS, Card.SIX_OF_CLUBS, Card.SEVEN_OF_CLUBS, Card.EIGHT_OF_CLUBS, 

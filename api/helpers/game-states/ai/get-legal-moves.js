@@ -20,10 +20,14 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
-  fn: ({ currentState, playedBy, priorStates }, exits) => {
+  fn: ({ currentState, playedBy, priorStates, ruleSet }, exits) => {
     // RESOLVE_FOUR is retained in the enum so stored games still render, but its move helper is
     // gone -- fours now complete through revealFour and discardFour -- so it must not be looked up here.
     const disallowedMoveTypes = [ 'DEAL', 'CONCEDE', 'STALEMATE_REQUEST', 'STALEMATE_ACCEPT', 'FIZZLE', 'LOADFIXTURE', 'RESOLVE_FOUR' ];
@@ -35,8 +39,8 @@ module.exports = {
         .getMoveBodiesForMoveType(currentState, playedBy, moveType);
       for (let possibleMove of possibleCardsAndTargets) {
         try {
-          validate(currentState, possibleMove, playedBy, priorStates);
-          const legalMove = execute(currentState, possibleMove, playedBy, priorStates);
+          validate(currentState, possibleMove, playedBy, priorStates, ruleSet);
+          const legalMove = execute(currentState, possibleMove, playedBy, priorStates, ruleSet);
           res.push(legalMove);
         } catch {
           continue;

@@ -1,4 +1,5 @@
 const TargetType = require('../../../../../utils/TargetType.json');
+const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Resolve Nine One-Off',
@@ -20,9 +21,10 @@ module.exports = {
   fn: ({ currentState, playedBy }, exits) => {
     const result = _.cloneDeep(currentState);
 
-    // the user who played the one off is the opposite of the one who is resolving it. 
-    const opponent = playedBy ? result.p1 : result.p0;
-    const player = playedBy ? result.p0 : result.p1;
+    // the user who played the one off is the opposite of the one who is resolving it, until
+    // oneOffTargetPNum records the target (1c)
+    const opponent = result.players[playedBy];
+    const player = result.players[defaultOpponentPNum(result, playedBy)];
 
     // Cards go onto the deck face down, and the deck is drawn from the front
     const topDeck = (card) => result.deck.unshift({ ...card, attachments: [] });

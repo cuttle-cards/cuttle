@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
+const { ruleSetFor } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Discard a Jack via a seven',
@@ -31,15 +32,21 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
 
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
+    ruleSetFor(currentState, ruleSet);
+
     let result = _.cloneDeep(currentState);
 
     const { cardId } = requestedMove;
-    const player = playedBy ? result.p1 : result.p0;
+    const player = result.players[playedBy];
     const cardIndex = result.deck.findIndex(({ id }) => id === cardId);
 
     // Remove discarded card from the deck

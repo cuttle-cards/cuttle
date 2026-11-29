@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { ruleSetFor, defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to counter pending one-off',
@@ -31,11 +32,17 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     try {
+      ruleSetFor(currentState, ruleSet);
+
 
       // Must be COUNTERING phase
       if (currentState.phase !== GamePhase.COUNTERING) {
@@ -46,7 +53,7 @@ module.exports = {
         throw new BadRequestError('You cannot counter unless there is a one-off pending');
       }
 
-      const player = playedBy ? currentState.p1 : currentState.p0;
+      const player = currentState.players[playedBy];
       const playedCard = player.hand.find(({ id }) => requestedMove.cardId === id);
       if (!playedCard) {
         throw new BadRequestError('game.snackbar.global.playFromHand');
@@ -58,7 +65,7 @@ module.exports = {
         throw new BadRequestError('Waiting for opponent to counter');
       }
 
-      const opponent = playedBy ? currentState.p0 : currentState.p1;
+      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
       const queenCount = opponent.faceCards.filter(({ rank }) => rank === 12).length;
       if (queenCount) {
         throw new BadRequestError('game.snackbar.global.blockedByQueen');

@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { ruleSetFor, whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to play Jack',
@@ -31,14 +32,20 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
 
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     try {
-      const player = playedBy ? currentState.p1 : currentState.p0;
-      const opponent = playedBy ? currentState.p0 : currentState.p1;
+      ruleSetFor(currentState, ruleSet);
+
+      const player = currentState.players[playedBy];
+      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
 
       const playedCard = player.hand.find(({ id }) => id === requestedMove.cardId);
       const targetCard = opponent.points.find(({ id }) => id === requestedMove.targetId);
@@ -49,7 +56,7 @@ module.exports = {
       }
 
       // Must be player's turn
-      if (currentState.turn % 2 !== playedBy) {
+      if (whoseTurn(currentState, ruleSet) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 

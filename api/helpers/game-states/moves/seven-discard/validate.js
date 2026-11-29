@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { ruleSetFor, whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to seven-discard',
@@ -31,22 +32,29 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
 
   sync: true,
 
-  fn: ({ requestedMove, currentState, playedBy }, exits) => {
+  fn: ({ requestedMove, currentState, playedBy, ruleSet }, exits) => {
     try {
-      // Determine opponent (opponent is the other player)
-      const opponent = playedBy ? currentState.p0 : currentState.p1;
+      ruleSetFor(currentState, ruleSet);
+
+      // Determine opponent (opponent is the other player). At three players the jacks must be
+      // unplayable against every opponent; see C4 in docs/three-player-cuttle.md
+      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
 
       // Get the top two cards from the deck
       const topTwoCards = currentState.deck.slice(0, 2);
       const playedCard = topTwoCards.find(({ id }) => id === requestedMove.cardId);
 
       // Check if it's the player's turn
-      if (currentState.turn % 2 !== playedBy) {
+      if (whoseTurn(currentState, ruleSet) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 

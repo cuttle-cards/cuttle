@@ -1,6 +1,7 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const MoveType = require('../../../../../utils/MoveType.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { ruleSetFor } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request for Stalemate',
@@ -33,10 +34,16 @@ module.exports = {
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
-  fn: ({ currentState, priorStates }, exits) => {
+  fn: ({ currentState, priorStates, ruleSet }, exits) => {
     try {
+      ruleSetFor(currentState, ruleSet);
+
 
       // Must not already be considering a stalemate
       if (currentState.phase === GamePhase.CONSIDERING_STALEMATE) {

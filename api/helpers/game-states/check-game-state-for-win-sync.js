@@ -1,4 +1,5 @@
 const MoveType = require('../../../utils/MoveType.json');
+const { ruleSetFor } = require('../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Check Game State for win synchronously',
@@ -16,11 +17,17 @@ module.exports = {
       description: 'Passes Count',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
-  fn: function ({ gameState, numPasses }, exits) {
+  fn: function ({ gameState, numPasses, ruleSet }, exits) {
+    ruleSetFor(gameState, ruleSet);
+
     const checkWin = (pNum) => {
-      const player = pNum ? gameState.p1 : gameState.p0;
+      const player = gameState.players[pNum];
       const points = player.points?.reduce((sum, { rank }) => sum + rank, 0);
       const kings = player.faceCards?.filter((faceCard) => faceCard.rank === 13).length;
       switch (kings) {

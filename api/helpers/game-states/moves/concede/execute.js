@@ -1,3 +1,5 @@
+const { ruleSetFor } = require('../../../../../utils/variants');
+
 module.exports = {
   friendlyName: 'Concede',
   description: 'Forfeit the game, declaring your opponent the winner',
@@ -24,10 +26,16 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
+    ruleSetFor(currentState, ruleSet);
+
     const result = {
       ...(_.cloneDeep(currentState)),
       moveType: requestedMove.moveType, // MoveType.CONCEDE

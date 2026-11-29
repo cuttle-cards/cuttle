@@ -47,16 +47,20 @@ export const resolveNine = {
     revealedCards: [],
     turn: 3,
     phase: GamePhase.MAIN,
-    p0: {
-      hand: [],
-      points: [ Card.ACE_OF_HEARTS, Card.TEN_OF_HEARTS ],
-      faceCards: [],
-    },
-    p1: {
-      hand: [],
-      points: [],
-      faceCards: [],
-    },
+    players: [
+      {
+        hand: [],
+        points: [ Card.ACE_OF_HEARTS, Card.TEN_OF_HEARTS ],
+        faceCards: [],
+        seenCards: [],
+      },
+      {
+        hand: [],
+        points: [],
+        faceCards: [],
+        seenCards: [],
+      },
+    ],
     deck: [
       Card.JACK_OF_CLUBS,
       Card.ACE_OF_CLUBS, Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS, 
