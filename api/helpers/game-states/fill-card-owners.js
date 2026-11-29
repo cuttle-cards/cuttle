@@ -53,27 +53,19 @@ module.exports = {
       description: 'GameState whose card owners should be filled in',
       required: true,
     },
-    playerCount: {
-      type: 'number',
-      description: 'Number of players in the game',
-      defaultsTo: 2,
-    },
   },
   sync: true,
 
-  fn: ({ gameState, playerCount }, exits) => {
+  fn: ({ gameState }, exits) => {
     try {
       const result = _.cloneDeep(gameState);
+      const playerCount = result.players.length;
 
-      for (let pNum = 0; pNum < playerCount; pNum++) {
-        const player = result[`p${pNum}`];
-        if (!player) {
-          continue;
-        }
+      result.players.forEach((player, pNum) => {
         [ 'hand', 'points', 'faceCards' ].forEach((column) => {
           (player[column] ?? []).forEach((card) => fillOwnersInColumn(card, pNum, playerCount));
         });
-      }
+      });
 
       // Legacy twos carry no owners: counters alternate starting with the caster's opponent
       (result.twos ?? []).forEach((two, index) => {

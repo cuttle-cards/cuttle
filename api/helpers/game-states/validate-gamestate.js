@@ -132,8 +132,7 @@ module.exports = {
       };
 
       sails.helpers.gameStates.validateAllCards(gameStateUpdated);
-      validateFieldOwners(gameStateUpdated.p0, 0);
-      validateFieldOwners(gameStateUpdated.p1, 1);
+      gameStateUpdated.players.forEach(validateFieldOwners);
 
       return exits.success(gameStateUpdated);
     } catch (err) {
