@@ -5,23 +5,25 @@ import MoveType from '../../../../utils/MoveType.json';
 
 // Seven Of Spades appears twice
 const duplicateCard = {
-  p0: {
-    hand: [ Card.ACE_OF_SPADES ],
-    points: [
-      Card.TEN_OF_SPADES,
-      {
-        ...Card.EIGHT_OF_DIAMONDS,
-        attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
-      },
-    ],
-    faceCards: [ Card.KING_OF_SPADES ],
-  },
-  p1: {
-    hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
-    // Extra seven of spades
-    points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS, Card.SEVEN_OF_SPADES ],
-    faceCards: [],
-  },
+  players: [
+    {
+      hand: [ Card.ACE_OF_SPADES ],
+      points: [
+        Card.TEN_OF_SPADES,
+        {
+          ...Card.EIGHT_OF_DIAMONDS,
+          attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
+        },
+      ],
+      faceCards: [ Card.KING_OF_SPADES ],
+    },
+    {
+      hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
+      // Extra seven of spades
+      points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS, Card.SEVEN_OF_SPADES ],
+      faceCards: [],
+    },
+  ],
   deck: [ Card.SEVEN_OF_SPADES, Card.SEVEN_OF_CLUBS,
     Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS,
     Card.EIGHT_OF_CLUBS, Card.NINE_OF_CLUBS, Card.TEN_OF_CLUBS, Card.QUEEN_OF_CLUBS, Card.KING_OF_CLUBS,
@@ -52,22 +54,24 @@ const duplicateCard = {
 };
   // p1 points contains invalid card
 const invalidCard = {
-  p0: {
-    hand: [ Card.ACE_OF_SPADES ],
-    points: [
-      Card.TEN_OF_SPADES,
-      {
-        ...Card.EIGHT_OF_DIAMONDS,
-        attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
-      },
-    ],
-    faceCards: [ Card.KING_OF_SPADES ],
-  },
-  p1: {
-    hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
-    points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS, { suit: 14, rank: 10, id: 'HA', attachments: [] } ],
-    faceCards: [],
-  },
+  players: [
+    {
+      hand: [ Card.ACE_OF_SPADES ],
+      points: [
+        Card.TEN_OF_SPADES,
+        {
+          ...Card.EIGHT_OF_DIAMONDS,
+          attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
+        },
+      ],
+      faceCards: [ Card.KING_OF_SPADES ],
+    },
+    {
+      hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
+      points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS, { suit: 14, rank: 10, id: 'HA', attachments: [] } ],
+      faceCards: [],
+    },
+  ],
   deck: [ Card.SEVEN_OF_SPADES, Card.SEVEN_OF_CLUBS,
     Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS,
     Card.EIGHT_OF_CLUBS, Card.NINE_OF_CLUBS, Card.TEN_OF_CLUBS, Card.QUEEN_OF_CLUBS, Card.KING_OF_CLUBS,
@@ -98,22 +102,24 @@ const invalidCard = {
 };
 // Missing Card.ACE_OF_CLUBS
 const missingCard = {
-  p0: {
-    hand: [ Card.ACE_OF_SPADES ],
-    points: [
-      Card.TEN_OF_SPADES,
-      {
-        ...Card.EIGHT_OF_DIAMONDS,
-        attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
-      },
-    ],
-    faceCards: [ Card.KING_OF_SPADES ],
-  },
-  p1: {
-    hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
-    points: [ Card.TEN_OF_HEARTS ],
-    faceCards: [],
-  },
+  players: [
+    {
+      hand: [ Card.ACE_OF_SPADES ],
+      points: [
+        Card.TEN_OF_SPADES,
+        {
+          ...Card.EIGHT_OF_DIAMONDS,
+          attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
+        },
+      ],
+      faceCards: [ Card.KING_OF_SPADES ],
+    },
+    {
+      hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
+      points: [ Card.TEN_OF_HEARTS ],
+      faceCards: [],
+    },
+  ],
   deck: [ Card.SEVEN_OF_SPADES, Card.SEVEN_OF_CLUBS,
     Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS,
     Card.EIGHT_OF_CLUBS, Card.NINE_OF_CLUBS, Card.TEN_OF_CLUBS, Card.QUEEN_OF_CLUBS, Card.KING_OF_CLUBS,
@@ -144,22 +150,24 @@ const missingCard = {
 };
 
 const scrapAttachments = {
-  p0: {
-    hand: [ Card.ACE_OF_SPADES ],
-    points: [
-      Card.TEN_OF_SPADES,
-      {
-        ...Card.EIGHT_OF_DIAMONDS,
-        attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
-      },
-    ],
-    faceCards: [ Card.KING_OF_SPADES ],
-  },
-  p1: {
-    hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
-    points: [ Card.TEN_OF_HEARTS ],
-    faceCards: [],
-  },
+  players: [
+    {
+      hand: [ Card.ACE_OF_SPADES ],
+      points: [
+        Card.TEN_OF_SPADES,
+        {
+          ...Card.EIGHT_OF_DIAMONDS,
+          attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
+        },
+      ],
+      faceCards: [ Card.KING_OF_SPADES ],
+    },
+    {
+      hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
+      points: [ Card.TEN_OF_HEARTS ],
+      faceCards: [],
+    },
+  ],
   deck: [ Card.SEVEN_OF_SPADES, Card.SEVEN_OF_CLUBS,
     Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS,
     Card.EIGHT_OF_CLUBS, Card.NINE_OF_CLUBS, Card.TEN_OF_CLUBS, Card.QUEEN_OF_CLUBS, Card.KING_OF_CLUBS,

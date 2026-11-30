@@ -1,6 +1,7 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const MoveType = require('../../../../../utils/MoveType.json');
 const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Resolve One-Off',
@@ -30,7 +31,11 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true, // synchronous helper
   fn: ({ currentState, requestedMove, playedBy }, exits) => {
@@ -54,7 +59,7 @@ module.exports = {
       twos: [],
     };
 
-    const activePlayer = result.turn % 2 === 0 ? result.p0 : result.p1;
+    const activePlayer = result.players[whoseTurn(result)];
     const playerMustDiscard = activePlayer.hand.length > HAND_LIMIT;
 
     // If one-off fizzles, make no other changes

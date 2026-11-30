@@ -1,3 +1,5 @@
+const { defaultOpponentPNum } = require('../../../../../utils/variants');
+
 module.exports = {
   friendlyName: 'Resolve Six One-Off',
 
@@ -14,8 +16,6 @@ module.exports = {
   fn: ({ currentState }, exits) => {
     const result = _.cloneDeep(currentState);
 
-    const { p0, p1 } = result;
-    
     const scrapRoyalsAndSwapStolenPoints = (player, opponent) => {
       // Scrap the face cards
       result.scrap.push(...player.faceCards);
@@ -34,8 +34,10 @@ module.exports = {
       });
     };
     
-    scrapRoyalsAndSwapStolenPoints(p0, p1);
-    scrapRoyalsAndSwapStolenPoints(p1, p0);
+    // Parity only names the right owner at two players; 1b (#1496) returns each card to its stored owner
+    result.players.forEach((player, pNum) => {
+      scrapRoyalsAndSwapStolenPoints(player, result.players[defaultOpponentPNum(result, pNum)]);
+    });
 
     return exits.success(result);
   },

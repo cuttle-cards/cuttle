@@ -5,6 +5,7 @@ const ForbiddenError = require('../../errors/forbiddenError');
 const BadRequestError = require('../../errors/badRequestError');
 const ConflictError = require('../../errors/conflictError');
 const GameStatus = require('../../../utils/GameStatus.json');
+const { resolveRuleSet } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   let game;
@@ -48,13 +49,19 @@ module.exports = async function (req, res) {
       throw new ConflictError('game', game.id, 'Can\'t make move: this game is over');
     }
 
+    const ruleSet = resolveRuleSet(game);
+
     // Move must be legal in current state
-    validate(gameState, req.body, playedBy, game.gameStates);
+    validate(gameState, req.body, playedBy, game.gameStates, ruleSet);
 
     ///////////////////////////////
     // Execute & Publish Changes //
     ///////////////////////////////
-    const updatedState = updateRevealedCards(gameState, execute(gameState, req.body, playedBy, game.gameStates));
+    const updatedState = updateRevealedCards(
+      gameState,
+      execute(gameState, req.body, playedBy, game.gameStates, ruleSet),
+      ruleSet,
+    );
     const gameStateRow = await saveGamestate(updatedState);
     game.gameStates.push(gameStateRow);
     await publishGameState(game, { ...updatedState, id: gameStateRow.id });

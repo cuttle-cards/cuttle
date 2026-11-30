@@ -114,9 +114,8 @@ A GameState record represents one move made by a player and the resulting game s
 * revealedCards: `Array<String>` \- cards in a hand or the deck that both players have seen, e.g. picked from the scrap with a three, returned to the deck with a nine, shown by a seven or four, or seen through glasses. A card drops off the list when it leaves the hands and deck  
 * p0Hand: `Array<String>`  
    * Specially formatted string representing the list of cards in p0’s hand. See [‘Game State Array\<String\> Lists](#game-state-array\<string\>-lists) below for full explanation  
-   * ex) `[‘AC’, ‘5H’, ‘8D(JS-p0,JD-p1,JH-p0)’]`  
+   * ex) `[‘AC’, ‘5H’, ‘8D’]`  
       * P0 hand has the Ace of Clubs, 5 of Hearts, 8 of Diamonds  
-         * 8 of diamonds has the jack of spades, jack of diamonds, and jack of hearts on it  
 * p1Hand: `Array<String>`: Cards in p1 hand  
 * p0Points: `Array<String>`: Cards in p0 points  
 * p1Points: `Array<String>`  
@@ -134,28 +133,47 @@ A GameState record represents one move made by a player and the resulting game s
 ## Game State Array\<String\> Lists {#game-state-array<string>-lists}
 
 Several columns on the `GameStateRow` table describe a list of cards in a specific place:   
-`p0Hand`, `p0Points`, `p0FaceCards`, `p1Hand`, `p1Points`, `p1FaceCards`, `scrap`, and `deck`.   
-Each of these columns contains a list of strings that specify which cards appear in which order in that list, and which cards, if any, are attached to each of those cards. Each card is specified by a `String` id that describes the cards suit and rank, as follows:
+`p0Hand`, `p0Points`, `p0FaceCards`, `p1Hand`, `p1Points`, `p1FaceCards`, `scrap`, `deck` and `twos`.   
+Each of these columns contains a list of strings that specify which cards appear in which order in that list, who owns them where that can't be told from the column, and which cards, if any, are attached to each of those cards. Each card is specified by a `String` id that describes the cards suit and rank, as follows:
 
 **Suit**: ‘C’ (Clubs), ‘D’ (Diamonds), ‘H’ (Hearts), ‘S’ (Spades)  
-**Rank:** ‘A’ (Ace), ‘2’, ‘3’, ‘4’, ‘5’, ‘6’, ‘7’, ‘8’, ‘9’, ‘T’ (Ten), ‘J’ (Jack), ‘Q’ (Queen), ‘K’ (King)
+**Rank:** ‘A’ (Ace), ‘2’, ‘3’, ‘4’, ‘5’, ‘6’, ‘7’, ‘8’, ‘9’, ‘T’ (Ten), ‘J’ (Jack), ‘Q’ (Queen), ‘K’ (King)  
+**Jokers:** ‘XR’ and ‘XB’ (rank 14). The parser accepts them, though no game contains them yet
 
-So ‘AC’ is the Ace of Clubs, ‘4D’ is the Four of Diamonds, and ‘TH’ is the Ten of Spades.
+So ‘AC’ is the Ace of Clubs, ‘4D’ is the Four of Diamonds, and ‘TH’ is the Ten of Hearts.
 
-Jacks that are attached to a card are represented with parenthese, where each attach card is listed as the card id (same pattern as above), and then ‘-’ followed by either ‘p0’ or ‘p1’ depending on who controls the card. So for example:
+### Grammar
 
-`p0Points: [‘3D’, ‘4S(JS-p0)’, ‘TH(JH-p0,JC-p1,JD-p0)’]`  
-Indicates that player 0 has 3 point cards:
+This is the single formal statement of the card string format. See `docs/three-player-cuttle.md` (item 1a) for the rationale.
 
-* Three of Diamonds  
-* Four of Spades  
-  * Has the Jack of Spades (controlled by p0) attached to it  
-* Ten of Hearts  
-  * Jack of Hearts (p0’s-bottom jack)  
-  * Jack of Clubs (p1’s)  
-  * Jack of Diamonds (p0’s-top jack)
+```
+cardStr    := cardId [ "-" pNum ] [ "(" attachment { "," attachment } ")" ]
+attachment := cardId [ "-" pNum ]        ; the writer omits the suffix on the last attachment only
+cardId     := rank suit                  ; exactly 2 characters, including XR and XB
+pNum       := "p" digit
+```
 
-Jacks are listed from bottom to top order, meaning that the last jack in the list is always the last one played and the one that determines who ultimately controls the point card.
+A "column" here means a per-player column (`pXHand`, `pXPoints`, `pXFaceCards`), whose name says which player holds or controls its cards. A stack is a base card plus its stealers (jacks, and later jokers), listed bottom to top. The stack sits in its controller's column, and the controller is the owner of the top stealer.
+
+* The base's `-pN` is its **original owner**: the player who played it to the field
+* Each attachment's `-pN` is the owner of **that stealer**: the player who played it. The top stealer's suffix is omitted, since its owner is the column
+* A suffix is written only where the owner can't be recovered from the column:
+  * an unstacked card in a per-player column: omitted (owner is the column)
+  * a stacked card: written on the base and on every stealer except the top one
+  * a card in `twos`: always written, e.g. `2H-p0`
+  * unstacked cards in the deck, the scrap and the snapshot slots (`targetCard`, `oneOffTarget`, etc.): never written
+
+For example, `TH-p0(JH-p2,JC)` in `p1Points` means p0 played the Ten of Hearts, p2 jacked it, and then p1 jacked it, so p1 controls it.
+
+### Legacy format
+
+**The writer still emits the legacy format**; the reader accepts both, and the writer switches to the format above in a later change (see item 1a-write in `docs/three-player-cuttle.md`). Rows written before that switch use a different meaning for the same characters. A stacked card has **no host suffix**, and every attachment carries a suffix that is shifted one card too high (and in `targetCard` / `oneOffTarget` may read `-undefined`). Suffixes in `twos` are absent.
+
+`p0Points: [‘3D’, ‘4S(JS-p0)’, ‘TH(JH-p0,JC-p1,JD-p0)’]` is a legacy row in which p0 controls all three point cards.
+
+The format is detected per card string, never from a version field: a stacked card with no host suffix is legacy. The reader ignores a legacy string's attachment suffixes without validating them, and `unpack-gamestate` reconstructs owners from the column instead: the top jack belongs to the column's player and ownership alternates down the stack. Legacy `twos` are reconstructed by alternation starting with the caster's opponent. Every legacy row is two-player, so this is exact.
+
+Stealers are listed from bottom to top order, meaning that the last one in the list is always the last one played and the one that determines who controls the card.
 
 # Backend Processing Layer
 
@@ -164,8 +182,9 @@ Jacks are listed from bottom to top order, meaning that the last jack in the lis
 Represents a single card, in its object format.
 
 * id: `String` (same format as the gameStateRow cards e.g. ‘AS’ for Ace of Spades)  
-* suit: `0 | 1 | 2 | 3`  
-* rank: `[1- 13]`  
+* suit: `0 | 1 | 2 | 3` (`4 | 5` for the jokers `XR` / `XB`)  
+* rank: `[1- 13]` (14 for jokers)  
+* owner: `Number | null` \- the player this card belongs to: its holder for a card in a hand, and the player who played it for a card on the field (a base's original owner, or a stealer's owner). Filled in by `unpack-gamestate` and `save-gamestate` for hands, the field and `twos`; null in the deck and the scrap. A stack's controller is not stored: it is `attachments.at(-1)?.owner ?? owner`  
 * isFrozen: `Boolean` \- whether the card is currently frozen and can’t be played this turn. No effect currently freezes a card; retained pending the outcome of the topdeck-nines beta
 
 ## Player
@@ -174,7 +193,8 @@ Represents one player in the game.
 
 * hand: `Array<Card>`  
 * points: `Array<Card>`  
-* faceCards: `Array<Card>`
+* faceCards: `Array<Card>`  
+* seenCards: `Array<Card>` \- cards in other players' hands or the deck that only this player has seen, through glasses. Recomputed by `updateRevealedCards()`; a card every other player has seen moves to `revealedCards` instead, so this is always empty at two players. Not stored until a third seat exists, and never sent to clients
 
 
 ## GameState
@@ -182,17 +202,16 @@ Represents one player in the game.
 An uncompressed, object-oriented representation of a `GameStateRow`, created using the `unpackGameState()` helper used for all game logic processing e.g. validating which moves are legal and executing the change of a given move. Conversely, a `GameState` can be converted to a `GameStateRow` object using the `packGameState()` helper. Generally, game logic is processed using `GameState` objects and then the result is converted + saved with `saveGameState()`.
 
 * id: primary key  
-* playedBy: `int?` 0 | 1 | null: Which player made the move (0 if p0, 1 if p1)  
+* playedBy: `int?` 0 | 1 | null: Which player made the move, as an index into `players`  
 * moveType: `MoveType` \- designates which kind of move was made  
 * playedCard: `Card | null` \- which card was played if any in this latest move. This is not a “place” the card can be (as the card will be in the player’s points/wherever it was played), but is rather a description of which card was played for reference and logging  
 * targetCardId: `Card | null` \- which card was targeted by the current move. Used for 2’s, 9’s, jacks, and scuttling. This is not a “place” that cards can go, but rather a description of which card was targeted, for reference and logging   
 * fourRevealedCards: `Array<Card>` \- during resolvingFourDiscard, the cards the victim of a four revealed from their hand. These cards are still in the victim's hand; this is a description of which of them the four's player may choose to discard  
-* revealedCards: `Array<Card>` \- the cards in either hand or the deck that both players have seen. Recomputed after every move by the `updateRevealedCards()` helper from the previous state and where the cards are now, never taken from the move's request body  
+* revealedCards: `Array<Card>` \- the cards in any hand or the deck that every player has seen. Recomputed after every move by the `updateRevealedCards()` helper from the previous state and where the cards are now, never taken from the move's request body  
 * discardedCards: `Array<Card>` \- which cards, if any were discarded from this move via resolving a 4 or 5\. This is not a “place” cards can exist on the board (as these cards will actually be in the scrap), but rather a description of which cards were discarded for reference and logging  
 * turn: `int` \- which turn number the move was made on  
 * phase: `GamePhase` \- What phase of a turn the game is currently in. Used to validate which next-moves are legal  
-* p0: `Player`  
-* p1: `Player`  
+* players: `Array<Player>` \- one entry per seat, indexed by pNum: `players[0]` is built from the `p0Hand`, `p0Points` and `p0FaceCards` columns, and so on  
 * deck: `Array<Card>`: Cards in the deck, in order (this removes the need for topCard and secondCard)  
 * scrap: `Array<Card>` \- the cards currently in the scrap  
 * oneOff: `Card | null` \- the current one-off that is waiting to resolve or be countered. Playing a oneOff removes the card from the player’s hand and puts it here while players counter back and forth until someone resolves, at which point the oneOff and all twos are scrapped and the effect resolves or fizzles base on the number of twos played   
@@ -293,8 +312,14 @@ module.exports \= async function (req, res) {
        throw new Error('You are not a player in this game\!');  
    }
 
-   validate(gameState, req.body, playedBy);  
-   const updatedState \= updateRevealedCards(gameState, execute(gameState, req.body, playedBy));  
+   // The rule set comes from the game and is passed alongside the state, never on it
+   const ruleSet \= resolveRuleSet(game);
+   validate(gameState, req.body, playedBy, game.gameStates, ruleSet);  
+   const updatedState \= updateRevealedCards(
+     gameState,
+     execute(gameState, req.body, playedBy, game.gameStates, ruleSet),
+     ruleSet,
+   );  
    const gameStateRow \= await saveGamestate(updatedState);  
    game.gameStates.push(gameStateRow);  
    await publishGameState(game, updatedState);  
@@ -316,6 +341,8 @@ module.exports \= async function (req, res) {
 ```
 
 The `validate` helper functions (e.g. `sails.helpers.gameStates.moves.draw.validate()`) will be MoveType-specific utilities that throw errors if the move is illegal e.g. because it is not your turn or because another move e.g. countering is ongoing.  
+
+Every `validate` and `execute` helper takes the same arguments: `currentState`, `requestedMove`, `playedBy`, `priorStates` and an optional `ruleSet`, the plain-data rule set from `utils/variants` (resolved from the game with `resolveRuleSet(game)`). An omitted rule set defaults to the standard two-player rules. Read rule values only through the accessors in `utils/variants` (e.g. `revealsHandsOnEmptyDeck(state, ruleSet)`), which throw if the state's number of players differs from the rule set's, so a forgotten argument can't apply two-player rules to a three-player game. Turn order needs no rule set: use `whoseTurn(state)` rather than `turn % 2`, and index players directly with `players[playedBy]`.  
 ```javascript
 // api/helpers/game-states/moves/draw/validate.js  
 const GameStatus \= require('../../utils/GameStatus.json');  
@@ -396,7 +423,7 @@ module.exports \= {
   fn: ({ currentState, requestedMove, playedBy }, exits) => {
     let result = _.cloneDeep(currentState);
 
-    const player = playedBy ? result.p1 : result.p0;
+    const player = result.players[playedBy];
 
     player.hand.push(result.deck.shift());
     const playerMustDiscard = player.hand.length > 8;

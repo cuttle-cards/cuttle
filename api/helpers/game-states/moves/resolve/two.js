@@ -1,4 +1,5 @@
 const TargetType = require('../../../../../utils/TargetType.json');
+const { defaultOpponentPNum } = require('../../../../../utils/variants');
 module.exports = {
   friendlyName: 'Resolve Two One-Off',
 
@@ -21,9 +22,10 @@ module.exports = {
     let result = _.cloneDeep(currentState);
     result.targetCard = result.oneOffTarget;
 
-    // the user who played the one off is the opposite of the one who is resolving it. 
-    const player = playedBy ? result.p0 : result.p1;
-    const opponent = playedBy ? result.p1 : result.p0;
+    // the user who played the one off is the opposite of the one who is resolving it, until
+    // oneOffTargetPNum records the target (1c, #1497)
+    const player = result.players[defaultOpponentPNum(result, playedBy)];
+    const opponent = result.players[playedBy];
 
     // Checks if target card is facecard or jack
     if (result.oneOffTargetType === TargetType.jack) {

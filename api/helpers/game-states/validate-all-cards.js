@@ -16,7 +16,7 @@ module.exports = {
   sync: true,
 
   fn: ({ gameState }, exits) => {
-    const { p0, p1, deck, scrap, twos, oneOff } = gameState;
+    const { players, deck, scrap, twos, oneOff } = gameState;
 
     // put Cards and Attachments into a one dimensional array
     const flattenCards = (cards) => {
@@ -24,12 +24,7 @@ module.exports = {
     };
 
     const allCards = new Set([
-      ...p0.hand,
-      ...flattenCards(p0.points),
-      ...p0.faceCards,
-      ...p1.hand,
-      ...flattenCards(p1.points),
-      ...p1.faceCards,
+      ...players.flatMap(({ hand, points, faceCards }) => [ ...hand, ...flattenCards(points), ...faceCards ]),
       ...deck,
       ...scrap,
       ...twos,

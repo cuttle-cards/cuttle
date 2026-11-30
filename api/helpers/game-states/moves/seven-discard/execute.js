@@ -24,14 +24,18 @@ module.exports = {
     },
     playedBy: {
       type: 'number',
-      description: '0 or 1 for whether p0 or p1 is making the move',
+      description: 'The pNum of the player making the move',
       required: true,
     },
     priorStates: {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
 
@@ -39,7 +43,7 @@ module.exports = {
     let result = _.cloneDeep(currentState);
 
     const { cardId } = requestedMove;
-    const player = playedBy ? result.p1 : result.p0;
+    const player = result.players[playedBy];
     const cardIndex = result.deck.findIndex(({ id }) => id === cardId);
 
     // Remove discarded card from the deck

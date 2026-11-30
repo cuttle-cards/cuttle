@@ -29,7 +29,11 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true, // synchronous helper
   fn: ({ currentState, requestedMove, playedBy }, exits) => {
@@ -40,7 +44,7 @@ module.exports = {
     
     const [ targetCard ] = result.scrap.splice(targetCardIndex, 1);
     
-    const player = playedBy ? result.p1 : result.p0;
+    const player = result.players[playedBy];
     player.hand.push(targetCard);
     result.scrap.push(result.oneOff);
 

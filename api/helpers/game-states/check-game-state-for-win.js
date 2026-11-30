@@ -26,7 +26,7 @@ module.exports = {
 
   fn: async function ({ game, gameState, numPasses }, exits) {
     const checkWin = (pNum) => {
-      const player = pNum ? gameState.p1 : gameState.p0;
+      const player = gameState.players[pNum];
       const points = player.points?.reduce((sum, { rank }) => sum + rank, 0);
       const kings = player.faceCards?.filter((faceCard) => faceCard.rank === 13).length;
       switch (kings) {
