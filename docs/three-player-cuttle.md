@@ -1415,7 +1415,8 @@ Phase 3. Not twelve separate problems.
 **C4 — "all opponents" — needs iteration, not a different single pick.**
 
 - `resolve/six.js:19,37-38` (pairwise swap) and `resolve/ace.js:23-24` (wipes `p0`/`p1`
-  explicitly) — already covered by 1b.
+  explicitly) — done in 1b. The six returns each point card to `players[card.owner]`; the
+  ace needed no change after 1e.
 - **`update-revealed-cards.js:32-69` — found by the per-file pass.** Pairwise-by-name throughout;
   glasses, `publicIds` and the empty-deck branch all name `p0` and `p1`. 1e rewrote it to iterate
   players and gated the empty-deck branch on `revealHandsOnEmptyDeck`. Its twin, the `deckIsEmpty`
@@ -1443,7 +1444,7 @@ Phase 3. Not twelve separate problems.
 `ai/get-move-bodies-for-move-type.js:42`, `ai/create-vs-ai.js:27`.
 
 **C7 — parity encodings already covered.** `convert-card-to-str.js:18` (1a),
-`resolve/six.js:29` (1b), `your-turn-to-counter.js:25` with `src/stores/game.js:220,225`
+`resolve/six.js:29` (done in 1b), `your-turn-to-counter.js:25` with `src/stores/game.js:220,225`
 (Phase 3 counter priority).
 
 **C8 — seat enumeration. Phase 2.** Found by the per-file pass. Fails **open**, into full
