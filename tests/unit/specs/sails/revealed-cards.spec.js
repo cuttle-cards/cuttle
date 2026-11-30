@@ -95,7 +95,8 @@ describe('Revealed cards', () => {
       const state = baseState({
         p1: {
           hand: [ Card.ACE_OF_HEARTS ],
-          points: [ { ...Card.TEN_OF_SPADES, attachments: [ Card.JACK_OF_HEARTS ] } ],
+          // p1's jack holds p0's ten of spades
+          points: [ { ...Card.TEN_OF_SPADES, owner: 0, attachments: [ { ...Card.JACK_OF_HEARTS, owner: 1 } ] } ],
           faceCards: [],
         },
         oneOff: Card.NINE_OF_CLUBS,

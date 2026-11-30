@@ -1,5 +1,5 @@
 const TargetType = require('../../../../../utils/TargetType.json');
-const { defaultOpponentPNum } = require('../../../../../utils/variants');
+const { controllerOf } = require('../../../../../utils/game-utils');
 module.exports = {
   friendlyName: 'Resolve Two One-Off',
 
@@ -22,9 +22,7 @@ module.exports = {
     let result = _.cloneDeep(currentState);
     result.targetCard = result.oneOffTarget;
 
-    // the user who played the one off is the opposite of the one who is resolving it, until
-    // oneOffTargetPNum records the target (1c, #1497)
-    const player = result.players[defaultOpponentPNum(result, playedBy)];
+    // the user resolving the one off is its target, until oneOffTargetPNum records the target (1c, #1497)
     const opponent = result.players[playedBy];
 
     // Checks if target card is facecard or jack
@@ -63,8 +61,8 @@ module.exports = {
         // Remove the jack from the point card's attachments
         pointCard.attachments.splice(jackIndex, 1); // Remove the attachment by index
       
-        // Add the point card (now without the jack) to the player's points (p0)
-        player.points.push(pointCard);
+        // Return the point card to the next stealer down, or to its owner
+        result.players[controllerOf(pointCard)].points.push(pointCard);
       }
     } else {
       // remove target card from opponent hand 

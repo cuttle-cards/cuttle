@@ -16,10 +16,21 @@ const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
 
 const withAttachments = (card, ...attachments) => ({ ...card, attachments });
 
+// Fills in the owner of every hand and field card from its column, as unpack does, keeping any owner
+// already given. Stacked cards must give their owners, since a column can't recover them
+const withOwners = (state) => {
+  state.players.forEach((player, pNum) => {
+    [ 'hand', 'points', 'faceCards' ].forEach((column) => {
+      player[column] = player[column].map((card) => ({ ...card, owner: card.owner ?? pNum }));
+    });
+  });
+  return state;
+};
+
 // A synthetic three-player state with something for every move type to act on. The move helpers are
 // pure functions of the state, so it needs no database and no complete deck
 function threePlayerState(overrides = {}) {
-  return {
+  return withOwners({
     players: [
       {
         hand: [
@@ -34,7 +45,11 @@ function threePlayerState(overrides = {}) {
           Card.ACE_OF_DIAMONDS, Card.TWO_OF_DIAMONDS, Card.THREE_OF_DIAMONDS, Card.FOUR_OF_DIAMONDS,
           Card.NINE_OF_DIAMONDS, Card.JACK_OF_DIAMONDS, Card.QUEEN_OF_DIAMONDS, Card.KING_OF_DIAMONDS,
         ],
-        points: [ Card.TEN_OF_DIAMONDS, withAttachments(Card.FIVE_OF_DIAMONDS, Card.JACK_OF_HEARTS) ],
+        points: [
+          Card.TEN_OF_DIAMONDS,
+          // p1's jack holds p0's five of diamonds
+          withAttachments({ ...Card.FIVE_OF_DIAMONDS, owner: 0 }, { ...Card.JACK_OF_HEARTS, owner: 1 }),
+        ],
         faceCards: [ Card.KING_OF_SPADES ],
       },
       {
@@ -64,7 +79,7 @@ function threePlayerState(overrides = {}) {
     turn: 0,
     phase: GamePhase.MAIN,
     ...overrides,
-  };
+  });
 }
 
 // One state per phase, each with a different player to act where the phase allows it
