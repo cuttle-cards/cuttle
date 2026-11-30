@@ -53,9 +53,9 @@ module.exports = {
       }
 
       if (playedCard.rank !== 2) {
-        throw new BadRequestError('Can only counter with a Two');
+        throw new BadRequestError('game.snackbar.global.counterWithTwoOnly');
       }
-      
+
       // Must be your chance to counter
       const yourTurnToCounter = sails.helpers.gameStates.yourTurnToCounter(currentState, playedBy);
       if (!yourTurnToCounter) {

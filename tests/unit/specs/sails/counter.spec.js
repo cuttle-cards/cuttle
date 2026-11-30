@@ -38,7 +38,7 @@ describe('Countering one-offs', () => {
     const state = counterState();
     const move = { moveType: MoveType.COUNTER, cardId: Card.ACE_OF_HEARTS.id };
     expect(() => moves.counter.validate(state, move, 1, []))
-      .to.throw('Can only counter with a Two');
+      .to.throw('game.snackbar.global.counterWithTwoOnly');
   });
 
   it('Accepts countering with a Two in hand', () => {
@@ -58,6 +58,6 @@ describe('Countering one-offs', () => {
     });
     const move = { moveType: MoveType.COUNTER, cardId: Card.THREE_OF_CLUBS.id };
     expect(() => moves.counter.validate(state, move, 0, []))
-      .to.throw('Can only counter with a Two');
+      .to.throw('game.snackbar.global.counterWithTwoOnly');
   });
 });
