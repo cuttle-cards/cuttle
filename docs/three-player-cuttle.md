@@ -211,7 +211,8 @@ belong in a **variant policy object**, e.g. `utils/variants/cutthroat.js`:
 ```
 
 Turn order needs no field here: seat rotation means p0 always starts, so the active player is
-`turn % playerCount` (see the settled-decisions table).
+`turn % playerCount`, and the state already says how many players there are (see the
+settled-decisions table). `whoseTurn(state)` therefore takes no rule set.
 
 ### Composing orthogonal variants
 
@@ -223,7 +224,7 @@ single place composition and interaction rules live -- jokers change deck size, 
 affects stalemate dynamics.
 
 **The rule set is pure data.** Keep behaviour in free functions that *take* the rule set --
-`activePlayer(state, ruleSet)` rather than `ruleSet.activePlayer(state)` -- so it stays
+`revealsHandsOnEmptyDeck(state, ruleSet)` rather than `ruleSet.revealsHandsOnEmptyDeck()` -- so it stays
 serializable, loggable and diffable, which matters for the analysis use case behind the 6.0.0
 bump.
 
@@ -251,7 +252,11 @@ about state only.
 **The argument is optional, with a guard.** Existing callers and specs pass four arguments, e.g.
 `moves.resolve.validate(state, resolveMove, 1, [])`, so an omitted rule set defaults to the
 standard two-player rules. To stop a forgotten argument from silently applying two-player rules to
-a three-player game, a helper throws when the state's player count disagrees with the rule set's.
+a three-player game, **reading a rule value throws** when the state's player count disagrees with
+the rule set's. Helpers never read the rule set directly: every rule value goes through an accessor
+in `utils/variants` (`revealsHandsOnEmptyDeck` today; 1d adds the hand limit and win table), and the
+accessors share one internal check. A forgotten argument is harmless until something reads a rule
+value from it, so that is where the check sits.
 
 **The parser stays variant-blind.** Jokers require extending the id alphabet -- `convertIdToCard`
 demands exactly 2 characters today -- but the parser never needs to know whether jokers are
@@ -848,13 +853,11 @@ countering phase — neither `one-off/execute.js` nor `counter/execute.js` touch
 `oneOff`, so the pending one-off is always the one the active player cast. Therefore:
 
 ```
-casterPNum === activePlayer(turn)
+casterPNum === whoseTurn(state)
 ```
 
-at any player count, in O(1), with no column and no walk back through prior states. Use the
-variant's `activePlayer` helper once 1d/1e land (`turn % 2` until then) rather than
-storing a denormalized copy that could drift
-from `turn`.
+at any player count, in O(1), with no column and no walk back through prior states. Use
+`whoseTurn` (1e) rather than storing a denormalized copy that could drift from `turn`.
 
 > Caveat for a future 2v2 variant: its rule 5 allows playing a Nine **out of turn** in response to
 > a Royal. That would break this invariant. It does not apply to cutthroat, where no move is legal
@@ -878,7 +881,7 @@ introducing a new pattern.
 **Legacy rows need a read rule.** 1c deploys separately from 1a-write's sweep, so a game paused
 mid-countering, or awaiting a Four's reveal or discard (`oneOff` stays set through both phases),
 will hold a row with `oneOff` set and `oneOffTargetPNum` null. Unpack fills it with the two-player
-answer, the non-caster `(activePlayer(turn) + 1) % 2` — exact, because every legacy row is
+answer, the non-caster `(whoseTurn(state) + 1) % 2` — exact, because every legacy row is
 two-player. Review caught this. See also the standing rule in
 [Pending items](#standing-rule-every-new-gamestate-column-declares-a-legacy-read-rule).
 
@@ -892,7 +895,7 @@ whoever played **the top of the stack** -- which at two players is always "the o
 because counters strictly alternate. Under clockwise priority it is not: p0 casts, p1 declines, p2
 counters, and when p0 counters back the check consults p1 rather than p2. Resolve it with one
 function, `stackTopOwner(state)`: *the owner of the last Two in `twos`, or the caster
-(`activePlayer(turn)`) when `twos` is empty*. It replaces 1e's `defaultOpponentPNum` call there.
+(`whoseTurn(state)`) when `twos` is empty*. It replaces 1e's `defaultOpponentPNum` call there.
 Phase 3's counter priority uses the same function.
 The first half depends on 1a-read attributing owners to the `twos` stack.
 
@@ -909,9 +912,8 @@ right victim.
 
 **Depends on:** **1a-read**, for the `twos` ownership the counter-Queen check needs. The
 `oneOffTargetPNum` half is independent and could land first if the two are split further.
-Benefits from 1e for clean player indexing and for three-player tests, but does not require it:
-at two players the caster is `turn % 2`, so use that directly rather than blocking on the
-variant's `activePlayer` helper.
+Benefits from 1e for clean player indexing, three-player tests and `whoseTurn(state)` for the
+caster.
 
 **Explicitly out of scope:** `targetPNum` on move request bodies. At two players it is a parameter
 with no observable effect, so it reduces no Phase 3 risk. Keeping it out also keeps this schema
@@ -962,7 +964,7 @@ scoped as backend-only.
 `p0`/`p1` appears 375 times across `api/`, almost all in-memory rather than at the DB layer —
 overwhelmingly the pattern `const opponent = playedBy ? currentState.p0 : currentState.p1`.
 Replace with `players[]` plus an `opponentsOf(state, pNum)` helper. Replace the ~22 `turn % 2`
-sites with `whoseTurn(state, ruleSet)` from `utils/variants`, which `get-active-player-p-num.js`
+sites with `whoseTurn(state)` from `utils/variants`, which `get-active-player-p-num.js`
 (the existing seam) also uses. Its RESOLVING_FOUR and CONSIDERING_STALEMATE branches keep
 two-player alternation: the four's victim comes from `oneOffTargetPNum` in 1c, and stalemate
 requests are disallowed in cutthroat.
@@ -982,12 +984,13 @@ The empty-deck branch is different: it must be **gated** on `revealHandsOnEmptyD
 iterated, since cutthroat does not reveal on an empty deck. 1e introduces that flag on the standard
 rule set for this one site; 1d gates the second site in `create-socket-events.js`.
 
-**Threads the rule set to the move helpers.** The active-player helper that replaces `turn % 2`
-needs the player count, so every validator 1e rewrites gains the rule-set argument described in
-[Composing orthogonal variants](#composing-orthogonal-variants); executes that read the hand limit
-take it too. Doing it here costs almost nothing, since 1e already edits every one of those helpers.
-1e threads the argument only: the helpers keep reading `HAND_LIMIT` from `GameConstants.json` until
-1d moves it onto the rule set.
+**Threads the rule set to the move helpers.** Turn order reads the player count from the state, so
+`whoseTurn` needs no rule set. But the move helpers will read rule values — the hand limit and win
+table from 1d onward — so every validate and execute gains the rule-set argument described in
+[Composing orthogonal variants](#composing-orthogonal-variants), and `move.js` and the AI pass it.
+Doing it here costs almost nothing, since 1e already edits every one of those helpers. 1e threads
+the argument only: no move helper reads a rule value yet, and they keep reading `HAND_LIMIT` from
+`GameConstants.json` until 1d moves it onto the rule set behind an accessor.
 
 **A named stand-in for "the opponent".** Most helpers need *the* opponent, which at three players
 means the player the move targets — information that does not exist until 1c
@@ -1013,9 +1016,10 @@ drop `players[]` and, later, a third seat on every load and save.
 alternation except those explicitly deferred to Phase 3; stored column names are unchanged;
 existing suite passes; **a synthetic three-entry `players` array can be passed to any move helper
 without error** — this is what unblocks the 1b and 1c correctness tests; `update-revealed-cards.js`
-iterates players; `validateGamestate` keeps every player; every move helper that reads a rule value
-takes the rule set as an optional argument, defaulting to two-player rules and throwing on a
-player-count mismatch; `move.js` and the AI's callers pass it, resolved from the game; every
+iterates players; `validateGamestate` keeps every player; every move helper takes the rule set as
+an optional argument, defaulting to two-player rules; rule values are read only through accessors
+in `utils/variants`, which throw on a player-count mismatch; `whoseTurn` reads the player count
+from the state; `move.js` and the AI's callers pass the rule set, resolved from the game; every
 opponent derived by alternation goes through `defaultOpponentPNum`. Glasses, tested over synthetic
 three-player states: the holder sees both other hands and the third player sees neither; cards
 drawn under glasses become seen; a former holder keeps what they had seen; seen cards are pruned
@@ -1377,7 +1381,7 @@ Run before implementing 1a/1c so no further instances surface mid-change. Two pa
 - **Turn arithmetic.** `get-active-player-p-num.js:26,35,39`,
   `discard-to-hand-limit/validate.js:41`, `resolve/execute.js:57`, `src/stores/game.js:195`, and
   the ~20 `turn % 2 !== playedBy` guards. These resolve to *whose turn*; 1e made them
-  `whoseTurn(state, ruleSet)`, which is `turn % playerCount`. `src/stores/game.js:195` is client
+  `whoseTurn(state)`, which is `turn % players.length`. `src/stores/game.js:195` is client
   code and still uses `% 2`.
 - **`resolve/execute.js:41`** — `twos.length % 2 === 1` for fizzle. Pure stack parity, correct at
   any player count. Confirmed benign.

@@ -1,6 +1,5 @@
 const GameStatus = require('../../../utils/GameStatus.json');
 const MoveType = require('../../../utils/MoveType.json');
-const { resolveRuleSet, ruleSetFor } = require('../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Check Game State for win',
@@ -26,8 +25,6 @@ module.exports = {
   },
 
   fn: async function ({ game, gameState, numPasses }, exits) {
-    ruleSetFor(gameState, resolveRuleSet(game));
-
     const checkWin = (pNum) => {
       const player = gameState.players[pNum];
       const points = player.points?.reduce((sum, { rank }) => sum + rank, 0);

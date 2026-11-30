@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { ruleSetFor, whoseTurn } = require('../../../../../utils/variants');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to draw a card',
@@ -39,10 +39,8 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ currentState, playedBy, ruleSet }, exits) => {
+  fn: ({ currentState, playedBy }, exits) => {
     try {
-      ruleSetFor(currentState, ruleSet);
-
 
       // Must be MAIN phase of the turn
       if (currentState.phase !== GamePhase.MAIN) {
@@ -50,7 +48,7 @@ module.exports = {
       }
 
       // Must be your turn
-      if (whoseTurn(currentState, ruleSet) !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 

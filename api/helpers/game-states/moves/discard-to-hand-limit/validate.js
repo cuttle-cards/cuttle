@@ -1,7 +1,7 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { ruleSetFor, whoseTurn } = require('../../../../../utils/variants');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to discard to hand limit',
@@ -41,11 +41,9 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ requestedMove, currentState, playedBy, ruleSet }, exits) => {
+  fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      ruleSetFor(currentState, ruleSet);
-
-      const activePlayerPNum = whoseTurn(currentState, ruleSet);
+      const activePlayerPNum = whoseTurn(currentState);
       if (playedBy !== activePlayerPNum) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }

@@ -1,6 +1,5 @@
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
-const { resolveRuleSet } = require('../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Create Socket Events',
@@ -185,7 +184,7 @@ module.exports = {
         ...(gameState.resolved && { oneOff: gameState.resolved }),
         ...(chosenCard && { chosenCard }),
         ...(discardedCards && { discardedCards }),
-        activePlayerPNum: sails.helpers.gameStates.getActivePlayerPNum(gameState, resolveRuleSet(game)),
+        activePlayerPNum: sails.helpers.gameStates.getActivePlayerPNum(gameState),
       };
 
       // Create spectator state (full visibility)

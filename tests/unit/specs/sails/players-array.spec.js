@@ -3,7 +3,13 @@ import { Card } from '../../fixtures/Card';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
 import DeckIds from '../../../../utils/DeckIds.json';
-import { STANDARD, whoseTurn, opponentsOf, defaultOpponentPNum } from '../../../../utils/variants';
+import {
+  STANDARD,
+  revealsHandsOnEmptyDeck,
+  whoseTurn,
+  opponentsOf,
+  defaultOpponentPNum,
+} from '../../../../utils/variants';
 
 // Three-player rules for synthetic states; the cutthroat rule set itself arrives in Phase 3
 const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
@@ -123,8 +129,8 @@ describe('GameState players array', () => {
   });
 
   describe('Rule set helpers', () => {
-    it('Cycles whose turn it is through every player', () => {
-      const turns = [ 0, 1, 2, 3, 4, 5 ].map((turn) => whoseTurn(threePlayerState({ turn }), THREE_PLAYERS));
+    it('Cycles whose turn it is through every player, with no rule set', () => {
+      const turns = [ 0, 1, 2, 3, 4, 5 ].map((turn) => whoseTurn(threePlayerState({ turn })));
       expect(turns).to.deep.eq([ 0, 1, 2, 0, 1, 2 ]);
     });
 
@@ -137,8 +143,16 @@ describe('GameState players array', () => {
       expect([ 0, 1, 2 ].map((pNum) => defaultOpponentPNum(state, pNum))).to.deep.eq([ 1, 2, 0 ]);
     });
 
-    it('Throws when the rule set is for a different number of players than the state', () => {
-      expect(() => whoseTurn(threePlayerState())).to.throw('Rule set is for 2 players, but the game state has 3');
+    it('Reads a rule value from the rule set, defaulting to the standard rules', () => {
+      expect(revealsHandsOnEmptyDeck(threePlayerState(), { ...THREE_PLAYERS, revealHandsOnEmptyDeck: false }))
+        .to.eq(false);
+      const { players } = threePlayerState();
+      expect(revealsHandsOnEmptyDeck(threePlayerState({ players: players.slice(0, 2) }))).to.eq(true);
+    });
+
+    it('Throws when reading a rule value from a rule set for a different number of players', () => {
+      expect(() => revealsHandsOnEmptyDeck(threePlayerState()))
+        .to.throw('Rule set is for 2 players, but the game state has 3');
     });
   });
 
@@ -168,11 +182,9 @@ describe('GameState players array', () => {
   });
 
   describe('Move helpers at three players', () => {
-    it('Throws when given a three-player state without a rule set', () => {
+    it('Throws when a rule value is read from a three-player state without a rule set', () => {
       const state = threePlayerState();
-      const move = { moveType: MoveType.DRAW };
-      expect(() => gameStates.moves.draw.validate(state, move, 0, [])).to.throw('Rule set is for 2 players');
-      expect(() => gameStates.moves.draw.execute(state, move, 0, [])).to.throw('Rule set is for 2 players');
+      expect(() => gameStates.updateRevealedCards(state, state)).to.throw('Rule set is for 2 players');
     });
 
     it('Validates and executes every move type without misreading the players', () => {

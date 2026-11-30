@@ -1,5 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { ruleSetFor, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Play Seven One-Off',
@@ -41,9 +41,7 @@ module.exports = {
     },
   },
   sync: true, // synchronous helper
-  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
-    ruleSetFor(currentState, ruleSet);
-
+  fn: ({ currentState, requestedMove, playedBy }, exits) => {
     const { cardId } = requestedMove;
     let result = _.cloneDeep(currentState);
 

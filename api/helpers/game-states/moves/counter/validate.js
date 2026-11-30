@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { ruleSetFor, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to counter pending one-off',
@@ -39,10 +39,8 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy }, exits) => {
     try {
-      ruleSetFor(currentState, ruleSet);
-
 
       // Must be COUNTERING phase
       if (currentState.phase !== GamePhase.COUNTERING) {

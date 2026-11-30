@@ -1,5 +1,3 @@
-const { ruleSetFor } = require('../../../../../utils/variants');
-
 module.exports = {
   friendlyName: 'Validate Concede',
   description: 'Validate request to forfeit the game, declaring your opponent the winner. Always returns true',
@@ -33,9 +31,7 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ currentState, ruleSet }, exits) => {
-    ruleSetFor(currentState, ruleSet);
-
+  fn: (_inputs, exits) => {
     return exits.success(true);
   },
 };

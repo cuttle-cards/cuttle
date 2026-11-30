@@ -1,5 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { ruleSetFor } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Discard to hand limit',
@@ -37,9 +36,7 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
-    ruleSetFor(currentState, ruleSet);
-
+  fn: ({ currentState, requestedMove, playedBy }, exits) => {
     const { discardedCards: discardIds } = requestedMove;
     let result = _.cloneDeep(currentState);
 

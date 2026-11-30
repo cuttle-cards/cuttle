@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
-const { ruleSetFor, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Seven Scuttle',
@@ -38,9 +38,7 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
-    ruleSetFor(currentState, ruleSet);
-
+  fn: ({ currentState, requestedMove, playedBy }, exits) => {
     const { cardId, targetId } = requestedMove;
     let result = _.cloneDeep(currentState);
 

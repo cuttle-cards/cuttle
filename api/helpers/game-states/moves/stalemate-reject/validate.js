@@ -1,6 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { ruleSetFor } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to reject pending stalemate offer',
@@ -39,10 +38,8 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ currentState, playedBy, ruleSet }, exits) => {
+  fn: ({ currentState, playedBy }, exits) => {
     try {
-      ruleSetFor(currentState, ruleSet);
-
       // Must already be considering a stalemate
       if (currentState.phase !== GamePhase.CONSIDERING_STALEMATE) {
         throw new BadRequestError('game.snackbar.stalemate.noStalemateOffered');

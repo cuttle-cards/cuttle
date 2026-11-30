@@ -1,7 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const MoveType = require('../../../../../utils/MoveType.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { ruleSetFor } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request for Stalemate',
@@ -40,10 +39,8 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ currentState, priorStates, ruleSet }, exits) => {
+  fn: ({ currentState, priorStates }, exits) => {
     try {
-      ruleSetFor(currentState, ruleSet);
-
 
       // Must not already be considering a stalemate
       if (currentState.phase === GamePhase.CONSIDERING_STALEMATE) {

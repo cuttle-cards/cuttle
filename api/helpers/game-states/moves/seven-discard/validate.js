@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { ruleSetFor, whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to seven-discard',
@@ -41,10 +41,8 @@ module.exports = {
 
   sync: true,
 
-  fn: ({ requestedMove, currentState, playedBy, ruleSet }, exits) => {
+  fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      ruleSetFor(currentState, ruleSet);
-
       // Determine opponent (opponent is the other player). At three players the jacks must be
       // unplayable against every opponent; see C4 in docs/three-player-cuttle.md
       const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
@@ -54,7 +52,7 @@ module.exports = {
       const playedCard = topTwoCards.find(({ id }) => id === requestedMove.cardId);
 
       // Check if it's the player's turn
-      if (whoseTurn(currentState, ruleSet) !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 

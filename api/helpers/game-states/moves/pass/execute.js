@@ -1,6 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
-const { ruleSetFor } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Pass',
@@ -36,9 +35,7 @@ module.exports = {
     },
   },
   sync: true, // synchronous helper
-  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
-    ruleSetFor(currentState, ruleSet);
-
+  fn: ({ currentState, requestedMove, playedBy }, exits) => {
     let result = _.cloneDeep(currentState);
 
     const player = result.players[playedBy];

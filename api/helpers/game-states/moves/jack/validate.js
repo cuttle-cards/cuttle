@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { ruleSetFor, whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to play Jack',
@@ -40,10 +40,8 @@ module.exports = {
   },
   sync: true,
 
-  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy }, exits) => {
     try {
-      ruleSetFor(currentState, ruleSet);
-
       const player = currentState.players[playedBy];
       const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
 
@@ -56,7 +54,7 @@ module.exports = {
       }
 
       // Must be player's turn
-      if (whoseTurn(currentState, ruleSet) !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 

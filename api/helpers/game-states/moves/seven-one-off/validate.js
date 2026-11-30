@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { ruleSetFor, whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate sevenOneOff',
@@ -40,15 +40,13 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ requestedMove, currentState, playedBy, ruleSet }, exits) => {
+  fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      ruleSetFor(currentState, ruleSet);
-
       const topTwoCards = currentState.deck.slice(0, 2);
       const playedCard = topTwoCards.find(({ id }) => id === requestedMove.cardId);
       const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
 
-      if (whoseTurn(currentState, ruleSet) !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 

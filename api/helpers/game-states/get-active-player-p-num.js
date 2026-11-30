@@ -12,13 +12,9 @@ module.exports = {
       descriptions: 'Object containing the current game state',
       required: true,
     },
-    ruleSet: {
-      type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
-    },
   },
   sync: true,
-  fn: ({ currentState, ruleSet }, exits) => {
+  fn: ({ currentState }, exits) => {
 
     switch (currentState.phase) {
       case GamePhase.MAIN:
@@ -27,7 +23,7 @@ module.exports = {
       case GamePhase.RESOLVING_SEVEN:
       case GamePhase.DISCARDING_TO_HAND_LIMIT:
       case GamePhase.RESOLVING_FOUR_DISCARD:
-        return exits.success(whoseTurn(currentState, ruleSet));
+        return exits.success(whoseTurn(currentState));
 
       case GamePhase.COUNTERING: {
         const res = sails.helpers.gameStates.yourTurnToCounter(currentState, 0) ? 0 : 1;

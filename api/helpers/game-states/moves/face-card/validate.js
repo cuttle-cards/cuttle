@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { ruleSetFor, whoseTurn } = require('../../../../../utils/variants');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to play face card',
@@ -39,10 +39,8 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ requestedMove, currentState, playedBy, ruleSet }, exits) => {
+  fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      ruleSetFor(currentState, ruleSet);
-
       const player = currentState.players[playedBy];
 
       const playedCard = player.hand.find(({ id }) => id === requestedMove.cardId);
@@ -59,7 +57,7 @@ module.exports = {
         throw new BadRequestError('game.snackbar.global.cardFrozen');
       }
 
-      if (whoseTurn(currentState, ruleSet) !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 

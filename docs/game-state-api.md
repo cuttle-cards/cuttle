@@ -342,7 +342,7 @@ module.exports \= async function (req, res) {
 
 The `validate` helper functions (e.g. `sails.helpers.gameStates.moves.draw.validate()`) will be MoveType-specific utilities that throw errors if the move is illegal e.g. because it is not your turn or because another move e.g. countering is ongoing.  
 
-Every `validate` and `execute` helper takes the same arguments: `currentState`, `requestedMove`, `playedBy`, `priorStates` and an optional `ruleSet`, the plain-data rule set from `utils/variants` (resolved from the game with `resolveRuleSet(game)`). An omitted rule set defaults to the standard two-player rules, and a helper throws if the state's number of players differs from the rule set's. Use `whoseTurn(state, ruleSet)` rather than `turn % 2`, and index players directly with `players[playedBy]`.  
+Every `validate` and `execute` helper takes the same arguments: `currentState`, `requestedMove`, `playedBy`, `priorStates` and an optional `ruleSet`, the plain-data rule set from `utils/variants` (resolved from the game with `resolveRuleSet(game)`). An omitted rule set defaults to the standard two-player rules. Read rule values only through the accessors in `utils/variants` (e.g. `revealsHandsOnEmptyDeck(state, ruleSet)`), which throw if the state's number of players differs from the rule set's, so a forgotten argument can't apply two-player rules to a three-player game. Turn order needs no rule set: use `whoseTurn(state)` rather than `turn % 2`, and index players directly with `players[playedBy]`.  
 ```javascript
 // api/helpers/game-states/moves/draw/validate.js  
 const GameStatus \= require('../../utils/GameStatus.json');  

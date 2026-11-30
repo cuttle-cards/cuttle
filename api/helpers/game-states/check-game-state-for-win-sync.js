@@ -1,5 +1,4 @@
 const MoveType = require('../../../utils/MoveType.json');
-const { ruleSetFor } = require('../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Check Game State for win synchronously',
@@ -23,9 +22,7 @@ module.exports = {
     },
   },
   sync: true,
-  fn: function ({ gameState, numPasses, ruleSet }, exits) {
-    ruleSetFor(gameState, ruleSet);
-
+  fn: function ({ gameState, numPasses }, exits) {
     const checkWin = (pNum) => {
       const player = gameState.players[pNum];
       const points = player.points?.reduce((sum, { rank }) => sum + rank, 0);

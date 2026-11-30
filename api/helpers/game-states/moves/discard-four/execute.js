@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
-const { ruleSetFor, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Choose discards for a four',
@@ -39,9 +39,7 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
-    ruleSetFor(currentState, ruleSet);
-
+  fn: ({ currentState, requestedMove, playedBy }, exits) => {
     const { discardedCards: discardIds } = requestedMove;
     let result = _.cloneDeep(currentState);
 

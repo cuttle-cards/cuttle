@@ -68,7 +68,7 @@ module.exports = {
         }
       }
 
-      const activePlayerPNum = getActivePlayerPNum(currentState, ruleSet);
+      const activePlayerPNum = getActivePlayerPNum(currentState);
       const isMyMove = activePlayerPNum === pNum;
       const possibleNextStates = getLegalMoves(currentState, activePlayerPNum, priorStates, ruleSet);
 

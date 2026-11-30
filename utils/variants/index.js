@@ -7,11 +7,12 @@ const STANDARD = require('./standard');
 const resolveRuleSet = (_game) => STANDARD;
 
 /**
- * Returns the rule set to apply to a state, defaulting to the standard rules. Throws when the state
- * has a different number of players than the rule set, so a forgotten argument can't silently
- * apply two-player rules to a three-player game
+ * Returns the rule set to read a rule value from, defaulting to the standard rules. Throws when the
+ * state has a different number of players than the rule set, so a forgotten argument can't silently
+ * apply two-player rules to a three-player game. Every accessor that reads a rule value goes
+ * through this
  */
-const ruleSetFor = (state, ruleSet = STANDARD) => {
+const checkedRuleSet = (state, ruleSet = STANDARD) => {
   const playerCount = state.players?.length;
   if (playerCount !== ruleSet.playerCount) {
     throw new Error(`Rule set is for ${ruleSet.playerCount} players, but the game state has ${playerCount}`);
@@ -19,8 +20,11 @@ const ruleSetFor = (state, ruleSet = STANDARD) => {
   return ruleSet;
 };
 
-// The pNum of the player whose turn it is
-const whoseTurn = (state, ruleSet = STANDARD) => state.turn % ruleSetFor(state, ruleSet).playerCount;
+// Whether every hand is shown once the deck runs out
+const revealsHandsOnEmptyDeck = (state, ruleSet) => checkedRuleSet(state, ruleSet).revealHandsOnEmptyDeck;
+
+// The pNum of the player whose turn it is. Seat rotation means p0 always starts, so this needs no rule set
+const whoseTurn = (state) => state.turn % state.players.length;
 
 // The pNums of every player except pNum
 const opponentsOf = (state, pNum) => state.players.map((_, i) => i).filter((i) => i !== pNum);
@@ -35,7 +39,7 @@ const defaultOpponentPNum = (state, pNum) => (pNum + 1) % state.players.length;
 module.exports = {
   STANDARD,
   resolveRuleSet,
-  ruleSetFor,
+  revealsHandsOnEmptyDeck,
   whoseTurn,
   opponentsOf,
   defaultOpponentPNum,

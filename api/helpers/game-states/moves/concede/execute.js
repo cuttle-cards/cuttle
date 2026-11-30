@@ -1,5 +1,3 @@
-const { ruleSetFor } = require('../../../../../utils/variants');
-
 module.exports = {
   friendlyName: 'Concede',
   description: 'Forfeit the game, declaring your opponent the winner',
@@ -33,9 +31,7 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
-    ruleSetFor(currentState, ruleSet);
-
+  fn: ({ currentState, requestedMove, playedBy }, exits) => {
     const result = {
       ...(_.cloneDeep(currentState)),
       moveType: requestedMove.moveType, // MoveType.CONCEDE
