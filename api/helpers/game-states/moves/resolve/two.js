@@ -23,7 +23,7 @@ module.exports = {
     result.targetCard = result.oneOffTarget;
 
     // the user who played the one off is the opposite of the one who is resolving it, until
-    // oneOffTargetPNum records the target (1c)
+    // oneOffTargetPNum records the target (1c, #1497)
     const player = result.players[defaultOpponentPNum(result, playedBy)];
     const opponent = result.players[playedBy];
 

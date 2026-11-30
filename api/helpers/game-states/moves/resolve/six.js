@@ -34,7 +34,7 @@ module.exports = {
       });
     };
     
-    // Parity only names the right owner at two players; 1b returns each card to its stored owner
+    // Parity only names the right owner at two players; 1b (#1496) returns each card to its stored owner
     result.players.forEach((player, pNum) => {
       scrapRoyalsAndSwapStolenPoints(player, result.players[defaultOpponentPNum(result, pNum)]);
     });

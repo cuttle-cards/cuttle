@@ -44,7 +44,7 @@ module.exports = {
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
       // Determine opponent (opponent is the other player). At three players the jacks must be
-      // unplayable against every opponent; see C4 in docs/three-player-cuttle.md
+      // unplayable against every opponent, which 3d (#1507) generalizes
       const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
 
       // Get the top two cards from the deck

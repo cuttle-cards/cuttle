@@ -15,7 +15,7 @@ module.exports = {
 
   fn: ({ gameStateRow }, exits) => {
     try {
-      // Phase 2 adds a third seat
+      // 2a (#1500) adds a third seat
       const pNums = [ 0, 1 ];
       const playerAttributes = pNums.flatMap((pNum) => [ `p${pNum}Hand`, `p${pNum}Points`, `p${pNum}FaceCards` ]);
 

@@ -30,13 +30,13 @@ module.exports = {
         return exits.success(res);
       }
 
-      // The four's victim; oneOffTargetPNum records them once 1c lands
+      // The four's victim; oneOffTargetPNum records them once 1c (#1497) lands
       case GamePhase.RESOLVING_FOUR:
       case GamePhase.RESOLVING_FOUR_REVEAL:
         return exits.success((currentState.turn + 1) % 2);
 
 
-      // Stalemate requests are two-player only: cutthroat disallows them
+      // Stalemate requests are two-player only: 3a (#1504) disallows them in cutthroat
       case GamePhase.CONSIDERING_STALEMATE:
         return exits.success((currentState.playedBy + 1) % 2);
 

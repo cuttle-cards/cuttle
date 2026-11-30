@@ -46,7 +46,7 @@ module.exports = {
       const { players } = gameState;
 
       // Nothing can be seen privately before a third seat exists (see "Private glasses" in
-      // docs/three-player-cuttle.md), and there is no column to store it in until Phase 2 adds one,
+      // docs/three-player-cuttle.md), and there is no column to store it in until 2a (#1500) adds one,
       // so refuse to drop it silently
       if (players.some(({ seenCards }) => seenCards?.length)) {
         throw new Error('Cannot save seenCards: GameStateRow has no column for them yet');

@@ -2,7 +2,7 @@ const STANDARD = require('./standard');
 
 /**
  * Resolves the rule set a game is played under. Every game is standard until Game.playerCount and
- * Game.ruleVariants exist (Phase 2)
+ * Game.ruleVariants exist (2a, #1500), and 3a (#1504) defines the cutthroat rule set
  */
 const resolveRuleSet = (_game) => STANDARD;
 
@@ -30,8 +30,8 @@ const whoseTurn = (state) => state.turn % state.players.length;
 const opponentsOf = (state, pNum) => state.players.map((_, i) => i).filter((i) => i !== pNum);
 
 /**
- * Stand-in for "the opponent" until a move records who it targets: oneOffTargetPNum (1c) and
- * targetPNum (3b) replace each call. The sole opponent at two players; at three, the next player
+ * Stand-in for "the opponent" until a move records who it targets: oneOffTargetPNum (1c, #1497) and
+ * targetPNum (3b, #1505) replace each call. The sole opponent at two players; at three, the next player
  * clockwise. Use it only where the player is the target of a move; index a known pNum directly
  */
 const defaultOpponentPNum = (state, pNum) => (pNum + 1) % state.players.length;

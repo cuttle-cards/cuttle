@@ -11,7 +11,7 @@ import {
   defaultOpponentPNum,
 } from '../../../../utils/variants';
 
-// Three-player rules for synthetic states; the cutthroat rule set itself arrives in Phase 3
+// Three-player rules for synthetic states; the cutthroat rule set itself arrives in 3a (#1504)
 const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
 
 const withAttachments = (card, ...attachments) => ({ ...card, attachments });
@@ -174,7 +174,7 @@ describe('GameState players array', () => {
         .to.throw('The playedBy attribute must be a number in [0,2]');
     });
 
-    it('Refuses to pack seenCards, which has no column until Phase 2', () => {
+    it('Refuses to pack seenCards, which has no column until 2a (#1500)', () => {
       const state = threePlayerState();
       state.players[0].seenCards = [ Card.ACE_OF_DIAMONDS ];
       expect(() => gameStates.packGamestate(state)).to.throw('Cannot save seenCards');

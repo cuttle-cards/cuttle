@@ -45,7 +45,7 @@ function threePlayerState(overrides = {}) {
   });
 }
 
-// Three-player rules for synthetic states; the cutthroat rule set itself arrives in Phase 3
+// Three-player rules for synthetic states; the cutthroat rule set itself arrives in 3a (#1504)
 const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
 
 const ids = (cards) => cards.map(({ id }) => id);
