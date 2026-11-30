@@ -57,6 +57,7 @@ module.exports = {
         revealedCards: [],
         oneOff: null,
         oneOffTarget: null,
+        oneOffTargetPNum: null,
         resolving: null,
       };
 

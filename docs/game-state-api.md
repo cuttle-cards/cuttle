@@ -125,6 +125,7 @@ A GameState record represents one move made by a player and the resulting game s
 * scrap: `Array<String>`: list of cards currently in the scrap
 * oneOff: `String | null`: the one-off currently in play, before resolution. Unset once resolved
 * oneOffTarget: `String | null`: target of the currently resolving one-off. Unset once one-off resolves 
+* oneOffTargetPNum: `int | null`: the player the pending one-off targets, when it is a Two, Four or Nine. Unset once the one-off resolves. Rows written before this column existed leave it null; unpack reads those as the caster's opponent
 * twos: `Array<String>`: array of twos played as counters, currently on the stack, awaiting resolution
 * resolving: `String`: one-off being resolved in a secondary step e.g. a three while awaiting player selection from the scrap
 * gameId: ID \- FK to the games table  
@@ -218,6 +219,7 @@ An uncompressed, object-oriented representation of a `GameStateRow`, created usi
 * oneOffTarget: `Card | null` \- when a 2 or 9 one-off is played, this describes which card is targeted by its effect  
 * oneOffTargetType `‘point’ | ‘faceCard’ | ‘jack’`  
     * When the current oneOff is a 2/9, this describes where the target is located e.g. if the target is the 8 of hearts, is that a point card or face card (glasses)  
+* oneOffTargetPNum: `Number | null` \- when the current oneOff is a 2, 4 or 9, the pNum of the player it targets: whose board holds the 2/9's target card, or whose hand the 4 discards from. Null for every other one-off, which hits every board or only the caster's. The player who resolves a one-off is not necessarily its target, and the caster needs no field: a one-off is cast on your turn and the turn doesn't advance until it resolves, so the caster is whoever's turn it is  
 * twos: `Array<Card>` \- array of twos that have been played to counter the current oneOff  
 * resolved: `Card | null` \- for a MoveType.RESOLVE move, this describes which oneOff just resolved or fizzled. This is not considered a “place” the cards can exist as the card is in the scrap at that point. Instead it’s just a description of which oneOff just resolved/fizzled.  
 * gameId: ID \- FK to the games table  

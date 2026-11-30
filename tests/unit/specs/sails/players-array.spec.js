@@ -109,10 +109,16 @@ const scenarios = [
     players: threePlayerState().players.map((player, pNum) =>
       (pNum === 1 ? { ...player, faceCards: [ Card.QUEEN_OF_SPADES ] } : player)),
   }),
-  threePlayerState({ phase: GamePhase.RESOLVING_FOUR_REVEAL, oneOff: Card.FOUR_OF_SPADES, moveType: MoveType.RESOLVE }),
+  threePlayerState({
+    phase: GamePhase.RESOLVING_FOUR_REVEAL,
+    oneOff: Card.FOUR_OF_SPADES,
+    oneOffTargetPNum: 1,
+    moveType: MoveType.RESOLVE,
+  }),
   threePlayerState({
     phase: GamePhase.RESOLVING_FOUR_DISCARD,
     oneOff: Card.FOUR_OF_SPADES,
+    oneOffTargetPNum: 1,
     moveType: MoveType.REVEAL_FOUR,
     playedBy: 1,
     fourRevealedCards: [ Card.ACE_OF_DIAMONDS, Card.TWO_OF_DIAMONDS, Card.THREE_OF_DIAMONDS ],

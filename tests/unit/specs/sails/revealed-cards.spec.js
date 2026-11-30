@@ -81,6 +81,7 @@ describe('Revealed cards', () => {
         oneOff: Card.NINE_OF_CLUBS,
         oneOffTarget: Card.TEN_OF_SPADES,
         oneOffTargetType: 'point',
+        oneOffTargetPNum: 1,
         phase: GamePhase.COUNTERING,
         moveType: MoveType.ONE_OFF,
         playedBy: 0,
@@ -102,6 +103,7 @@ describe('Revealed cards', () => {
         oneOff: Card.NINE_OF_CLUBS,
         oneOffTarget: Card.JACK_OF_HEARTS,
         oneOffTargetType: 'jack',
+        oneOffTargetPNum: 1,
         phase: GamePhase.COUNTERING,
         moveType: MoveType.ONE_OFF,
         playedBy: 0,
@@ -141,6 +143,7 @@ describe('Revealed cards', () => {
       const state = baseState({
         p1: { hand, points: [], faceCards: [] },
         oneOff: Card.FOUR_OF_HEARTS,
+        oneOffTargetPNum: 1,
         phase: GamePhase.RESOLVING_FOUR_REVEAL,
         moveType: MoveType.RESOLVE,
       });
@@ -157,6 +160,7 @@ describe('Revealed cards', () => {
       const state = baseState({
         p1: { hand, points: [], faceCards: [] },
         oneOff: Card.FOUR_OF_HEARTS,
+        oneOffTargetPNum: 1,
         phase: GamePhase.COUNTERING,
         moveType: MoveType.ONE_OFF,
         playedBy: 0,

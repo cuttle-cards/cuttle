@@ -12,17 +12,12 @@ module.exports = {
       description: 'The latest GameState before the nine puts the target card on top of the deck',
       required: true,
     },
-    playedBy: {
-      type: 'number',
-      description: 'Player number of player requesting move.',
-    }
   },
   sync: true, // synchronous helper
-  fn: ({ currentState, playedBy }, exits) => {
+  fn: ({ currentState }, exits) => {
     const result = _.cloneDeep(currentState);
 
-    // the user resolving the one off is its target, until oneOffTargetPNum records the target (1c, #1497)
-    const opponent = result.players[playedBy];
+    const opponent = result.players[result.oneOffTargetPNum];
 
     // Cards go onto the deck face down, and the deck is drawn from the front
     const topDeck = (card) => result.deck.unshift({ ...card, attachments: [] });

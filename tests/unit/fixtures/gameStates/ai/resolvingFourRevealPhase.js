@@ -37,6 +37,7 @@ const gameState = {
   oneOff: Card.FOUR_OF_HEARTS,
   oneOffTarget: null,
   oneOffTargetType: null,
+  oneOffTargetPNum: 0,
   resolved: Card.FOUR_OF_HEARTS,
   playedCard: null,
   gameId: 1,

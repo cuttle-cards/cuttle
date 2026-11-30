@@ -1,6 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
-const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Choose discards for a four',
@@ -44,7 +43,7 @@ module.exports = {
     let result = _.cloneDeep(currentState);
 
     const player = result.players[playedBy];
-    const victim = result.players[defaultOpponentPNum(result, playedBy)];
+    const victim = result.players[result.oneOffTargetPNum];
     const discardedCards = [];
 
     for (const cardId of discardIds) {
@@ -71,6 +70,7 @@ module.exports = {
       fourRevealedCards: [],
       resolved: result.oneOff,
       oneOff: null,
+      oneOffTargetPNum: null,
     };
 
     return exits.success(result);

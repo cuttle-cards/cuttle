@@ -30,11 +30,25 @@ const whoseTurn = (state) => state.turn % state.players.length;
 const opponentsOf = (state, pNum) => state.players.map((_, i) => i).filter((i) => i !== pNum);
 
 /**
- * Stand-in for "the opponent" until a move records who it targets: oneOffTargetPNum (1c, #1497) and
- * targetPNum (3b, #1505) replace each call. The sole opponent at two players; at three, the next player
- * clockwise. Use it only where the player is the target of a move; index a known pNum directly
+ * Stand-in for "the opponent" until a move request names who it targets: targetPNum (3b, #1505)
+ * replaces each call. The sole opponent at two players; at three, the next player clockwise. Use it
+ * only where the player is the target of a move; index a known pNum directly
  */
 const defaultOpponentPNum = (state, pNum) => (pNum + 1) % state.players.length;
+
+/**
+ * Whether a one-off acts on one other player, whose pNum is stored in oneOffTargetPNum: the Two and
+ * the Nine hit a card on that player's board, and the Four their hand. The other one-offs hit every
+ * board (Ace, Six) or only the caster's (Three, Five, Seven), so they have no target player
+ */
+const targetsPlayer = (card) => [ 2, 4, 9 ].includes(card.rank);
+
+/**
+ * The pNum of whoever played the top of the stack: the owner of the last Two in the twos, or the
+ * one-off's caster when nobody has countered. A one-off can only be cast on your turn, and turn
+ * doesn't advance until it resolves, so the caster is whoever's turn it is
+ */
+const stackTopOwner = (state) => state.twos.at(-1)?.owner ?? whoseTurn(state);
 
 module.exports = {
   STANDARD,
@@ -43,4 +57,6 @@ module.exports = {
   whoseTurn,
   opponentsOf,
   defaultOpponentPNum,
+  targetsPlayer,
+  stackTopOwner,
 };

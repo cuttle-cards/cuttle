@@ -30,9 +30,12 @@ module.exports = {
         return exits.success(res);
       }
 
-      // The four's victim; oneOffTargetPNum records them once 1c (#1497) lands
-      case GamePhase.RESOLVING_FOUR:
+      // The four's victim
       case GamePhase.RESOLVING_FOUR_REVEAL:
+        return exits.success(currentState.oneOffTargetPNum);
+
+      // Legacy phase (rules < 3.0.0), only ever stored by two-player games
+      case GamePhase.RESOLVING_FOUR:
         return exits.success((currentState.turn + 1) % 2);
 
 

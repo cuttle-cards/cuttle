@@ -18,6 +18,7 @@ function fourState(victimHand, overrides = {}) {
     oneOff: Card.FOUR_OF_CLUBS,
     oneOffTarget: null,
     oneOffTargetType: null,
+    oneOffTargetPNum: 1,
     resolved: null,
     playedCard: null,
     targetCard: null,
