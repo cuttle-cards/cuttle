@@ -206,7 +206,7 @@ belong in a **variant policy object**, e.g. `utils/variants/cutthroat.js`:
   jokers: true,
   deckIds: [ /* 54: the standard 52 plus XR and XB */ ],
   disallowedMoveTypes: [ 'concede', 'stalemateRequest', 'stalemateAccept', 'stalemateReject' ],
-  revealHandsOnEmptyDeck: false, // true at two players -- see settled decisions
+  revealHandsOnEmptyDeck: false, // derived: playerCount === 2 -- see settled decisions
 }
 ```
 
@@ -222,6 +222,15 @@ effective rule set**. `Game.playerCount` and `Game.ruleVariants` (e.g. `{ jokers
 **once per request** at the controller boundary into the plain object above. The resolver is the
 single place composition and interaction rules live -- jokers change deck size, which in turn
 affects stalemate dynamics.
+
+**Not every rule value is a flag.** Some are derived by the resolver rather than chosen.
+`revealHandsOnEmptyDeck` is `playerCount === 2`: the reveal is a convenience for information a
+player could already deduce, and the deduction only holds when exactly one opponent's hand is
+hidden (see the settled-decisions table). No player count makes both settings sensible, so it is
+not a `ruleVariants` option. It stays a named value on the resolved rule set, though, rather than
+being computed inside its accessor the way `whoseTurn` reads the player count from the state: turn
+order is a fact of seating, while the reveal is a rule decision, and naming it keeps it visible in
+a logged rule set and leaves one place to change if a future variant decides otherwise.
 
 **The rule set is pure data.** Keep behaviour in free functions that *take* the rule set --
 `revealsHandsOnEmptyDeck(state, ruleSet)` rather than `ruleSet.revealsHandsOnEmptyDeck()` -- so it stays
@@ -1148,7 +1157,8 @@ the rule set's `disallowedMoveTypes`. The stalemate threshold needs no change (s
 Define cutthroat's rule set and its resolver, as described in
 [Composing orthogonal variants](#composing-orthogonal-variants): three players, a hand limit of 7,
 the 14/9/5/0 win table, a 5/5/5 deal from the 54-card deck, concede and stalemate requests
-disallowed, no empty-deck reveal, and jokers on. The resolver rejects invalid combinations when a
+disallowed, no empty-deck reveal (derived from `playerCount`, not a flag), and jokers on. The
+resolver rejects invalid combinations when a
 game is created, and `ruleVariants` is frozen from then on. `deal-cards.js` deals by the rule set,
 and `move.js` enforces `disallowedMoveTypes`. The winner write in `check-game-state-for-win.js:66-69` maps the winning pNum to `game.p0.id`/`game.p1.id`, so a p2
 win needs a seat lookup (sweep C8).
