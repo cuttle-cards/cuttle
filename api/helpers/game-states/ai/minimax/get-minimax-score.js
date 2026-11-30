@@ -25,10 +25,14 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
-  fn: ({ currentState, pNum, depth, priorStates }, exits) => {
+  fn: ({ currentState, pNum, depth, priorStates, ruleSet }, exits) => {
     try {
       const { getActivePlayerPNum, checkGameStateForWinSync } = sails.helpers.gameStates;
       const { getLegalMoves } = sails.helpers.gameStates.ai;
@@ -51,7 +55,7 @@ module.exports = {
         numPasses++;
       }
 
-      const { gameOver, winner } = checkGameStateForWinSync(currentState, numPasses);
+      const { gameOver, winner } = checkGameStateForWinSync(currentState, numPasses, ruleSet);
 
       if (gameOver) {
         switch (winner) {
@@ -66,7 +70,7 @@ module.exports = {
 
       const activePlayerPNum = getActivePlayerPNum(currentState);
       const isMyMove = activePlayerPNum === pNum;
-      const possibleNextStates = getLegalMoves(currentState, activePlayerPNum, priorStates);
+      const possibleNextStates = getLegalMoves(currentState, activePlayerPNum, priorStates, ruleSet);
 
       if (possibleNextStates.length === 0) {
         const res = scoreGameState(currentState, pNum);
@@ -78,7 +82,7 @@ module.exports = {
       const priorStatesPlusCurrentState = [ ...priorStates, currentState ];
       const bestScore = possibleNextStates.reduce((currentScore, state) => {
 
-        const stateScore = getMinimaxScore(state, pNum, depth - 1, priorStatesPlusCurrentState);
+        const stateScore = getMinimaxScore(state, pNum, depth - 1, priorStatesPlusCurrentState, ruleSet);
         return isMyMove ? Math.max(currentScore, stateScore) : Math.min(currentScore, stateScore);
 
       }, baseLineScore);

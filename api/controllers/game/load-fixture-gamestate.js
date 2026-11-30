@@ -52,16 +52,18 @@ module.exports = async function (req, res) {
     }
 
     let gameState = {
-      p0: {
-        hand: p0Hand,
-        points: p0Points,
-        faceCards: p0FaceCards,
-      },
-      p1: {
-        hand: p1Hand,
-        points: p1Points,
-        faceCards: p1FaceCards,
-      },
+      players: [
+        {
+          hand: p0Hand,
+          points: p0Points,
+          faceCards: p0FaceCards,
+        },
+        {
+          hand: p1Hand,
+          points: p1Points,
+          faceCards: p1FaceCards,
+        },
+      ],
       deck: populatedDeck,
       scrap: populatedScrap,
       twos: [],

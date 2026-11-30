@@ -21,18 +21,18 @@ module.exports = {
 
   fn: async function ({ game, gameState }, exits) {
     try {
-      // Flag the hand and deck cards both players have seen, so they stay face up and are shown as public
+      // Flag the hand and deck cards every player has seen, so they stay face up and are shown as public
       const revealedIds = new Set((gameState.revealedCards ?? []).map(({ id }) => id));
       const markRevealed = (card) => (revealedIds.has(card.id) ? { ...card, isRevealed: true } : card);
       const deck = gameState.deck.map(markRevealed);
 
-      // Combine game and gamestate users and delete passwords
-      const p0 = { ...game.p0, ...gameState.p0, hand: gameState.p0.hand.map(markRevealed), pNum: 0 };
-      delete p0.encryptedPassword;
-      const p1 = { ...game.p1, ...gameState.p1, hand: gameState.p1.hand.map(markRevealed), pNum: 1 };
-      delete p1.encryptedPassword;
-
-      const players = [ p0, p1 ];
+      // Combine game and gamestate users and delete passwords. seenCards is dropped too: it lists the
+      // cards in other players' hands that each player has seen privately
+      const players = gameState.players.map(({ seenCards: _seenCards, ...player }, pNum) => {
+        const combined = { ...game[`p${pNum}`], ...player, hand: player.hand.map(markRevealed), pNum };
+        delete combined.encryptedPassword;
+        return combined;
+      });
 
       const countPasses = (function () {
         let numPasses = 0;

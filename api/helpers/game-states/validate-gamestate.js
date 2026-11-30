@@ -30,9 +30,16 @@ function validatePhase(param) {
   throw new Error(`The phase must be a number in ${phases}`);
 }
 
-function validatePlayedBy(param) {
-  if (![ 0, 1 ].includes(param)) {
-    throw new Error('The playedBy attribute must be a number in [0,1]');
+function validatePlayers(players) {
+  if (!Array.isArray(players) || players.length < 2) {
+    throw new Error('The players attribute must be an array of at least two players');
+  }
+  return players.map(validatePlayerData);
+}
+
+function validatePlayedBy(param, playerCount) {
+  if (!Number.isInteger(param) || param < 0 || param >= playerCount) {
+    throw new Error(`The playedBy attribute must be a number in [0,${playerCount - 1}]`);
   }
   return param;
 }
@@ -42,6 +49,8 @@ function validatePlayerData(player) {
   data['hand'] = player.hand ?? [];
   data['points'] = player.points ?? [];
   data['faceCards'] = player.faceCards ?? [];
+  // Cards in other players' hands or the deck that only this player has seen
+  data['seenCards'] = player.seenCards ?? [];
   return data;
 }
 
@@ -96,16 +105,16 @@ module.exports = {
 
   fn: ({ gameState }, exits) => {
     try {
+      const players = validatePlayers(gameState.players);
       const gameStateUpdated = {
         id: gameState.id,
         gameId: validateGameId(gameState.gameId),
-        playedBy: validatePlayedBy(gameState.playedBy),
+        playedBy: validatePlayedBy(gameState.playedBy, players.length),
         moveType: validateMoveType(gameState.moveType),
         turn: validateTurn(gameState.turn),
         phase: validatePhase(gameState.phase),
 
-        p0: validatePlayerData(gameState.p0),
-        p1: validatePlayerData(gameState.p1),
+        players,
 
         deck: gameState.deck ?? [],
         scrap: gameState.scrap ?? [],
@@ -123,8 +132,7 @@ module.exports = {
       };
 
       sails.helpers.gameStates.validateAllCards(gameStateUpdated);
-      validateFieldOwners(gameStateUpdated.p0, 0);
-      validateFieldOwners(gameStateUpdated.p1, 1);
+      gameStateUpdated.players.forEach(validateFieldOwners);
 
       return exits.success(gameStateUpdated);
     } catch (err) {
