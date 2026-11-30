@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to play one-off',
@@ -33,17 +34,21 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      const player = playedBy ? currentState.p1 : currentState.p0;
-      const opponent = playedBy ? currentState.p0 : currentState.p1;
+      const player = currentState.players[playedBy];
+      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
 
       const playedCard = player.hand.find(({ id }) => id === requestedMove.cardId);
 
-      if (currentState.turn % 2 !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 
@@ -86,9 +91,8 @@ module.exports = {
             throw new BadRequestError('Twos can only target royals or glasses');
           }
 
-          // Only the top attachment can be targeted. Each jack's owner is derived from its
-          // position in the stack, so removing a buried one silently reassigns the jacks above
-          // it -- and with them, control of the point card.
+          // Only the top attachment can be targeted. This is a rule of the game, not a limitation of
+          // the storage format: each stealer's owner is recorded, so keep this check deliberately.
           if (
             requestedMove.targetType === 'jack' &&
             !sails.helpers.gameStates.isTopJack(requestedMove.targetId, opponent)

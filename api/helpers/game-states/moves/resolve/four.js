@@ -25,8 +25,9 @@ module.exports = {
     const result = _.cloneDeep(currentState);
 
     // The player resolving the one-off is the opposite of the one who played it, so `playedBy`
-    // identifies the player whose hand is discarded -- not the four's caster.
-    const victim = playedBy ? result.p1 : result.p0;
+    // identifies the player whose hand is discarded -- not the four's caster -- until
+    // oneOffTargetPNum records the target (1c, #1497).
+    const victim = result.players[playedBy];
 
     // standard case: victim must reveal three cards
     if (victim.hand.length > 3) {

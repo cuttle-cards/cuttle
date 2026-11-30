@@ -3,20 +3,22 @@ import GamePhase from '../../../../../../utils/GamePhase.json';
 import MoveType from '../../../../../../utils/MoveType.json';
 
 const gameState = {
-  p0: {
-    hand: [
-      Card.THREE_OF_HEARTS,
-      Card.SEVEN_OF_DIAMONDS,
-      Card.QUEEN_OF_DIAMONDS,
-    ],
-    points: [ Card.FOUR_OF_CLUBS ],
-    faceCards: [ Card.QUEEN_OF_CLUBS, Card.QUEEN_OF_HEARTS ],
-  },
-  p1: {
-    hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
-    points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS ],
-    faceCards: [],
-  },
+  players: [
+    {
+      hand: [
+        Card.THREE_OF_HEARTS,
+        Card.SEVEN_OF_DIAMONDS,
+        Card.QUEEN_OF_DIAMONDS,
+      ],
+      points: [ Card.FOUR_OF_CLUBS ],
+      faceCards: [ Card.QUEEN_OF_CLUBS, Card.QUEEN_OF_HEARTS ],
+    },
+    {
+      hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
+      points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS ],
+      faceCards: [],
+    },
+  ],
   deck: [ Card.SEVEN_OF_SPADES, Card.SEVEN_OF_CLUBS,
     Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FIVE_OF_CLUBS,
     Card.EIGHT_OF_CLUBS, Card.NINE_OF_CLUBS, Card.TEN_OF_CLUBS,

@@ -18,18 +18,23 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
-  fn: ({ currentState, playedBy, priorStates }, exits) => {
+  fn: ({ currentState, playedBy, priorStates, ruleSet }, exits) => {
     try {
 
-      const legalMoves = sails.helpers.gameStates.ai.getLegalMoves(currentState, playedBy, priorStates);
+      const legalMoves = sails.helpers.gameStates.ai.getLegalMoves(currentState, playedBy, priorStates, ruleSet);
+      const { getMinimaxScore } = sails.helpers.gameStates.ai.minimax;
       const legalMovesWithScores = legalMoves
         .map((move) => {
           return {
             move,
-            score: sails.helpers.gameStates.ai.minimax.getMinimaxScore(move, playedBy, 2, [ ...priorStates, move ]),
+            score: getMinimaxScore(move, playedBy, 2, [ ...priorStates, move ], ruleSet),
           };
         });
 

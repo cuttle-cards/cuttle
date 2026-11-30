@@ -1,4 +1,5 @@
 const TargetType = require('../../../../../utils/TargetType.json');
+const { controllerOf } = require('../../../../../utils/game-utils');
 
 module.exports = {
   friendlyName: 'Resolve Nine One-Off',
@@ -20,9 +21,8 @@ module.exports = {
   fn: ({ currentState, playedBy }, exits) => {
     const result = _.cloneDeep(currentState);
 
-    // the user who played the one off is the opposite of the one who is resolving it. 
-    const opponent = playedBy ? result.p1 : result.p0;
-    const player = playedBy ? result.p0 : result.p1;
+    // the user resolving the one off is its target, until oneOffTargetPNum records the target (1c, #1497)
+    const opponent = result.players[playedBy];
 
     // Cards go onto the deck face down, and the deck is drawn from the front
     const topDeck = (card) => result.deck.unshift({ ...card, attachments: [] });
@@ -56,8 +56,8 @@ module.exports = {
     // so the targeted jack is the last attachment
     const jack = targetCard.attachments.pop();
 
-    // Card the jack was stealing goes back to other player
-    player.points.push(
+    // Card the jack was stealing goes back to the next stealer down, or to its owner
+    result.players[controllerOf(targetCard)].points.push(
       {
         ...targetCard,
       });

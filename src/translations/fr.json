@@ -321,6 +321,7 @@
         "notYourTurn": "Ce n'est pas votre tour !",
         "cardFrozen": "Cette carte est gelée ! Vous ne pourrez la jouer qu'au prochain tour.",
         "playFromHand": "Vous ne pouez jouer que des cartes de votre main.",
+        "counterWithTwoOnly": "Vous ne pouvez contrer qu'avec un Deux",
         "blockedByQueen": "La Dame de votre adversaire empêche ses autres cartes d'être ciblées.",
         "blockedByMultipleQueens": "Impossible de jouer une capacité cible (2 ou 9) quand votre adversaire a plus d'une dame.",
         "notInMainPhase": "Vous ne pouvez faire cela qu'en phase principale"

@@ -1,6 +1,7 @@
 const MoveType = require('../../../../utils/MoveType.json');
 const TargetType = require('../../../../utils/TargetType.json');
 const { HAND_LIMIT } = require('../../../../utils/GameConstants.json');
+const { defaultOpponentPNum } = require('../../../../utils/variants');
 
 // Every k-sized subset of arr, preserving order
 const getCombinations = (arr, k) => {
@@ -38,8 +39,8 @@ module.exports = {
   },
   sync: true,
   fn: ({ currentState, playedBy, moveType }, exits) => {
-    const player = currentState[`p${playedBy}`];
-    const opponent = currentState[`p${(playedBy + 1) % 2}`];
+    const player = currentState.players[playedBy];
+    const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
     const playerHand = player.hand;
     const _playerPoints = player.points;
     const _playerFaceCards = player.faceCards;

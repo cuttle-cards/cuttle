@@ -321,6 +321,7 @@
         "notYourTurn": "¡No es tu turno!",
         "cardFrozen": "¡Esa carta está bloqueada! Debes esperar a tu turno para jugarla.",
         "playFromHand": "Solo puedes jugar una carta que se encuentre en tu mano",
+        "counterWithTwoOnly": "Solo puedes contrarrestar con un Dos",
         "blockedByQueen": "La Reina de tu oponente evita que puedas seleccionar como objetivo sus otras cartas",
         "blockedByMultipleQueens": "No puedes jugar una carta de habilidad única con objetivo (Dos, Nueve) cuando tu oponente tiene más de una reina",
         "notInMainPhase": "Solo puedes hacer eso en la fase principal"

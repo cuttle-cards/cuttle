@@ -10,6 +10,16 @@ const getCardName = (card) => {
   return str_rank + str_suit;
 };
 
+/**
+ * The player who controls a card on the field: the owner of its top stealer, or its own owner
+ * when it has none. Control is derived rather than stored, so it can't drift from the stack
+ *
+ * @param { Card } base - a point card or Royal on the field
+ * @returns { Number } pNum of the controller
+ */
+const controllerOf = (base) => base.attachments.at(-1)?.owner ?? base.owner;
+
 module.exports = {
-  getCardName
+  getCardName,
+  controllerOf,
 };

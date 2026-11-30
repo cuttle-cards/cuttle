@@ -30,9 +30,16 @@ function validatePhase(param) {
   throw new Error(`The phase must be a number in ${phases}`);
 }
 
-function validatePlayedBy(param) {
-  if (![ 0, 1 ].includes(param)) {
-    throw new Error('The playedBy attribute must be a number in [0,1]');
+function validatePlayers(players) {
+  if (!Array.isArray(players) || players.length < 2) {
+    throw new Error('The players attribute must be an array of at least two players');
+  }
+  return players.map(validatePlayerData);
+}
+
+function validatePlayedBy(param, playerCount) {
+  if (!Number.isInteger(param) || param < 0 || param >= playerCount) {
+    throw new Error(`The playedBy attribute must be a number in [0,${playerCount - 1}]`);
   }
   return param;
 }
@@ -42,7 +49,42 @@ function validatePlayerData(player) {
   data['hand'] = player.hand ?? [];
   data['points'] = player.points ?? [];
   data['faceCards'] = player.faceCards ?? [];
+  // Cards in other players' hands or the deck that only this player has seen
+  data['seenCards'] = player.seenCards ?? [];
   return data;
+}
+
+/**
+ * Every card on the field records who owns it: a base its original owner, a stealer whoever played it.
+ * The column a stack sits in is its controller, i.e. the owner of its top stealer
+ *
+ * @param { Player } player - the player whose points and face cards to check
+ * @param { Number } pNum - the player's number
+ */
+function validateFieldOwners(player, pNum) {
+  [ ...player.points, ...player.faceCards ].forEach((card) => {
+    if (card.owner === null || card.owner === undefined) {
+      throw new Error(`${card.id} in p${pNum}'s field has no owner`);
+    }
+
+    if (!card.attachments.length) {
+      if (card.owner !== pNum) {
+        throw new Error(`${card.id} in p${pNum}'s field is unstacked, but is owned by p${card.owner}`);
+      }
+      return;
+    }
+
+    card.attachments.forEach((stealer) => {
+      if (stealer.owner === null || stealer.owner === undefined) {
+        throw new Error(`${stealer.id} attached to ${card.id} has no owner`);
+      }
+    });
+
+    const topStealer = card.attachments.at(-1);
+    if (topStealer.owner !== pNum) {
+      throw new Error(`${topStealer.id} controls ${card.id} in p${pNum}'s field, but is owned by p${topStealer.owner}`);
+    }
+  });
 }
 
 module.exports = {
@@ -63,16 +105,16 @@ module.exports = {
 
   fn: ({ gameState }, exits) => {
     try {
+      const players = validatePlayers(gameState.players);
       const gameStateUpdated = {
         id: gameState.id,
         gameId: validateGameId(gameState.gameId),
-        playedBy: validatePlayedBy(gameState.playedBy),
+        playedBy: validatePlayedBy(gameState.playedBy, players.length),
         moveType: validateMoveType(gameState.moveType),
         turn: validateTurn(gameState.turn),
         phase: validatePhase(gameState.phase),
 
-        p0: validatePlayerData(gameState.p0),
-        p1: validatePlayerData(gameState.p1),
+        players,
 
         deck: gameState.deck ?? [],
         scrap: gameState.scrap ?? [],
@@ -90,6 +132,7 @@ module.exports = {
       };
 
       sails.helpers.gameStates.validateAllCards(gameStateUpdated);
+      gameStateUpdated.players.forEach(validateFieldOwners);
 
       return exits.success(gameStateUpdated);
     } catch (err) {

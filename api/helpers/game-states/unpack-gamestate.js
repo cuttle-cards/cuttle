@@ -2,7 +2,7 @@ module.exports = {
   friendlyName: 'unpack GameState',
 
   description:
-    'Transforms a GameStateRow into a GameState. Converts the String representations of cards to Card objects, and aggregates the p0Hand, p0Points, and p0FaceCards attributes into the p0 and p1 Player objects.',
+    'Transforms a GameStateRow into a GameState. Converts the String representations of cards to Card objects, and aggregates each seat\'s pXHand, pXPoints, and pXFaceCards attributes into its entry of the players array.',
 
   inputs: {
     gameStateRow: {
@@ -15,6 +15,10 @@ module.exports = {
 
   fn: ({ gameStateRow }, exits) => {
     try {
+      // 2a (#1500) adds a third seat
+      const pNums = [ 0, 1 ];
+      const playerAttributes = pNums.flatMap((pNum) => [ `p${pNum}Hand`, `p${pNum}Points`, `p${pNum}FaceCards` ]);
+
       const attributesToConvert = [
         'deck',
         'scrap',
@@ -27,12 +31,7 @@ module.exports = {
         'discardedCards',
         'fourRevealedCards',
         'revealedCards',
-        'p0Hand',
-        'p1Hand',
-        'p0Points',
-        'p1Points',
-        'p0FaceCards',
-        'p1FaceCards',
+        ...playerAttributes,
       ];
 
       const convertedData = {};
@@ -46,17 +45,11 @@ module.exports = {
         }
       });
 
-      const p0 = {
-        hand: convertedData.p0Hand,
-        faceCards: convertedData.p0FaceCards,
-        points: convertedData.p0Points,
-      };
-
-      const p1 = {
-        hand: convertedData.p1Hand,
-        faceCards: convertedData.p1FaceCards,
-        points: convertedData.p1Points,
-      };
+      const players = pNums.map((pNum) => ({
+        hand: convertedData[`p${pNum}Hand`],
+        faceCards: convertedData[`p${pNum}FaceCards`],
+        points: convertedData[`p${pNum}Points`],
+      }));
 
       const data = {
         id: gameStateRow.id,
@@ -66,8 +59,7 @@ module.exports = {
         turn: gameStateRow.turn,
         phase: gameStateRow.phase,
 
-        p0,
-        p1,
+        players,
         deck: convertedData.deck,
         scrap: convertedData.scrap,
         twos: convertedData.twos,
@@ -82,7 +74,9 @@ module.exports = {
         revealedCards: convertedData.revealedCards ?? null,
       };
 
-      const convertedGameState = sails.helpers.gameStates.validateGamestate(data);
+      // Owners the strings don't record are derived from the column each card sits in
+      const dataWithOwners = sails.helpers.gameStates.fillCardOwners(data);
+      const convertedGameState = sails.helpers.gameStates.validateGamestate(dataWithOwners);
 
       return exits.success(convertedGameState);
     } catch (err) {
