@@ -6,8 +6,10 @@ import MoveType from '../../../../utils/MoveType.json';
 // p0 plays an ace one-off on turn 0, entering the countering phase
 function counterState(overrides = {}) {
   return {
-    p0: { hand: [ Card.THREE_OF_CLUBS ], points: [], faceCards: [] },
-    p1: { hand: [ Card.ACE_OF_HEARTS, Card.TWO_OF_HEARTS ], points: [], faceCards: [] },
+    players: [
+      { hand: [ Card.THREE_OF_CLUBS ], points: [], faceCards: [] },
+      { hand: [ Card.ACE_OF_HEARTS, Card.TWO_OF_HEARTS ], points: [], faceCards: [] },
+    ],
     deck: [ Card.FIVE_OF_CLUBS ],
     scrap: [],
     twos: [],
@@ -49,7 +51,10 @@ describe('Countering one-offs', () => {
 
   it('Rejects countering with a non-Two on top of a Two already on the stack', () => {
     const state = counterState({
-      p1: { hand: [ Card.ACE_OF_HEARTS ], points: [], faceCards: [] },
+      players: [
+        { hand: [ Card.THREE_OF_CLUBS ], points: [], faceCards: [] },
+        { hand: [ Card.ACE_OF_HEARTS ], points: [], faceCards: [] },
+      ],
       twos: [ Card.TWO_OF_HEARTS ],
       playedBy: 1,
       moveType: MoveType.COUNTER,
