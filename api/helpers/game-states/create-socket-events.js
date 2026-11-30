@@ -22,7 +22,7 @@ module.exports = {
 
   fn: async function ({ game, gameState }, exits) {
     try {
-      // Flag the hand and deck cards both players have seen, so they stay face up and are shown as public
+      // Flag the hand and deck cards every player has seen, so they stay face up and are shown as public
       const revealedIds = new Set((gameState.revealedCards ?? []).map(({ id }) => id));
       const markRevealed = (card) => (revealedIds.has(card.id) ? { ...card, isRevealed: true } : card);
       const deck = gameState.deck.map(markRevealed);

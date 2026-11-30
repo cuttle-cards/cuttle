@@ -834,7 +834,7 @@ const victim = playedBy ? result.p1 : result.p0;
 ```
 
 Same inversion in `resolve/nine.js:24-25` and `resolve/two.js:25-26`;
-`create-socket-events.js:62-64` flips `playedBy = (playedBy + 1) % 2` on RESOLVE for the log.
+`create-socket-events.js:63` flips `playedBy = (playedBy + 1) % 2` on RESOLVE for the log.
 
 Under clockwise counter priority this is wrong: p0 casts a Four, p1 declines, p2 declines and
 thereby resolves → `playedBy` is 2, but the victim is whoever p0 targeted. **The resolver's
@@ -866,7 +866,7 @@ from `turn`.
 It must be cleared wherever `resolve/execute.js` already clears `oneOffTarget`/`oneOffTargetType`.
 Every resolve helper then reads it, and derives the caster from `turn`, instead of inverting
 `playedBy` — replacing 1e's `defaultOpponentPNum` calls in `resolve/{two,four,nine}.js` and
-`discard-four`; likewise the log flip at `create-socket-events.js:62-64`.
+`discard-four`; likewise the log flip at `create-socket-events.js:63`.
 
 **Why the target does need storing, unlike the caster.** A Four's target is a *player*, not a
 card: `oneOffTarget` is null for it, so nothing else records the victim. For the Two and Nine the
@@ -929,12 +929,11 @@ Move the following out of hard-coded constants into the variant object:
   `check-game-state-for-win-sync.js:22-38`, `GameView.vue:880-893`, `ScoreGoalToolTip.vue:72`.
 - **Hand limit.** `utils/GameConstants.json` is a single global.
 - **Empty-deck reveal.** The `revealHandsOnEmptyDeck` flag, true at two players and false for
-  cutthroat. 1e adds it to the standard rule set and gates the first site with it; 1d gates the
-  second. It is implemented in **two independent places**, and both must read it:
-  `update-revealed-cards.js:68`, which adds every hand to `revealedCards`, and
-  `create-socket-events.js:97-101`, where `hideOpponentHand` unhides every hand whenever
-  `deckIsEmpty` — a live path that ignores `revealedCards` entirely. Gating only the first would
-  still leak every hand at three players through the second. The client has no implementation of
+  cutthroat. It is implemented in **two independent places**, and both must read it. 1e added the
+  flag to the standard rule set and gated the first, `update-revealed-cards.js`, which adds every
+  hand to `revealedCards`. 1d gates the second, `create-socket-events.js:98-102`, where
+  `hideOpponentHand` unhides every hand whenever `deckIsEmpty` — a live path that ignores
+  `revealedCards` entirely. Leaving it ungated would still leak every hand at three players. The client has no implementation of
   its own; it only renders the server's `isHidden` placeholders.
 
 **The stalemate threshold is deliberately not extracted.** It is three passes in both variants
@@ -963,8 +962,10 @@ scoped as backend-only.
 `p0`/`p1` appears 375 times across `api/`, almost all in-memory rather than at the DB layer —
 overwhelmingly the pattern `const opponent = playedBy ? currentState.p0 : currentState.p1`.
 Replace with `players[]` plus an `opponentsOf(state, pNum)` helper. Replace the ~22 `turn % 2`
-sites with a `playerCount`-aware active-player helper (`get-active-player-p-num.js` is the
-existing seam).
+sites with `whoseTurn(state, ruleSet)` from `utils/variants`, which `get-active-player-p-num.js`
+(the existing seam) also uses. Its RESOLVING_FOUR and CONSIDERING_STALEMATE branches keep
+two-player alternation: the four's victim comes from `oneOffTargetPNum` in 1c, and stalemate
+requests are disallowed in cutthroat.
 
 Column names stay `p0*`/`p1*`/`p2*`; only the in-memory shape changes. The client store already
 holds `players: Player[]` (`src/stores/game.js:100`), though `opponent` is
@@ -1037,12 +1038,12 @@ p2 room would silently miss them; it is in scope here too.
 
 **Showing private glasses.** Persistent reveals are computed in `update-revealed-cards.js` (1e);
 this item shows them, per [Private glasses](#private-glasses). Marking revealed cards moves out of
-the shared pre-pass (lines 25-35) into each player's view, so a card is face up for a viewer if it
+the shared pre-pass (lines 25-36) into each player's view, so a card is face up for a viewer if it
 is in `revealedCards` or in that viewer's `seenCards`, and cards in your own hand that others have
 seen carry `knownBy`. `hideOpponentHand` (`create-socket-events.js:96-107`) unhides hands for a
 glasses holder in their own payload; that is the live half of the private rule and stays.
 Its `deckIsEmpty`
-branch (lines 97-101) is **not** redundant and must not be left: it is a second, independent
+branch (lines 98-102) is **not** redundant and must not be left: it is a second, independent
 implementation of the empty-deck reveal and must read `revealHandsOnEmptyDeck` (1d), or it unhides
 every hand at three players even after `update-revealed-cards.js` is gated.
 
@@ -1354,6 +1355,9 @@ them as bugs.
 
 ## Appendix: two-player assumption sweep
 
+Line numbers in this appendix refer to the code as it stood when the sweep was run, before 1e
+converted the in-memory state to `players[]`; search for the pattern rather than trusting a line.
+
 Run before implementing 1a/1c so no further instances surface mid-change. Two passes:
 
 1. **Pattern grep** over `api/` and `src/` for **a value that resolves to *a player* (rather than to a
@@ -1369,11 +1373,12 @@ Run before implementing 1a/1c so no further instances surface mid-change. Two pa
 
 - **`players[pNum]` lookup.** `const player = playedBy ? result.p1 : result.p0` and friends, ~25
   sites across `moves/*/{validate,execute}.js`, plus `check-game-state-for-win{,-sync}.js:23/29`.
-  These index a *known* pNum; they are not alternation. Under 1e they become `players[playedBy]`.
+  These index a *known* pNum; they are not alternation. 1e made them `players[playedBy]`.
 - **Turn arithmetic.** `get-active-player-p-num.js:26,35,39`,
   `discard-to-hand-limit/validate.js:41`, `resolve/execute.js:57`, `src/stores/game.js:195`, and
-  the ~20 `turn % 2 !== playedBy` guards. These resolve to *whose turn*, and become
-  `% playerCount` via the variant's `activePlayer`.
+  the ~20 `turn % 2 !== playedBy` guards. These resolve to *whose turn*; 1e made them
+  `whoseTurn(state, ruleSet)`, which is `turn % playerCount`. `src/stores/game.js:195` is client
+  code and still uses `% 2`.
 - **`resolve/execute.js:41`** — `twos.length % 2 === 1` for fizzle. Pure stack parity, correct at
   any player count. Confirmed benign.
 
@@ -1398,9 +1403,9 @@ Phase 3. Not twelve separate problems.
 - `resolve/six.js:19,37-38` (pairwise swap) and `resolve/ace.js:23-24` (wipes `p0`/`p1`
   explicitly) — already covered by 1b.
 - **`update-revealed-cards.js:32-69` — found by the per-file pass.** Pairwise-by-name throughout;
-  glasses, `publicIds` and the empty-deck branch all name `p0` and `p1`. Covered by 1e, with the
-  empty-deck branch gated by 1d. Its twin, `create-socket-events.js:97-101` (`deckIsEmpty`), must be
-  gated too — see 1f.
+  glasses, `publicIds` and the empty-deck branch all name `p0` and `p1`. 1e rewrote it to iterate
+  players and gated the empty-deck branch on `revealHandsOnEmptyDeck`. Its twin, the `deckIsEmpty`
+  branch of `create-socket-events.js`, must be gated too — see 1d and 1f.
 - **`seven-discard/validate.js:69-73` — NEW.** A revealed double-jack may only be discarded when
   the jacks are unplayable, tested as *the opponent has a Queen or has no points*. At three
   players this must hold against **every** opponent: `opponents.every(o => hasQueen(o) ||
@@ -1432,7 +1437,7 @@ visibility: `get-game.js:22-26`, `spectate/join.js:26` — see 2b. Fails closed 
 silently wrong: `move.js:36-44`, `ready.js:13-31`, `leave-lobby.js:16-22`, `lock-game.js:46-47`,
 `find-open-games.js:19-35`, `get-history.js:15-47`, `StatsController.js:13-14`,
 `set-is-ranked.js:8`, `load-fixture-gamestate.js`, `broadcast-game-event.js:27-29` (1f),
-`check-game-state-for-win.js:66-69` (Phase 3), `validate-gamestate.js:74-75` (1e). Deferred with
+`check-game-state-for-win.js:66-69` (Phase 3), `validate-gamestate.js:74-75` (done in 1e). Deferred with
 rematch: `get-casual-match.js:20-21`, `get-match-games.js:9-10`, `get-rematch-games.js:6-8`.
 
 `validate-gamestate.js` was found later, in review. The per-file pass counted a file as covered

@@ -25,7 +25,7 @@ module.exports = {
     },
     playedBy: {
       type: 'number',
-      description: '0 or 1 for whether p0 or p1 is making the move',
+      description: 'The pNum of the player making the move',
       required: true,
     },
     priorStates: {
