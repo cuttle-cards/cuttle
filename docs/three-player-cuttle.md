@@ -953,9 +953,9 @@ Move the following out of hard-coded constants into the variant object:
 - **Empty-deck reveal.** The `revealHandsOnEmptyDeck` flag, true at two players and false for
   cutthroat. It is implemented in **two independent places**, and both must read it. 1e added the
   flag to the standard rule set and gated the first, `update-revealed-cards.js`, which adds every
-  hand to `revealedCards`. 1d gates the second, `create-socket-events.js:98-102`, where
-  `hideOpponentHand` unhides every hand whenever `deckIsEmpty` — a live path that ignores
-  `revealedCards` entirely. Leaving it ungated would still leak every hand at three players. The client has no implementation of
+  hand to `revealedCards`. 1f gated the second, in `create-socket-events.js`, where
+  `hideOpponentHand` unhid every hand whenever `deckIsEmpty` — a live path that ignores
+  `revealedCards` entirely; 1f was already rewriting that function. Leaving it ungated would still leak every hand at three players. The client has no implementation of
   its own; it only renders the server's `isHidden` placeholders.
 
 **The stalemate threshold is deliberately not extracted.** It is three passes in both variants
@@ -1002,7 +1002,7 @@ into `revealedCards`, pruning. `validatePlayerData` defaults `seenCards` to `[]`
 non-empty one until 2a adds the columns, and `create-socket-events.js` strips it from payloads.
 The empty-deck branch is different: it must be **gated** on `revealHandsOnEmptyDeck`, not merely
 iterated, since cutthroat does not reveal on an empty deck. 1e introduces that flag on the standard
-rule set for this one site; 1d gates the second site in `create-socket-events.js`.
+rule set for this one site; 1f gates the second site in `create-socket-events.js`.
 
 **Threads the rule set to the move helpers.** Turn order reads the player count from the state, so
 `whoseTurn` needs no rule set. But the move helpers will read rule values — the hand limit and win
@@ -1058,7 +1058,10 @@ two-player-safe refactor, and it is the enabler for proving 1b and 1c at all.
 seat ladder.
 
 `broadcast-game-event.js:27-29` hard-codes the same three rooms for its pass-through events, so a
-p2 room would silently miss them; it is in scope here too.
+p2 room would silently miss them; it is in scope here too. Its callers hold a `gameId` and at most
+the Game record (`ready.js` runs before any gamestate exists, and `spectate/leave.js` never loads
+the game), so it sends to every seat room up to `MAX_PLAYER_COUNT` from `utils/variants`. A seat
+room nobody has joined receives nothing.
 
 **Showing private glasses.** Persistent reveals are computed in `update-revealed-cards.js` (1e);
 this item shows them, per [Private glasses](#private-glasses). Marking revealed cards moves out of
@@ -1068,8 +1071,9 @@ seen carry `knownBy`. `hideOpponentHand` (`create-socket-events.js:96-107`) unhi
 glasses holder in their own payload; that is the live half of the private rule and stays.
 Its `deckIsEmpty`
 branch (lines 98-102) is **not** redundant and must not be left: it is a second, independent
-implementation of the empty-deck reveal and must read `revealHandsOnEmptyDeck` (1d), or it unhides
-every hand at three players even after `update-revealed-cards.js` is gated.
+implementation of the empty-deck reveal and must read `revealHandsOnEmptyDeck`, or it unhides
+every hand at three players even after `update-revealed-cards.js` is gated. 1f gates it, rather
+than 1d, since it rewrites that function anyway.
 
 **Acceptance criteria:** `createSocketEvents` returns one state per player plus a spectator state,
 derived from player count rather than a fixed `{ p0State, p1State, spectatorState }`;
@@ -1433,7 +1437,7 @@ of `get-active-player-p-num.js`.
 - **`update-revealed-cards.js:32-69` — found by the per-file pass.** Pairwise-by-name throughout;
   glasses, `publicIds` and the empty-deck branch all name `p0` and `p1`. 1e rewrote it to iterate
   players and gated the empty-deck branch on `revealHandsOnEmptyDeck`. Its twin, the `deckIsEmpty`
-  branch of `create-socket-events.js`, must be gated too — see 1d and 1f.
+  branch of `create-socket-events.js`, was gated in 1f.
 - **`seven-discard/validate.js:69-73` — NEW.** A revealed double-jack may only be discarded when
   the jacks are unplayable, tested as *the opponent has a Queen or has no points*. At three
   players this must hold against **every** opponent: `opponents.every(o => hasQueen(o) ||
