@@ -57,8 +57,9 @@ module.exports = {
       const happened = gameState.moveType !== MoveType.FIZZLE;
       let { playedBy } = gameState;
 
-      // A resolve is reported as the one-off's caster's. The caster is whoever's turn it was when the
-      // resolve was made; this row's turn has usually moved on, so it comes from the row before
+      // A resolve is reported as the one-off's caster's: whoever's turn it was when they cast it. The
+      // row before a resolve is the cast or a counter, and nothing changes the turn until the one-off
+      // resolves, so that row's turn is the caster's. This row's own turn may already have advanced
       if ( gameState.moveType === MoveType.RESOLVE ) {
         const priorRow = game.gameStates[currentIndex - 1];
         playedBy = priorRow.turn % gameState.players.length;
