@@ -1,5 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { defaultOpponentPNum } = require('../../../../../utils/variants');
+const { defaultOpponentPNum, targetsPlayer } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Play One-Off',
@@ -45,7 +45,9 @@ module.exports = {
     let result = _.cloneDeep(currentState);
 
     const player = result.players[playedBy];
-    const opponent = result.players[defaultOpponentPNum(result, playedBy)];
+    // 3b (#1505) lets the caster choose among their opponents
+    const opponentPNum = defaultOpponentPNum(result, playedBy);
+    const opponent = result.players[opponentPNum];
 
     const cardIndex = player.hand.findIndex(({ id }) => id === cardId);
     const [ playedCard ] = player.hand.splice(cardIndex, 1);
@@ -68,6 +70,7 @@ module.exports = {
       resolved: null,
       oneOffTarget: targetCard,
       oneOffTargetType: requestedMove.targetType ?? null,
+      oneOffTargetPNum: targetsPlayer(playedCard) ? opponentPNum : null,
     };
 
     return exits.success(result);

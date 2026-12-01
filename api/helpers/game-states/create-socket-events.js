@@ -34,9 +34,10 @@ module.exports = {
         return combined;
       });
 
+      const currentIndex = game.gameStates.findIndex(gs => gs.id === gameState.id);
+
       const countPasses = (function () {
         let numPasses = 0;
-        const currentIndex = game.gameStates.findIndex(gs => gs.id === gameState.id);
         const threeMostRecentGameStates = game.gameStates.slice(Math.max(0, currentIndex - 2), currentIndex + 1);
 
         for (const gameState of threeMostRecentGameStates) {
@@ -56,10 +57,12 @@ module.exports = {
       const happened = gameState.moveType !== MoveType.FIZZLE;
       let { playedBy } = gameState;
 
-      // When resolving, the player who resolves is the opponent
-      // of the one who played the one-off (if the one-off doesn't fizzle)
+      // A resolve is reported as the one-off's caster's: whoever's turn it was when they cast it. The
+      // row before a resolve is the cast or a counter, and nothing changes the turn until the one-off
+      // resolves, so that row's turn is the caster's. This row's own turn may already have advanced
       if ( gameState.moveType === MoveType.RESOLVE ) {
-        playedBy = (playedBy + 1) % 2;
+        const priorRow = game.gameStates[currentIndex - 1];
+        playedBy = priorRow.turn % gameState.players.length;
       }
 
       const discardedCards = gameState.discardedCards.length ? gameState.discardedCards : null;

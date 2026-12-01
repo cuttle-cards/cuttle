@@ -1,6 +1,7 @@
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
 const DeckIds = require('../../../utils/DeckIds.json');
+const { targetsPlayer } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   try {
@@ -72,6 +73,8 @@ module.exports = async function (req, res) {
       revealedCards,
       oneOff,
       oneOffTarget: null,
+      // A staged Two, Four or Nine targets the opponent of the player whose turn it is
+      oneOffTargetPNum: oneOff && targetsPlayer(oneOff) ? (turn + 1) % 2 : null,
       resolved,
       playedCard: null,
       gameId: game.id,

@@ -14,20 +14,13 @@ module.exports = {
       description: 'The latest GameState before the four resolves',
       required: true,
     },
-    playedBy: {
-      type: 'number',
-      description: 'Player number of player requesting move.',
-    }
   },
 
   sync: true, // synchronous helper
-  fn: ({ currentState, playedBy }, exits) => {
+  fn: ({ currentState }, exits) => {
     const result = _.cloneDeep(currentState);
 
-    // The player resolving the one-off is the opposite of the one who played it, so `playedBy`
-    // identifies the player whose hand is discarded -- not the four's caster -- until
-    // oneOffTargetPNum records the target (1c, #1497).
-    const victim = result.players[playedBy];
+    const victim = result.players[result.oneOffTargetPNum];
 
     // standard case: victim must reveal three cards
     if (victim.hand.length > 3) {

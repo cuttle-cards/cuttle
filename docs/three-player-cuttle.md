@@ -875,10 +875,21 @@ at any player count, in O(1), with no column and no walk back through prior stat
 **Change.** Carry a single new nullable column, `oneOffTargetPNum`, set when the one-off is cast in
 `one-off/execute.js` and `seven-one-off/execute.js` — with one opponent that is
 `defaultOpponentPNum(state, playedBy)` (1e) until 3b lets the caster choose.
-It must be cleared wherever `resolve/execute.js` already clears `oneOffTarget`/`oneOffTargetType`.
+It must be cleared wherever `resolve/execute.js` already clears `oneOffTarget`/`oneOffTargetType`,
+and when `discard-four` completes a Four.
 Every resolve helper then reads it, and derives the caster from `turn`, instead of inverting
 `playedBy` — replacing 1e's `defaultOpponentPNum` calls in `resolve/{two,four,nine}.js` and
-`discard-four`; likewise the log flip at `create-socket-events.js:63`.
+`discard-four`; likewise the log flip at `create-socket-events.js:63`, which takes the caster from
+the turn of the row before the resolve, since the resolve has usually advanced the turn already.
+`reveal-four/validate.js` checks the revealer against it too: it only rejected the caster, so at
+three players any other player could have revealed.
+
+**Only the Two, Four and Nine set it.** They act on one other player: the Two and Nine on a card on
+that player's board, the Four on their hand. The other one-offs hit every board (Ace, Six) or only
+the caster's (Three, Five, Seven), so they have no target player, and storing the default opponent
+for them would record a target that means nothing. `oneOffTargetPNum` is therefore null for them,
+and `validateGamestate` checks that it is set exactly while a Two, Four or Nine is pending, and
+never names the caster.
 
 **Why the target does need storing, unlike the caster.** A Four's target is a *player*, not a
 card: `oneOffTarget` is null for it, so nothing else records the victim. For the Two and Nine the
@@ -889,8 +900,8 @@ introducing a new pattern.
 
 **Legacy rows need a read rule.** 1c deploys separately from 1a-write's sweep, so a game paused
 mid-countering, or awaiting a Four's reveal or discard (`oneOff` stays set through both phases),
-will hold a row with `oneOff` set and `oneOffTargetPNum` null. Unpack fills it with the two-player
-answer, the non-caster `(whoseTurn(state) + 1) % 2` — exact, because every legacy row is
+will hold a row with `oneOff` set and `oneOffTargetPNum` null. When that one-off is a Two, Four or
+Nine, unpack fills it with the two-player answer, the non-caster `(whoseTurn(state) + 1) % 2` — exact, because every legacy row is
 two-player. Review caught this. See also the standing rule in
 [Pending items](#standing-rule-every-new-gamestate-column-declares-a-legacy-read-rule).
 
@@ -913,8 +924,8 @@ because the thing being countered is never itself a Queen, so the "may only targ
 herself" exemption cannot apply. Keep it blanket.
 
 **Acceptance criteria:** existing suite passes; no resolve helper references `playedBy` to
-identify a victim or a caster; `oneOffTargetPNum` is populated on every state where `oneOff` is
-non-null and cleared wherever `oneOffTarget` is; the counter Queen check resolves its player from
+identify a victim or a caster; `oneOffTargetPNum` is populated on every state where the pending
+one-off is a Two, Four or Nine, and null otherwise; the counter Queen check resolves its player from
 `stackTopOwner` rather than from `playedBy`; a test resumes a paused legacy one-off — in the
 countering phase and in the Four's reveal phase — after 1c deploys, and resolves it against the
 right victim.
@@ -1335,7 +1346,7 @@ legacy game across the deploy:
 | `owner` on hand and field cards | the column; parity reconstruction for legacy stacks (1a) |
 | `owner` on `twos` | alternation from the caster (1a) |
 | owners in snapshot slots | none — never reconstructed (1a) |
-| `oneOffTargetPNum` | the non-caster, when `oneOff` is set (1c) |
+| `oneOffTargetPNum` | the non-caster, when `oneOff` is a Two, Four or Nine (1c) |
 | `pXSeenCards` | empty — exact, since promotion keeps the sets empty at two players (2a) |
 
 ### Found along the way
@@ -1405,11 +1416,13 @@ Phase 3. Not twelve separate problems.
 `jack/{validate:41,execute:44}`, `seven-jack/{validate:43,execute:44}`,
 `scuttle/{validate:41,execute:42}`, `seven-scuttle/{validate:43,execute:41}`.
 
-**C2 — "the one-off's victim". Resolved by `oneOffTargetPNum` (1c).**
+**C2 — "the one-off's victim". Done in 1c, by `oneOffTargetPNum`.**
 `resolve/four.js:29`, `resolve/nine.js:24-25`, `resolve/two.js:25-26`,
-`discard-four/execute.js:42`, `create-socket-events.js:62`.
+`discard-four/execute.js:42`, `create-socket-events.js:62`. 1c also found
+`reveal-four/validate.js`, which allowed any player but the caster to reveal, and the reveal phase
+of `get-active-player-p-num.js`.
 
-**C3 — "the stack-top owner". Resolved by `twos` ownership (1a) + caster-from-turn (1c).**
+**C3 — "the stack-top owner". Done in 1c, by `stackTopOwner`: `twos` ownership (1a) + caster-from-turn.**
 `counter/validate.js:61`. The sweep confirms this is the **only** instance of this sub-class.
 
 **C4 — "all opponents" — needs iteration, not a different single pick.**

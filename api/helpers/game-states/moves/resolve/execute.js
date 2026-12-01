@@ -70,6 +70,7 @@ module.exports = {
       // Nothing is pending anymore, so the target slots have to clear too
       result.oneOffTarget = null;
       result.oneOffTargetType = null;
+      result.oneOffTargetPNum = null;
       result.phase = playerMustDiscard ? GamePhase.DISCARDING_TO_HAND_LIMIT : GamePhase.MAIN;
       result.turn = playerMustDiscard ? result.turn : result.turn + 1;
       return exits.success(result);
@@ -80,13 +81,13 @@ module.exports = {
         result = sails.helpers.gameStates.moves.resolve.ace(result);
         break;
       case 2:
-        result = sails.helpers.gameStates.moves.resolve.two(result, playedBy);
+        result = sails.helpers.gameStates.moves.resolve.two(result);
         break;
       case 6:
         result = sails.helpers.gameStates.moves.resolve.six(result);
         break;
       case 4:
-        result = sails.helpers.gameStates.moves.resolve.four(result, playedBy);
+        result = sails.helpers.gameStates.moves.resolve.four(result);
         // Unless the victim's hand is too small to choose from, the four awaits their reveal
         // and its player's choice of discards, which complete it in later moves
         if ([ GamePhase.RESOLVING_FOUR_REVEAL, GamePhase.RESOLVING_FOUR_DISCARD ].includes(result.phase)) {
@@ -104,7 +105,7 @@ module.exports = {
         };
         return exits.success(result);
       case 9:
-        result = sails.helpers.gameStates.moves.resolve.nine(result, playedBy);
+        result = sails.helpers.gameStates.moves.resolve.nine(result);
         break;
       default:
         return exits.error(new Error(`${oneOff.rank} is not a valid one-off rank`));
@@ -117,6 +118,7 @@ module.exports = {
       targetCard: result.oneOffTarget,
       oneOffTarget: null,
       oneOffTargetType: null,
+      oneOffTargetPNum: null,
       phase: playerMustDiscard ? GamePhase.DISCARDING_TO_HAND_LIMIT : GamePhase.MAIN,
       turn: playerMustDiscard ? result.turn : result.turn + 1,
     };

@@ -108,13 +108,12 @@ describe('Returning stolen cards by stored owner', () => {
     });
   });
 
-  // The jack-target branches of the nine and the two. The resolver (playedBy) holds the stack until
-  // oneOffTargetPNum records the target (1c, #1497)
+  // The jack-target branches of the nine and the two, cast by p0 at the stack p2 holds
   describe.each([
     { name: 'Nine', oneOff: Card.NINE_OF_CLUBS, removedJackIn: (result) => result.deck[0] },
     { name: 'Two', oneOff: Card.TWO_OF_CLUBS, removedJackIn: (result) => result.scrap.at(-1) },
   ])('$name on a jack', ({ name, oneOff, removedJackIn }) => {
-    const resolveOneOff = (state, playedBy) => resolve[name.toLowerCase()](state, playedBy);
+    const resolveOneOff = (state) => resolve[name.toLowerCase()](state);
 
     it('Reverts control to the next stealer down', () => {
       // p0's ten of hearts, jacked by p1 then p2
@@ -127,9 +126,10 @@ describe('Returning stolen cards by stored owner', () => {
         oneOff,
         oneOffTarget: owned(Card.JACK_OF_SPADES, 2),
         oneOffTargetType: TargetType.jack,
+        oneOffTargetPNum: 2,
         playedBy: 2,
       });
-      const result = resolveOneOff(state, 2);
+      const result = resolveOneOff(state);
 
       expect(result.players[0].points).to.deep.eq([]);
       expect(result.players[2].points).to.deep.eq([]);
@@ -147,9 +147,10 @@ describe('Returning stolen cards by stored owner', () => {
         oneOff,
         oneOffTarget: owned(Card.JACK_OF_SPADES, 2),
         oneOffTargetType: TargetType.jack,
+        oneOffTargetPNum: 2,
         playedBy: 2,
       });
-      const result = resolveOneOff(state, 2);
+      const result = resolveOneOff(state);
 
       expect(result.players[0].points).to.deep.eq([ owned(Card.TEN_OF_HEARTS, 0) ]);
       expect(result.players[2].points).to.deep.eq([]);

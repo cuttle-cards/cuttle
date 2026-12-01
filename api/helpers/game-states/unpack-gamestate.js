@@ -1,3 +1,17 @@
+const { targetsPlayer } = require('../../../utils/variants');
+
+/**
+ * Rows written before oneOffTargetPNum existed leave it null even while a Two, Four or Nine is pending.
+ * Every such row is from a two-player game, where the target is always the caster's opponent: the
+ * player whose turn it isn't. Kept as `% 2` rather than defaultOpponentPNum, which 3b (#1505) deletes
+ */
+function readOneOffTargetPNum(gameStateRow, oneOff) {
+  if (gameStateRow.oneOffTargetPNum != null) {
+    return gameStateRow.oneOffTargetPNum;
+  }
+  return oneOff && targetsPlayer(oneOff) ? (gameStateRow.turn + 1) % 2 : null;
+}
+
 module.exports = {
   friendlyName: 'unpack GameState',
 
@@ -68,6 +82,7 @@ module.exports = {
         oneOff: convertedData.oneOff ?? null,
         oneOffTarget: convertedData.oneOffTarget ?? null,
         oneOffTargetType: gameStateRow.oneOffTargetType,
+        oneOffTargetPNum: readOneOffTargetPNum(gameStateRow, convertedData.oneOff),
         resolved: convertedData.resolved ?? null,
         discardedCards: convertedData.discardedCards ?? null,
         fourRevealedCards: convertedData.fourRevealedCards ?? null,
