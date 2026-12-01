@@ -45,7 +45,7 @@
         >
       </template>
     </Transition>
-    <div :class="{ 'opponent-card-surface': animateFlip }">
+    <div class="card-face" :class="{ 'opponent-card-surface': animateFlip }">
       <Transition
         :name="animateFlip ? 'opponent-card-flip' : Transitions.CARD_FLIP"
         :mode="animateFlip ? 'out-in' : undefined"
@@ -287,6 +287,11 @@ export default {
 .revealed-icon-leave-active {
   opacity: 0;
   transition: none;
+}
+// Fill the card without growing past it, e.g. in a narrow jack slot
+.card-face {
+  width: 100%;
+  min-width: 0;
 }
 // Keep the slot occupied while out-in swaps the face at the edge of the flip.
 .opponent-card-surface {
