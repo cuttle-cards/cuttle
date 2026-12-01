@@ -1,6 +1,12 @@
 const STANDARD = require('./standard');
 
 /**
+ * The most players any rule set seats. Pass-through socket events go to this many seat rooms, since
+ * their callers don't always hold the game; a seat room nobody has joined receives nothing
+ */
+const MAX_PLAYER_COUNT = 3;
+
+/**
  * Resolves the rule set a game is played under. Every game is standard until Game.playerCount and
  * Game.ruleVariants exist (2a, #1500), and 3a (#1504) defines the cutthroat rule set
  */
@@ -52,6 +58,7 @@ const stackTopOwner = (state) => state.twos.at(-1)?.owner ?? whoseTurn(state);
 
 module.exports = {
   STANDARD,
+  MAX_PLAYER_COUNT,
   resolveRuleSet,
   revealsHandsOnEmptyDeck,
   whoseTurn,
