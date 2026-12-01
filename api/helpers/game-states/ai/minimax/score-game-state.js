@@ -1,3 +1,5 @@
+const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+
 module.exports = {
   friendlyName: 'Score GameState',
 
@@ -55,12 +57,12 @@ module.exports = {
         return res;
       }
 
-      const player = pNum ? currentState.p1 : currentState.p0;
-      const opponent = pNum ? currentState.p0 : currentState.p1;
+      const player = currentState.players[pNum];
+      const opponent = currentState.players[defaultOpponentPNum(currentState, pNum)];
 
       const playerScore = getPlayerScore(player);
       const opponentScore = getPlayerScore(opponent);
-      const turnBonus = pNum === currentState.turn % 2 ? .5 : -.5;
+      const turnBonus = pNum === whoseTurn(currentState) ? .5 : -.5;
 
       return exits.success(playerScore - opponentScore + turnBonus);
     } catch (err) {

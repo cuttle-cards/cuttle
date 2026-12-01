@@ -1,8 +1,22 @@
+const { targetsPlayer } = require('../../../utils/variants');
+
+/**
+ * Rows written before oneOffTargetPNum existed leave it null even while a Two, Four or Nine is pending.
+ * Every such row is from a two-player game, where the target is always the caster's opponent: the
+ * player whose turn it isn't. Kept as `% 2` rather than defaultOpponentPNum, which 3b (#1505) deletes
+ */
+function readOneOffTargetPNum(gameStateRow, oneOff) {
+  if (gameStateRow.oneOffTargetPNum != null) {
+    return gameStateRow.oneOffTargetPNum;
+  }
+  return oneOff && targetsPlayer(oneOff) ? (gameStateRow.turn + 1) % 2 : null;
+}
+
 module.exports = {
   friendlyName: 'unpack GameState',
 
   description:
-    'Transforms a GameStateRow into a GameState. Converts the String representations of cards to Card objects, and aggregates the p0Hand, p0Points, and p0FaceCards attributes into the p0 and p1 Player objects.',
+    'Transforms a GameStateRow into a GameState. Converts the String representations of cards to Card objects, and aggregates each seat\'s pXHand, pXPoints, and pXFaceCards attributes into its entry of the players array.',
 
   inputs: {
     gameStateRow: {
@@ -15,6 +29,10 @@ module.exports = {
 
   fn: ({ gameStateRow }, exits) => {
     try {
+      // 2a (#1500) adds a third seat
+      const pNums = [ 0, 1 ];
+      const playerAttributes = pNums.flatMap((pNum) => [ `p${pNum}Hand`, `p${pNum}Points`, `p${pNum}FaceCards` ]);
+
       const attributesToConvert = [
         'deck',
         'scrap',
@@ -27,12 +45,7 @@ module.exports = {
         'discardedCards',
         'fourRevealedCards',
         'revealedCards',
-        'p0Hand',
-        'p1Hand',
-        'p0Points',
-        'p1Points',
-        'p0FaceCards',
-        'p1FaceCards',
+        ...playerAttributes,
       ];
 
       const convertedData = {};
@@ -46,17 +59,11 @@ module.exports = {
         }
       });
 
-      const p0 = {
-        hand: convertedData.p0Hand,
-        faceCards: convertedData.p0FaceCards,
-        points: convertedData.p0Points,
-      };
-
-      const p1 = {
-        hand: convertedData.p1Hand,
-        faceCards: convertedData.p1FaceCards,
-        points: convertedData.p1Points,
-      };
+      const players = pNums.map((pNum) => ({
+        hand: convertedData[`p${pNum}Hand`],
+        faceCards: convertedData[`p${pNum}FaceCards`],
+        points: convertedData[`p${pNum}Points`],
+      }));
 
       const data = {
         id: gameStateRow.id,
@@ -66,8 +73,7 @@ module.exports = {
         turn: gameStateRow.turn,
         phase: gameStateRow.phase,
 
-        p0,
-        p1,
+        players,
         deck: convertedData.deck,
         scrap: convertedData.scrap,
         twos: convertedData.twos,
@@ -76,6 +82,7 @@ module.exports = {
         oneOff: convertedData.oneOff ?? null,
         oneOffTarget: convertedData.oneOffTarget ?? null,
         oneOffTargetType: gameStateRow.oneOffTargetType,
+        oneOffTargetPNum: readOneOffTargetPNum(gameStateRow, convertedData.oneOff),
         resolved: convertedData.resolved ?? null,
         discardedCards: convertedData.discardedCards ?? null,
         fourRevealedCards: convertedData.fourRevealedCards ?? null,

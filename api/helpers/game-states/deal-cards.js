@@ -34,25 +34,18 @@ module.exports = {
 
       const deck = _.shuffle(DeckIds.map((cardId) => sails.helpers.gameStates.convertStrToCard(cardId)));
 
-      const p0 = {
-        hand: deck.splice(0, 5),
+      const players = [ 5, 6 ].map((handSize) => ({
+        hand: deck.splice(0, handSize),
         points: [],
         faceCards: [],
-      };
-
-      const p1 = {
-        hand: deck.splice(0, 6),
-        points: [],
-        faceCards: [],
-      };
+      }));
 
       const newGameState = {
         gameId: game.id,
         moveType: MoveType.DEAL,
         turn: 0,
         phase: GamePhase.MAIN,
-        p0,
-        p1,
+        players,
         deck,
         scrap: [],
         twos: [],
@@ -64,6 +57,7 @@ module.exports = {
         revealedCards: [],
         oneOff: null,
         oneOffTarget: null,
+        oneOffTargetPNum: null,
         resolving: null,
       };
 

@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { stackTopOwner } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to counter pending one-off',
@@ -31,7 +32,11 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
   fn: ({ currentState, requestedMove, playedBy }, exits) => {
@@ -46,10 +51,14 @@ module.exports = {
         throw new BadRequestError('You cannot counter unless there is a one-off pending');
       }
 
-      const player = playedBy ? currentState.p1 : currentState.p0;
+      const player = currentState.players[playedBy];
       const playedCard = player.hand.find(({ id }) => requestedMove.cardId === id);
       if (!playedCard) {
         throw new BadRequestError('game.snackbar.global.playFromHand');
+      }
+
+      if (playedCard.rank !== 2) {
+        throw new BadRequestError('game.snackbar.global.counterWithTwoOnly');
       }
 
       // Must be your chance to counter
@@ -58,8 +67,10 @@ module.exports = {
         throw new BadRequestError('Waiting for opponent to counter');
       }
 
-      const opponent = playedBy ? currentState.p0 : currentState.p1;
-      const queenCount = opponent.faceCards.filter(({ rank }) => rank === 12).length;
+      // A Queen protects whoever played the top of the stack. Any Queen blocks: the card being
+      // countered is never a Queen, so the graded rule's exemption for targeting her can't apply
+      const stackTop = currentState.players[stackTopOwner(currentState)];
+      const queenCount = stackTop.faceCards.filter(({ rank }) => rank === 12).length;
       if (queenCount) {
         throw new BadRequestError('game.snackbar.global.blockedByQueen');
       }

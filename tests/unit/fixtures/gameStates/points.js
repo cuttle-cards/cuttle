@@ -24,6 +24,7 @@ const gameStateRow = {
   oneOff: null,
   oneOffTarget: null,
   oneOffTargetType: null,
+  oneOffTargetPNum: null,
   resolved: null,
   gameId: 1,
   playedBy: 0,
@@ -35,22 +36,24 @@ const gameStateRow = {
 
 export const points = {
   gameState: {
-    p0: {
-      hand: [ Card.ACE_OF_SPADES ],
-      points: [
-        Card.TEN_OF_SPADES,
-        {
-          ...Card.EIGHT_OF_DIAMONDS,
-          attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
-        },
-      ],
-      faceCards: [ Card.KING_OF_SPADES ],
-    },
-    p1: {
-      hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
-      points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS ],
-      faceCards: [],
-    },
+    players: [
+      {
+        hand: [ Card.ACE_OF_SPADES ],
+        points: [
+          Card.TEN_OF_SPADES,
+          {
+            ...Card.EIGHT_OF_DIAMONDS,
+            attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
+          },
+        ],
+        faceCards: [ Card.KING_OF_SPADES ],
+      },
+      {
+        hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
+        points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS ],
+        faceCards: [],
+      },
+    ],
     deck: [ Card.SEVEN_OF_SPADES, Card.SEVEN_OF_CLUBS,
       Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS,
       Card.EIGHT_OF_CLUBS, Card.NINE_OF_CLUBS, Card.TEN_OF_CLUBS, Card.QUEEN_OF_CLUBS, Card.KING_OF_CLUBS,
@@ -72,6 +75,7 @@ export const points = {
     oneOff: null,
     oneOffTarget: null,
     oneOffTargetType: null,
+    oneOffTargetPNum: null,
     resolved: null,
     playedCard: Card.TEN_OF_SPADES,
     gameId: 1,
@@ -253,21 +257,25 @@ export const points = {
 // Unpacking fills in the owner of every card in a hand or on the field from its column
 export const pointsUnpackedGameState = {
   ...points.gameState,
-  p0: {
-    hand: [ { ...Card.ACE_OF_SPADES, owner: 0 } ],
-    points: [
-      { ...Card.TEN_OF_SPADES, owner: 0 },
-      {
-        ...Card.EIGHT_OF_DIAMONDS,
-        owner: 0,
-        attachments: [ { ...Card.JACK_OF_SPADES, owner: 1 }, { ...Card.JACK_OF_CLUBS, owner: 0 } ],
-      },
-    ],
-    faceCards: [ { ...Card.KING_OF_SPADES, owner: 0 } ],
-  },
-  p1: {
-    hand: [ { ...Card.ACE_OF_HEARTS, owner: 1 }, { ...Card.ACE_OF_DIAMONDS, owner: 1 } ],
-    points: [ { ...Card.TEN_OF_HEARTS, owner: 1 }, { ...Card.ACE_OF_CLUBS, owner: 1 } ],
-    faceCards: [],
-  },
+  players: [
+    {
+      hand: [ { ...Card.ACE_OF_SPADES, owner: 0 } ],
+      points: [
+        { ...Card.TEN_OF_SPADES, owner: 0 },
+        {
+          ...Card.EIGHT_OF_DIAMONDS,
+          owner: 0,
+          attachments: [ { ...Card.JACK_OF_SPADES, owner: 1 }, { ...Card.JACK_OF_CLUBS, owner: 0 } ],
+        },
+      ],
+      faceCards: [ { ...Card.KING_OF_SPADES, owner: 0 } ],
+      seenCards: [],
+    },
+    {
+      hand: [ { ...Card.ACE_OF_HEARTS, owner: 1 }, { ...Card.ACE_OF_DIAMONDS, owner: 1 } ],
+      points: [ { ...Card.TEN_OF_HEARTS, owner: 1 }, { ...Card.ACE_OF_CLUBS, owner: 1 } ],
+      faceCards: [],
+      seenCards: [],
+    },
+  ],
 };

@@ -1,7 +1,9 @@
 module.exports = {
   friendlyName: 'Publish Game State',
 
-  description: 'Creates three socket events and broadcasts them to their respective rooms (p0, p1, spectator)',
+  description:
+    'Creates a socket event per player plus one for spectators, and broadcasts each to its room ' +
+    '(p0, p1, ..., spectator)',
 
   inputs: {
     game: {
@@ -14,6 +16,10 @@ module.exports = {
       description: 'Game state object (unpacked)',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; resolved from the game when omitted',
+    },
     currentMatch: {
       type: 'ref',
       description: 'Match returned by finishGame when the move that produced this game state ended the game',
@@ -21,30 +27,30 @@ module.exports = {
     },
   },
 
-  fn: async function ({ game, gameState, currentMatch }, exits) {
+  fn: async function ({ game, gameState, ruleSet, currentMatch }, exits) {
     try {
-      // Create the three socket events using the createSocketEvents helper
-      const socketEvents = await sails.helpers.gameStates.createSocketEvents(game, gameState, currentMatch);
+      // Create the socket events using the createSocketEvents helper
+      const socketEvents = await sails.helpers.gameStates.createSocketEvents(
+        game,
+        gameState,
+        ruleSet,
+        currentMatch,
+      );
 
-      // Extract the three states
-      const { p0State, p1State, spectatorState } = socketEvents;
-
-      // Define room names
+      // Broadcast each player's state to their room, then the spectator state
       const { gameId } = gameState;
-      const p0Room = `game_${gameId}_p0`;
-      const p1Room = `game_${gameId}_p1`;
-      const spectatorRoom = `game_${gameId}_spectator`;
+      const rooms = gameState.players.map((_, pNum) => {
+        const room = `game_${gameId}_p${pNum}`;
+        sails.sockets.broadcast(room, 'game', socketEvents[`p${pNum}State`]);
+        return room;
+      });
 
-      // Broadcast to each room
-      sails.sockets.broadcast(p0Room, 'game', p0State),
-      sails.sockets.broadcast(p1Room, 'game', p1State),
-      sails.sockets.broadcast(spectatorRoom, 'game', spectatorState);
+      const spectatorRoom = `game_${gameId}_spectator`;
+      sails.sockets.broadcast(spectatorRoom, 'game', socketEvents.spectatorState);
 
       return exits.success({
-        p0State,
-        p1State,
-        spectatorState,
-        rooms: [ p0Room, p1Room, spectatorRoom ]
+        ...socketEvents,
+        rooms: [ ...rooms, spectatorRoom ],
       });
 
     } catch (err) {

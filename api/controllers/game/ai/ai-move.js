@@ -5,6 +5,7 @@ const ForbiddenError = require('../../../errors/forbiddenError');
 const BadRequestError = require('../../../errors/badRequestError');
 const ConflictError = require('../../../errors/conflictError');
 const GameStatus = require('../../../../utils/GameStatus.json');
+const { resolveRuleSet } = require('../../../../utils/variants');
 
 module.exports = async function (req, res) {
   let game;
@@ -60,20 +61,21 @@ module.exports = async function (req, res) {
     ///////////////////////////////
     // Execute & Publish Changes //
     ///////////////////////////////
-    const aiState = sails.helpers.gameStates.ai.chooseAiMove(gameState, playedBy, game.gameStates);
+    const ruleSet = resolveRuleSet(game);
+    const aiState = sails.helpers.gameStates.ai.chooseAiMove(gameState, playedBy, game.gameStates, ruleSet);
     if (!aiState) {
       throw new BadRequestError('AI has no legal moves!');
     }
-    const updatedState = updateRevealedCards(gameState, aiState);
+    const updatedState = updateRevealedCards(gameState, aiState, ruleSet);
     const gameStateRow = await saveGamestate(updatedState);
     game.gameStates.push(gameStateRow);
     const newGameState = { ...updatedState, id: gameStateRow.id };
 
     // If this move ended the game, record it before publishing
-    const victory = checkGameStateForWin(newGameState, countPasses(game.gameStates, newGameState));
+    const victory = checkGameStateForWin(newGameState, countPasses(game.gameStates, newGameState), ruleSet);
     const currentMatch = victory.gameOver ? await finishGame(game, victory) : undefined;
 
-    await publishGameState(game, newGameState, currentMatch);
+    await publishGameState(game, newGameState, ruleSet, currentMatch);
 
     //////////////////////////
     // Unlock & Respond 200 //

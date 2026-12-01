@@ -51,8 +51,7 @@ function makeHandBuiltState({ p0 = {}, p1 = {} } = {}) {
     moveType: MoveType.LOADFIXTURE,
     turn: 0,
     phase: GamePhase.MAIN,
-    p0: player(p0),
-    p1: player(p1),
+    players: [ player(p0), player(p1) ],
     scrap: [],
     twos: [],
     discardedCards: [],
@@ -65,7 +64,7 @@ function makeHandBuiltState({ p0 = {}, p1 = {} } = {}) {
     oneOffTargetType: null,
     resolved: null,
   };
-  const placed = [ state.p0, state.p1 ]
+  const placed = state.players
     .flatMap(({ hand, points, faceCards }) => [ ...hand, ...points, ...faceCards ])
     .flatMap((card) => [ card.id, ...card.attachments.map(({ id }) => id) ]);
   state.deck = DeckIds.filter((id) => !placed.includes(id))
@@ -148,10 +147,10 @@ describe('Card owners', () => {
         p1Points: [ 'TH' ],
         scrap: [ '6C' ],
       }));
-      expect(state.p0.hand[0].owner).toBe(0);
-      expect(state.p0.faceCards[0].owner).toBe(0);
-      expect(state.p1.hand[0].owner).toBe(1);
-      expect(state.p1.points[0].owner).toBe(1);
+      expect(state.players[0].hand[0].owner).toBe(0);
+      expect(state.players[0].faceCards[0].owner).toBe(0);
+      expect(state.players[1].hand[0].owner).toBe(1);
+      expect(state.players[1].points[0].owner).toBe(1);
       expect(state.scrap[0].owner).toBeNull();
       expect(state.deck.every(({ owner }) => owner === null)).toBe(true);
     });
@@ -180,7 +179,7 @@ describe('Card owners', () => {
             const current = unpackGamestate(makeRow({ [`p${pNum}Points`]: [ newStr ] }));
 
             expect(legacy).toEqual(current);
-            expect(ownersOf(legacy[`p${pNum}`].points[0])).toEqual({ owner: baseOwner, attachments: stealerOwners });
+            expect(ownersOf(legacy.players[pNum].points[0])).toEqual({ owner: baseOwner, attachments: stealerOwners });
           });
         });
       });
@@ -222,7 +221,7 @@ describe('Card owners', () => {
         playedCard: 'JC',
         targetCard: 'TH(JH-undefined,JC-p0)',
       }));
-      expect(ownersOf(state.p0.points[0])).toEqual({ owner: 0, attachments: [ 1, 0 ] });
+      expect(ownersOf(state.players[0].points[0])).toEqual({ owner: 0, attachments: [ 1, 0 ] });
       expect(ownersOf(state.targetCard)).toEqual({ owner: null, attachments: [ null, null ] });
     });
   });
@@ -230,32 +229,36 @@ describe('Card owners', () => {
   describe('Filling owners', () => {
     it('Rejects an ownerless stack in a three-player state', () => {
       const state = {
-        p0: { hand: [], points: [], faceCards: [] },
-        p1: { hand: [], points: [], faceCards: [] },
-        p2: { hand: [], points: [ { ...Card.TEN_OF_HEARTS, attachments: [ Card.JACK_OF_HEARTS ] } ], faceCards: [] },
+        players: [
+          { hand: [], points: [], faceCards: [] },
+          { hand: [], points: [], faceCards: [] },
+          { hand: [], points: [ { ...Card.TEN_OF_HEARTS, attachments: [ Card.JACK_OF_HEARTS ] } ], faceCards: [] },
+        ],
         twos: [],
         turn: 0,
       };
-      expect(() => fillCardOwners(state, 3)).toThrow(/Cannot reconstruct the owners of TH's stack in a 3-player game/);
+      expect(() => fillCardOwners(state)).toThrow(/Cannot reconstruct the owners of TH's stack in a 3-player game/);
     });
 
     it('Fills in the top stealer of a three-player stack whose other owners are given', () => {
       const state = {
-        p0: { hand: [], points: [], faceCards: [] },
-        p1: { hand: [], points: [], faceCards: [] },
-        p2: {
-          hand: [],
-          points: [ {
-            ...Card.TEN_OF_HEARTS,
-            owner: 0,
-            attachments: [ { ...Card.JACK_OF_HEARTS, owner: 1 }, Card.JACK_OF_CLUBS ],
-          } ],
-          faceCards: [],
-        },
+        players: [
+          { hand: [], points: [], faceCards: [] },
+          { hand: [], points: [], faceCards: [] },
+          {
+            hand: [],
+            points: [ {
+              ...Card.TEN_OF_HEARTS,
+              owner: 0,
+              attachments: [ { ...Card.JACK_OF_HEARTS, owner: 1 }, Card.JACK_OF_CLUBS ],
+            } ],
+            faceCards: [],
+          },
+        ],
         twos: [],
         turn: 0,
       };
-      expect(ownersOf(fillCardOwners(state, 3).p2.points[0])).toEqual({ owner: 0, attachments: [ 1, 2 ] });
+      expect(ownersOf(fillCardOwners(state).players[2].points[0])).toEqual({ owner: 0, attachments: [ 1, 2 ] });
     });
   });
 
@@ -270,22 +273,22 @@ describe('Card owners', () => {
     });
 
     it('Rejects a base with no owner', () => {
-      state.p0.points[0].owner = null;
+      state.players[0].points[0].owner = null;
       expect(() => validateGamestate(state)).toThrow(/AS in p0's field has no owner/);
     });
 
     it('Rejects an unstacked base owned by another player', () => {
-      state.p0.points[0].owner = 1;
+      state.players[0].points[0].owner = 1;
       expect(() => validateGamestate(state)).toThrow(/AS in p0's field is unstacked, but is owned by p1/);
     });
 
     it('Rejects a buried stealer with no owner', () => {
-      state.p0.points[1].attachments[0].owner = null;
+      state.players[0].points[1].attachments[0].owner = null;
       expect(() => validateGamestate(state)).toThrow(/JH attached to TH has no owner/);
     });
 
     it('Rejects a top stealer owned by someone other than its column', () => {
-      state.p0.points[1].attachments[1].owner = 1;
+      state.players[0].points[1].attachments[1].owner = 1;
       expect(() => validateGamestate(state)).toThrow(/JC controls TH in p0's field, but is owned by p1/);
     });
   });
@@ -294,7 +297,7 @@ describe('Card owners', () => {
     it('Plays a hand card to the field with its owner', () => {
       const state = unpackGamestate(makeRow({ p0Hand: [ 'TH' ] }));
       const result = moves.points.execute(state, { moveType: MoveType.POINTS, cardId: 'TH' }, 0, []);
-      expect(result.p0.points[0].owner).toBe(0);
+      expect(result.players[0].points[0].owner).toBe(0);
       expect(() => validateGamestate(result)).not.toThrow();
     });
 
@@ -311,14 +314,14 @@ describe('Card owners', () => {
       it('sevenPoints', () => {
         const state = unpackGamestate(sevenRow({ deckTop: [ 'TH', 'AS' ] }));
         const result = moves.sevenPoints.execute(state, { moveType: MoveType.SEVEN_POINTS, cardId: 'TH' }, 1, []);
-        expect(result.p1.points[0].owner).toBe(1);
+        expect(result.players[1].points[0].owner).toBe(1);
         expect(() => validateGamestate(result)).not.toThrow();
       });
 
       it('sevenFaceCard', () => {
         const state = unpackGamestate(sevenRow({ deckTop: [ 'KH', 'AS' ] }));
         const result = moves.sevenFaceCard.execute(state, { moveType: MoveType.SEVEN_FACE_CARD, cardId: 'KH' }, 1, []);
-        expect(result.p1.faceCards[0].owner).toBe(1);
+        expect(result.players[1].faceCards[0].owner).toBe(1);
         expect(() => validateGamestate(result)).not.toThrow();
       });
 
@@ -330,7 +333,7 @@ describe('Card owners', () => {
           1,
           [],
         );
-        expect(ownersOf(result.p1.points[0])).toEqual({ owner: 0, attachments: [ 1 ] });
+        expect(ownersOf(result.players[1].points[0])).toEqual({ owner: 0, attachments: [ 1 ] });
         expect(() => validateGamestate(result)).not.toThrow();
       });
     });
@@ -348,15 +351,15 @@ describe('Card owners', () => {
       const row = await saveGamestate(state);
       // The legacy writer is untouched
       expect(row.p0Points).toEqual([ 'TH(JC-p1)' ]);
-      expect(state.p0.points[0].attachments[0].owner).toBeNull();
+      expect(state.players[0].points[0].attachments[0].owner).toBeNull();
     });
 
     it('Continues a game from a legacy row holding a jacked point card', async () => {
       const state = unpackGamestate(makeRow({ p1Points: [ 'TH(JH-p0)' ], p0Hand: [ 'JC' ] }));
-      expect(ownersOf(state.p1.points[0])).toEqual({ owner: 0, attachments: [ 1 ] });
+      expect(ownersOf(state.players[1].points[0])).toEqual({ owner: 0, attachments: [ 1 ] });
 
       const result = moves.jack.execute(state, { moveType: MoveType.JACK, cardId: 'JC', targetId: 'TH' }, 0, []);
-      expect(ownersOf(result.p0.points[0])).toEqual({ owner: 0, attachments: [ 1, 0 ] });
+      expect(ownersOf(result.players[0].points[0])).toEqual({ owner: 0, attachments: [ 1, 0 ] });
 
       const row = await saveGamestate(result);
       expect(row.p0Points).toEqual([ 'TH(JH-p0,JC-p1)' ]);

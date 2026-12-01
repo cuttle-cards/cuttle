@@ -1,4 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
+const { defaultOpponentPNum, targetsPlayer } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Play One-Off',
@@ -32,15 +33,21 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true, // synchronous helper
   fn: ({ currentState, requestedMove, playedBy }, exits) => {
     const { cardId } = requestedMove;
     let result = _.cloneDeep(currentState);
 
-    const player = playedBy ? result.p1 : result.p0;
-    const opponent = playedBy ? result.p0 : result.p1;
+    const player = result.players[playedBy];
+    // 3b (#1505) lets the caster choose among their opponents
+    const opponentPNum = defaultOpponentPNum(result, playedBy);
+    const opponent = result.players[opponentPNum];
 
     const cardIndex = player.hand.findIndex(({ id }) => id === cardId);
     const [ playedCard ] = player.hand.splice(cardIndex, 1);
@@ -63,6 +70,7 @@ module.exports = {
       resolved: null,
       oneOffTarget: targetCard,
       oneOffTargetType: requestedMove.targetType ?? null,
+      oneOffTargetPNum: targetsPlayer(playedCard) ? opponentPNum : null,
     };
 
     return exits.success(result);

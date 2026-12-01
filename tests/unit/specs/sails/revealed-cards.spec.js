@@ -3,12 +3,15 @@ import { Card } from '../../fixtures/Card';
 import { points } from '../../fixtures/gameStates/points';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
+import { STANDARD } from '../../../../utils/variants';
 
-// A main-phase state on turn 0 (p0's turn) with nothing revealed yet
-function baseState(overrides = {}) {
+// A main-phase state on turn 0 (p0's turn) with nothing revealed yet. p0 and p1 override each player
+function baseState({ p0, p1, ...overrides } = {}) {
   return {
-    p0: { hand: [ Card.ACE_OF_CLUBS ], points: [], faceCards: [] },
-    p1: { hand: [ Card.ACE_OF_HEARTS ], points: [], faceCards: [] },
+    players: [
+      p0 ?? { hand: [ Card.ACE_OF_CLUBS ], points: [], faceCards: [] },
+      p1 ?? { hand: [ Card.ACE_OF_HEARTS ], points: [], faceCards: [] },
+    ],
     deck: [ Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS ],
     scrap: [],
     twos: [],
@@ -30,7 +33,23 @@ function baseState(overrides = {}) {
   };
 }
 
+// A three-player state on turn 0. Each player holds one ace, and p0 holds glasses ready to play
+function threePlayerState(overrides = {}) {
+  return baseState({
+    players: [
+      { hand: [ Card.ACE_OF_CLUBS, Card.EIGHT_OF_SPADES ], points: [], faceCards: [] },
+      { hand: [ Card.ACE_OF_HEARTS ], points: [], faceCards: [] },
+      { hand: [ Card.ACE_OF_DIAMONDS ], points: [], faceCards: [] },
+    ],
+    ...overrides,
+  });
+}
+
+// Three-player rules for synthetic states; the cutthroat rule set itself arrives in 3a (#1504)
+const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
+
 const ids = (cards) => cards.map(({ id }) => id);
+const seenBy = (state) => state.players.map(({ seenCards }) => ids(seenCards));
 
 describe('Revealed cards', () => {
   let moves;
@@ -40,8 +59,8 @@ describe('Revealed cards', () => {
   });
 
   // Runs a move's execute() and the reveal tracking on its result, as the move controller does
-  const play = (state, move, playedBy) =>
-    updateRevealedCards(state, moves[move.moveType].execute(state, move, playedBy, []));
+  const play = (state, move, playedBy, ruleSet) =>
+    updateRevealedCards(state, moves[move.moveType].execute(state, move, playedBy, [], ruleSet), ruleSet);
 
   describe('Revealing cards', () => {
     it('Reveals the card a three picks from the scrap', () => {
@@ -52,7 +71,7 @@ describe('Revealed cards', () => {
         moveType: MoveType.RESOLVE,
       });
       const result = play(state, { moveType: MoveType.RESOLVE_THREE, cardId: 'KS' }, 0);
-      expect(ids(result.p0.hand)).to.include('KS');
+      expect(ids(result.players[0].hand)).to.include('KS');
       expect(ids(result.revealedCards)).to.deep.eq([ 'KS' ]);
     });
 
@@ -62,6 +81,7 @@ describe('Revealed cards', () => {
         oneOff: Card.NINE_OF_CLUBS,
         oneOffTarget: Card.TEN_OF_SPADES,
         oneOffTargetType: 'point',
+        oneOffTargetPNum: 1,
         phase: GamePhase.COUNTERING,
         moveType: MoveType.ONE_OFF,
         playedBy: 0,
@@ -76,12 +96,14 @@ describe('Revealed cards', () => {
       const state = baseState({
         p1: {
           hand: [ Card.ACE_OF_HEARTS ],
-          points: [ { ...Card.TEN_OF_SPADES, attachments: [ Card.JACK_OF_HEARTS ] } ],
+          // p1's jack holds p0's ten of spades
+          points: [ { ...Card.TEN_OF_SPADES, owner: 0, attachments: [ { ...Card.JACK_OF_HEARTS, owner: 1 } ] } ],
           faceCards: [],
         },
         oneOff: Card.NINE_OF_CLUBS,
         oneOffTarget: Card.JACK_OF_HEARTS,
         oneOffTargetType: 'jack',
+        oneOffTargetPNum: 1,
         phase: GamePhase.COUNTERING,
         moveType: MoveType.ONE_OFF,
         playedBy: 0,
@@ -121,6 +143,7 @@ describe('Revealed cards', () => {
       const state = baseState({
         p1: { hand, points: [], faceCards: [] },
         oneOff: Card.FOUR_OF_HEARTS,
+        oneOffTargetPNum: 1,
         phase: GamePhase.RESOLVING_FOUR_REVEAL,
         moveType: MoveType.RESOLVE,
       });
@@ -128,7 +151,7 @@ describe('Revealed cards', () => {
       expect(ids(revealed.revealedCards)).to.deep.eq([ 'AH', 'TH', 'KS' ]);
 
       const discarded = play(revealed, { moveType: MoveType.DISCARD_FOUR, discardedCards: [ 'AH', 'TH' ] }, 0);
-      expect(ids(discarded.p1.hand)).to.deep.eq([ 'AD', 'KS' ]);
+      expect(ids(discarded.players[1].hand)).to.deep.eq([ 'AD', 'KS' ]);
       expect(ids(discarded.revealedCards)).to.deep.eq([ 'KS' ]);
     });
 
@@ -137,6 +160,7 @@ describe('Revealed cards', () => {
       const state = baseState({
         p1: { hand, points: [], faceCards: [] },
         oneOff: Card.FOUR_OF_HEARTS,
+        oneOffTargetPNum: 1,
         phase: GamePhase.COUNTERING,
         moveType: MoveType.ONE_OFF,
         playedBy: 0,
@@ -153,6 +177,8 @@ describe('Revealed cards', () => {
       });
       const result = play(state, { moveType: MoveType.FACE_CARD, cardId: '8S' }, 0);
       expect(ids(result.revealedCards)).to.deep.eq([ 'AH', 'KS' ]);
+      // At two players the glasses' holder is the only other player, so nothing stays private
+      expect(seenBy(result)).to.deep.eq([ [], [] ]);
     });
 
     it('Reveals a card drawn while the opponent has glasses, and keeps it revealed once they are gone', () => {
@@ -166,7 +192,9 @@ describe('Revealed cards', () => {
       expect(ids(drawn.revealedCards)).to.deep.eq([ 'AH', '2C' ]);
 
       // Glasses leave play, e.g. to a two or a scuttle
-      const withoutGlasses = { ...drawn, p0: { ...drawn.p0, faceCards: [] }, turn: 2 };
+      const [ p0, p1 ] = drawn.players;
+      expect(seenBy(drawn)).to.deep.eq([ [], [] ]);
+      const withoutGlasses = { ...drawn, players: [ { ...p0, faceCards: [] }, p1 ], turn: 2 };
       const result = updateRevealedCards(withoutGlasses, withoutGlasses);
       expect(ids(result.revealedCards)).to.deep.eq([ 'AH', '2C' ]);
     });
@@ -176,6 +204,69 @@ describe('Revealed cards', () => {
       const result = play(state, { moveType: MoveType.DRAW }, 1);
       expect(result.deck).to.deep.eq([]);
       expect(ids(result.revealedCards)).to.deep.eq([ 'AC', 'AH', '2C' ]);
+    });
+  });
+
+  describe('Private glasses at three players', () => {
+    // p0 plays glasses, then p1 draws the two of clubs
+    const withGlasses = () => play(threePlayerState(), { moveType: MoveType.FACE_CARD, cardId: '8S' }, 0, THREE_PLAYERS);
+    const afterDraw = () => play({ ...withGlasses(), turn: 1 }, { moveType: MoveType.DRAW }, 1, THREE_PLAYERS);
+    const moveGlasses = (state, toPNum) => ({
+      ...state,
+      players: state.players.map((player, pNum) => ({
+        ...player,
+        faceCards: pNum === toPNum ? [ Card.EIGHT_OF_SPADES ] : [],
+      })),
+    });
+
+    it('Shows the glasses\' holder every other hand, and nobody else', () => {
+      const result = withGlasses();
+      expect(seenBy(result)).to.deep.eq([ [ 'AH', 'AD' ], [], [] ]);
+      expect(result.revealedCards).to.deep.eq([]);
+    });
+
+    it('Shows the holder a card drawn while the glasses are in play', () => {
+      expect(seenBy(afterDraw())).to.deep.eq([ [ 'AH', '2C', 'AD' ], [], [] ]);
+    });
+
+    it('Lets a former holder keep seeing what they saw', () => {
+      const drawn = afterDraw();
+      const withoutGlasses = moveGlasses(drawn, null);
+      const result = updateRevealedCards(withoutGlasses, withoutGlasses, THREE_PLAYERS);
+      expect(seenBy(result)).to.deep.eq([ [ 'AH', '2C', 'AD' ], [], [] ]);
+    });
+
+    it('Shows a new holder every other hand at once, including the former holder\'s', () => {
+      const drawn = afterDraw();
+      const stolen = moveGlasses(drawn, 2);
+      const result = updateRevealedCards(drawn, stolen, THREE_PLAYERS);
+      // p0 and p2 have now both seen p1's hand, so it is public
+      expect(ids(result.revealedCards)).to.deep.eq([ 'AH', '2C' ]);
+      expect(seenBy(result)).to.deep.eq([ [ 'AD' ], [], [ 'AC' ] ]);
+    });
+
+    it('Drops a seen card once it leaves the hand', () => {
+      const result = play(afterDraw(), { moveType: MoveType.POINTS, cardId: 'AH' }, 1, THREE_PLAYERS);
+      expect(seenBy(result)).to.deep.eq([ [ '2C', 'AD' ], [], [] ]);
+      expect(result.revealedCards).to.deep.eq([]);
+    });
+
+    it('Makes a card public once every player but its holder has seen it', () => {
+      const state = threePlayerState();
+      state.players[0].faceCards = [ Card.EIGHT_OF_SPADES ];
+      state.players[0].hand = [ Card.ACE_OF_CLUBS ];
+      state.players[1].faceCards = [ Card.EIGHT_OF_HEARTS ];
+      const result = updateRevealedCards(state, state, THREE_PLAYERS);
+      // p0 and p1 both see p2's hand; each sees the other's, which the other holds
+      expect(ids(result.revealedCards)).to.deep.eq([ 'AD' ]);
+      expect(seenBy(result)).to.deep.eq([ [ 'AH' ], [ 'AC' ], [] ]);
+    });
+
+    it('Keeps hands hidden on an empty deck when the rule set doesn\'t reveal them', () => {
+      const state = threePlayerState({ deck: [ Card.TWO_OF_CLUBS ], turn: 1 });
+      const result = play(state, { moveType: MoveType.DRAW }, 1, { ...THREE_PLAYERS, revealHandsOnEmptyDeck: false });
+      expect(result.deck).to.deep.eq([]);
+      expect(result.revealedCards).to.deep.eq([]);
     });
   });
 
@@ -231,6 +322,16 @@ describe('Revealed cards', () => {
       const [ opponent, player ] = p1State.game.players;
       expect(player.hand).to.deep.eq([ { ...Card.ACE_OF_HEARTS, isRevealed: true }, Card.ACE_OF_DIAMONDS ]);
       expect(opponent.hand).to.deep.eq([ { isHidden: true } ]);
+    });
+
+    it('Leaves seenCards out of every perspective', async () => {
+      const [ p0, p1 ] = points.gameState.players;
+      const state = { ...points.gameState, players: [ { ...p0, seenCards: [ Card.ACE_OF_HEARTS ] }, p1 ] };
+      const socketEvents = await sails.helpers.gameStates.createSocketEvents(points.game, state);
+      for (const perspective of [ 'p0State', 'p1State', 'spectatorState' ]) {
+        const { players } = socketEvents[perspective].game;
+        expect(players.some((player) => 'seenCards' in player), perspective).to.eq(false);
+      }
     });
 
     it('Flags revealed cards for spectators', async () => {

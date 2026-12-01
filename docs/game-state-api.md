@@ -125,6 +125,7 @@ A GameState record represents one move made by a player and the resulting game s
 * scrap: `Array<String>`: list of cards currently in the scrap
 * oneOff: `String | null`: the one-off currently in play, before resolution. Unset once resolved
 * oneOffTarget: `String | null`: target of the currently resolving one-off. Unset once one-off resolves 
+* oneOffTargetPNum: `int | null`: the player the pending one-off targets, when it is a Two, Four or Nine. Unset once the one-off resolves. Rows written before this column existed leave it null; unpack reads those as the caster's opponent
 * twos: `Array<String>`: array of twos played as counters, currently on the stack, awaiting resolution
 * resolving: `String`: one-off being resolved in a secondary step e.g. a three while awaiting player selection from the scrap
 * gameId: ID \- FK to the games table  
@@ -193,7 +194,8 @@ Represents one player in the game.
 
 * hand: `Array<Card>`  
 * points: `Array<Card>`  
-* faceCards: `Array<Card>`
+* faceCards: `Array<Card>`  
+* seenCards: `Array<Card>` \- cards in other players' hands or the deck that only this player has seen, through glasses. Recomputed by `updateRevealedCards()`; a card every other player has seen moves to `revealedCards` instead, so this is always empty at two players. Not stored until a third seat exists, and never sent to clients
 
 
 ## GameState
@@ -201,23 +203,23 @@ Represents one player in the game.
 An uncompressed, object-oriented representation of a `GameStateRow`, created using the `unpackGameState()` helper used for all game logic processing e.g. validating which moves are legal and executing the change of a given move. Conversely, a `GameState` can be converted to a `GameStateRow` object using the `packGameState()` helper. Generally, game logic is processed using `GameState` objects and then the result is converted + saved with `saveGameState()`.
 
 * id: primary key  
-* playedBy: `int?` 0 | 1 | null: Which player made the move (0 if p0, 1 if p1)  
+* playedBy: `int?` 0 | 1 | null: Which player made the move, as an index into `players`  
 * moveType: `MoveType` \- designates which kind of move was made  
 * playedCard: `Card | null` \- which card was played if any in this latest move. This is not a “place” the card can be (as the card will be in the player’s points/wherever it was played), but is rather a description of which card was played for reference and logging  
 * targetCardId: `Card | null` \- which card was targeted by the current move. Used for 2’s, 9’s, jacks, and scuttling. This is not a “place” that cards can go, but rather a description of which card was targeted, for reference and logging   
 * fourRevealedCards: `Array<Card>` \- during resolvingFourDiscard, the cards the victim of a four revealed from their hand. These cards are still in the victim's hand; this is a description of which of them the four's player may choose to discard  
-* revealedCards: `Array<Card>` \- the cards in either hand or the deck that both players have seen. Recomputed after every move by the `updateRevealedCards()` helper from the previous state and where the cards are now, never taken from the move's request body  
+* revealedCards: `Array<Card>` \- the cards in any hand or the deck that every player has seen. Recomputed after every move by the `updateRevealedCards()` helper from the previous state and where the cards are now, never taken from the move's request body  
 * discardedCards: `Array<Card>` \- which cards, if any were discarded from this move via resolving a 4 or 5\. This is not a “place” cards can exist on the board (as these cards will actually be in the scrap), but rather a description of which cards were discarded for reference and logging  
 * turn: `int` \- which turn number the move was made on  
 * phase: `GamePhase` \- What phase of a turn the game is currently in. Used to validate which next-moves are legal  
-* p0: `Player`  
-* p1: `Player`  
+* players: `Array<Player>` \- one entry per seat, indexed by pNum: `players[0]` is built from the `p0Hand`, `p0Points` and `p0FaceCards` columns, and so on  
 * deck: `Array<Card>`: Cards in the deck, in order (this removes the need for topCard and secondCard)  
 * scrap: `Array<Card>` \- the cards currently in the scrap  
 * oneOff: `Card | null` \- the current one-off that is waiting to resolve or be countered. Playing a oneOff removes the card from the player’s hand and puts it here while players counter back and forth until someone resolves, at which point the oneOff and all twos are scrapped and the effect resolves or fizzles base on the number of twos played   
 * oneOffTarget: `Card | null` \- when a 2 or 9 one-off is played, this describes which card is targeted by its effect  
 * oneOffTargetType `‘point’ | ‘faceCard’ | ‘jack’`  
     * When the current oneOff is a 2/9, this describes where the target is located e.g. if the target is the 8 of hearts, is that a point card or face card (glasses)  
+* oneOffTargetPNum: `Number | null` \- when the current oneOff is a 2, 4 or 9, the pNum of the player it targets: whose board holds the 2/9's target card, or whose hand the 4 discards from. Null for every other one-off, which hits every board or only the caster's. The player who resolves a one-off is not necessarily its target, and the caster needs no field: a one-off is cast on your turn and the turn doesn't advance until it resolves, so the caster is whoever's turn it is  
 * twos: `Array<Card>` \- array of twos that have been played to counter the current oneOff  
 * resolved: `Card | null` \- for a MoveType.RESOLVE move, this describes which oneOff just resolved or fizzled. This is not considered a “place” the cards can exist as the card is in the scrap at that point. Instead it’s just a description of which oneOff just resolved/fizzled.  
 * gameId: ID \- FK to the games table  
@@ -312,8 +314,14 @@ module.exports \= async function (req, res) {
        throw new Error('You are not a player in this game\!');  
    }
 
-   validate(gameState, req.body, playedBy);  
-   const updatedState \= updateRevealedCards(gameState, execute(gameState, req.body, playedBy));  
+   // The rule set comes from the game and is passed alongside the state, never on it
+   const ruleSet \= resolveRuleSet(game);
+   validate(gameState, req.body, playedBy, game.gameStates, ruleSet);  
+   const updatedState \= updateRevealedCards(
+     gameState,
+     execute(gameState, req.body, playedBy, game.gameStates, ruleSet),
+     ruleSet,
+   );  
    const gameStateRow \= await saveGamestate(updatedState);  
    game.gameStates.push(gameStateRow);  
    await publishGameState(game, updatedState);  
@@ -335,6 +343,8 @@ module.exports \= async function (req, res) {
 ```
 
 The `validate` helper functions (e.g. `sails.helpers.gameStates.moves.draw.validate()`) will be MoveType-specific utilities that throw errors if the move is illegal e.g. because it is not your turn or because another move e.g. countering is ongoing.  
+
+Every `validate` and `execute` helper takes the same arguments: `currentState`, `requestedMove`, `playedBy`, `priorStates` and an optional `ruleSet`, the plain-data rule set from `utils/variants` (resolved from the game with `resolveRuleSet(game)`). An omitted rule set defaults to the standard two-player rules. Read rule values only through the accessors in `utils/variants` (e.g. `revealsHandsOnEmptyDeck(state, ruleSet)`), which throw if the state's number of players differs from the rule set's, so a forgotten argument can't apply two-player rules to a three-player game. Turn order needs no rule set: use `whoseTurn(state)` rather than `turn % 2`, and index players directly with `players[playedBy]`.  
 ```javascript
 // api/helpers/game-states/moves/draw/validate.js  
 const GameStatus \= require('../../utils/GameStatus.json');  
@@ -415,7 +425,7 @@ module.exports \= {
   fn: ({ currentState, requestedMove, playedBy }, exits) => {
     let result = _.cloneDeep(currentState);
 
-    const player = playedBy ? result.p1 : result.p0;
+    const player = result.players[playedBy];
 
     player.hand.push(result.deck.shift());
     const playerMustDiscard = player.hand.length > 8;

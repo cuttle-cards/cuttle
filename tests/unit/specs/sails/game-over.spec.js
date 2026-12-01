@@ -38,15 +38,19 @@ function createRunningSeason() {
  * so playing it for points wins the game. Every other card goes in the deck
  */
 function nearlyWonGameState(gameId, overrides = {}) {
-  const p0 = { hand: [ Card.TEN_OF_SPADES ], points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS ], faceCards: [] };
-  const p1 = { hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ], points: [], faceCards: [] };
+  const p0 = {
+    hand: [ Card.TEN_OF_SPADES ],
+    points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS ],
+    faceCards: [],
+    seenCards: [],
+  };
+  const p1 = { hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ], points: [], faceCards: [], seenCards: [] };
   const usedIds = new Set([ ...p0.hand, ...p0.points, ...p1.hand ].map(({ id }) => id));
   const { convertStrToCard } = sails.helpers.gameStates;
   const deck = DeckIds.filter((id) => !usedIds.has(id)).map((id) => convertStrToCard(id));
 
   return {
-    p0,
-    p1,
+    players: [ p0, p1 ],
     deck,
     scrap: [],
     twos: [],
@@ -87,7 +91,7 @@ async function setupGame({ isRanked = false } = {}) {
 describe('Checking a game state for a win', () => {
   it('Declares the player with enough points the winner', () => {
     const gameState = nearlyWonGameState(1);
-    gameState.p0.points = [ ...gameState.p0.points, Card.TEN_OF_SPADES ];
+    gameState.players[0].points = [ ...gameState.players[0].points, Card.TEN_OF_SPADES ];
     const victory = sails.helpers.gameStates.checkGameStateForWin(gameState, 0);
     expect(victory).toEqual({ gameOver: true, winner: 0, conceded: false, currentMatch: null });
   });
@@ -173,8 +177,8 @@ describe('Ending a game', () => {
       moveType: MoveType.POINTS,
       turn: 3,
     });
-    wonGameState.p0.hand = [];
-    wonGameState.p0.points = [ ...wonGameState.p0.points, Card.TEN_OF_SPADES ];
+    wonGameState.players[0].hand = [];
+    wonGameState.players[0].points = [ ...wonGameState.players[0].points, Card.TEN_OF_SPADES ];
     const gameStateRow = await sails.helpers.gameStates.saveGamestate(wonGameState);
 
     const fullGame = await Game.findOne({ id: game.id })
@@ -279,8 +283,8 @@ describe('Re-opening a game whose end was not fully recorded', () => {
   it('Marks the game finished if the winning move failed to', async () => {
     const { game, player0 } = await setupGame();
     const wonGameState = nearlyWonGameState(game.id, { playedBy: 0, moveType: MoveType.POINTS, turn: 3 });
-    wonGameState.p0.hand = [];
-    wonGameState.p0.points = [ ...wonGameState.p0.points, Card.TEN_OF_SPADES ];
+    wonGameState.players[0].hand = [];
+    wonGameState.players[0].points = [ ...wonGameState.players[0].points, Card.TEN_OF_SPADES ];
     await sails.helpers.gameStates.saveGamestate(wonGameState);
 
     const { status } = await loadGame(game.id, player0.user.id);

@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to seven-jack',
@@ -32,7 +33,11 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
 
   sync: true,
@@ -40,7 +45,7 @@ module.exports = {
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
       // Determine opponent (opponent is the other player)
-      const opponent = playedBy ? currentState.p0 : currentState.p1;
+      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
 
       // Get the top two cards from the deck
       const topTwoCards = currentState.deck.slice(0, 2);
@@ -48,7 +53,7 @@ module.exports = {
       const playedCard = topTwoCards.find(({ id }) => id === requestedMove.cardId);
 
       // Check if it's the player's turn
-      if (currentState.turn % 2 !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 

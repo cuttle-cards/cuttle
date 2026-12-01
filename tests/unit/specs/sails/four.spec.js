@@ -6,8 +6,10 @@ import MoveType from '../../../../utils/MoveType.json';
 // p0 plays a four on turn 0 against p1's hand
 function fourState(victimHand, overrides = {}) {
   return {
-    p0: { hand: [ Card.ACE_OF_CLUBS ], points: [], faceCards: [] },
-    p1: { hand: victimHand, points: [], faceCards: [] },
+    players: [
+      { hand: [ Card.ACE_OF_CLUBS ], points: [], faceCards: [] },
+      { hand: victimHand, points: [], faceCards: [] },
+    ],
     deck: [ Card.TWO_OF_CLUBS ],
     scrap: [],
     twos: [],
@@ -16,6 +18,7 @@ function fourState(victimHand, overrides = {}) {
     oneOff: Card.FOUR_OF_CLUBS,
     oneOffTarget: null,
     oneOffTargetType: null,
+    oneOffTargetPNum: 1,
     resolved: null,
     playedCard: null,
     targetCard: null,
@@ -48,7 +51,7 @@ describe('Four one-off', () => {
       expect(result.phase).to.eq(GamePhase.RESOLVING_FOUR_REVEAL);
       expect(result.turn).to.eq(0);
       expect(result.oneOff).to.deep.eq(Card.FOUR_OF_CLUBS);
-      expect(result.p1.hand).to.have.length(4);
+      expect(result.players[1].hand).to.have.length(4);
       expect(result.fourRevealedCards).to.deep.eq([]);
     });
 
@@ -57,7 +60,7 @@ describe('Four one-off', () => {
       const result = resolve(fourState(hand));
       expect(result.phase).to.eq(GamePhase.RESOLVING_FOUR_DISCARD);
       expect(result.fourRevealedCards).to.deep.eq(hand);
-      expect(result.p1.hand).to.deep.eq(hand);
+      expect(result.players[1].hand).to.deep.eq(hand);
     });
 
     it('Discards the victim\'s whole hand when they hold two or fewer cards', () => {
@@ -65,7 +68,7 @@ describe('Four one-off', () => {
       const result = resolve(fourState(hand));
       expect(result.phase).to.eq(GamePhase.MAIN);
       expect(result.turn).to.eq(1);
-      expect(result.p1.hand).to.deep.eq([]);
+      expect(result.players[1].hand).to.deep.eq([]);
       expect(result.discardedCards).to.deep.eq(hand);
       expect(result.scrap).to.deep.include.members([ ...hand, Card.FOUR_OF_CLUBS ]);
       expect(result.oneOff).to.eq(null);
@@ -81,7 +84,7 @@ describe('Four one-off', () => {
       const result = moves.revealFour.execute(state, validReveal, 1, []);
       expect(result.phase).to.eq(GamePhase.RESOLVING_FOUR_DISCARD);
       expect(result.fourRevealedCards).to.deep.eq([ Card.ACE_OF_HEARTS, Card.TEN_OF_HEARTS, Card.KING_OF_SPADES ]);
-      expect(result.p1.hand).to.deep.eq(fourCardHand);
+      expect(result.players[1].hand).to.deep.eq(fourCardHand);
       expect(result.turn).to.eq(0);
     });
 
@@ -117,7 +120,7 @@ describe('Four one-off', () => {
       const result = moves.discardFour.execute(state, validDiscard, 0, []);
       expect(result.phase).to.eq(GamePhase.MAIN);
       expect(result.turn).to.eq(1);
-      expect(result.p1.hand).to.deep.eq([ Card.ACE_OF_DIAMONDS, Card.TEN_OF_HEARTS ]);
+      expect(result.players[1].hand).to.deep.eq([ Card.ACE_OF_DIAMONDS, Card.TEN_OF_HEARTS ]);
       expect(result.discardedCards).to.deep.eq([ Card.ACE_OF_HEARTS, Card.KING_OF_SPADES ]);
       expect(result.scrap).to.deep.eq([ Card.ACE_OF_HEARTS, Card.KING_OF_SPADES, Card.FOUR_OF_CLUBS ]);
       expect(result.fourRevealedCards).to.deep.eq([]);
@@ -170,6 +173,14 @@ describe('Four one-off', () => {
         rulesVersion,
         gameStates,
       });
+
+    it('Narrates playing a four on one line', () => {
+      const log = logFor([ row({ moveType: MoveType.ONE_OFF, playedBy: 0, playedCard: '4C', resolved: null }) ]);
+      expect(log).to.deep.eq([
+        'caster played the 4♣️ as a one-off to Your opponent reveals three cards from their hand, ' +
+          'and you choose two for them to discard.',
+      ]);
+    });
 
     it('Narrates each step of a four', () => {
       const log = logFor([

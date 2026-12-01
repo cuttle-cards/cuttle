@@ -154,6 +154,14 @@ module.exports = {
       allowNull: true,
       isIn: [ 'point', 'jack', 'faceCard' ],
     },
+    // Player the pending one-off targets, when it targets one (a Two, Four or Nine). Rows written
+    // before this column existed read it as null; unpack fills in the two-player answer
+    oneOffTargetPNum: {
+      type: 'number',
+      allowNull: true,
+      isIn: [ 0, 1 ],
+      columnType: 'int4',
+    },
     // Twos
     twos: {
       type: 'json',

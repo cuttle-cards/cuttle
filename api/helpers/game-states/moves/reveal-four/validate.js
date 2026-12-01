@@ -33,13 +33,17 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      // The four's victim reveals on the four player's turn
-      if (currentState.turn % 2 === playedBy) {
+      // Only the four's victim reveals
+      if (currentState.oneOffTargetPNum !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 
@@ -47,7 +51,7 @@ module.exports = {
         throw new BadRequestError('game.snackbar.oneOffs.four.notRevealingPhase');
       }
 
-      const player = playedBy ? currentState.p1 : currentState.p0;
+      const player = currentState.players[playedBy];
       const { fourRevealedCards: revealedIds } = requestedMove;
 
       if (!Array.isArray(revealedIds) || new Set(revealedIds).size !== 3 || revealedIds.length !== 3) {

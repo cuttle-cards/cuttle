@@ -1,6 +1,7 @@
 const NotFoundError = require('../../errors/notFoundError');
 const CustomErrorType = require('../../errors/customErrorType.js');
 const GameStatus = require('../../../utils/GameStatus.json');
+const { resolveRuleSet } = require('../../../utils/variants');
 
 // Whether the move that ended this game may have failed to finish recording it: the game is
 // still in progress, or it is ranked but was never added to a match
@@ -71,6 +72,7 @@ module.exports = async function(req, res) {
     }
 
     const gameState = unpackGamestate(packedGameState);
+    const ruleSet = resolveRuleSet(game);
 
     // The move that ends a game records it (finishGame), but can fail part-way, e.g. after
     // marking it finished but before adding it to its match. Moves are rejected once a game is
@@ -78,7 +80,7 @@ module.exports = async function(req, res) {
     let currentMatch;
     const isLatestGameState = packedGameState.id === game.gameStates.at(-1).id;
     if (isLatestGameState && mayBeUnrecorded(game)) {
-      const victory = checkGameStateForWin(gameState, countPasses(game.gameStates, gameState));
+      const victory = checkGameStateForWin(gameState, countPasses(game.gameStates, gameState), ruleSet);
       if (victory.gameOver) {
         let lockedGame;
         try {
@@ -104,7 +106,7 @@ module.exports = async function(req, res) {
       }
     }
 
-    const socketEvents = await createSocketEvents(game, gameState, currentMatch);
+    const socketEvents = await createSocketEvents(game, gameState, ruleSet, currentMatch);
 
     // Finished games reveal all cards, but players must stay in their player
     // rooms so a rematch sends them only their own perspective of the new game.

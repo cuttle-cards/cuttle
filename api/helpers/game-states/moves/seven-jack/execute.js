@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
+const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Play a Jack via a seven',
@@ -24,14 +25,18 @@ module.exports = {
     },
     playedBy: {
       type: 'number',
-      description: '0 or 1 for whether p0 or p1 is making the move',
+      description: 'The pNum of the player making the move',
       required: true,
     },
     priorStates: {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+    },
   },
   sync: true,
 
@@ -40,8 +45,8 @@ module.exports = {
 
     const { cardId, targetId } = requestedMove;
 
-    const player = playedBy ? result.p1 : result.p0;
-    const opponent = playedBy ? result.p0 : result.p1;
+    const player = result.players[playedBy];
+    const opponent = result.players[defaultOpponentPNum(result, playedBy)];
 
     const cardIndex = result.deck.findIndex(({ id }) => id === cardId);
     const targetIndex = opponent.points.findIndex(({ id }) => id === targetId);
