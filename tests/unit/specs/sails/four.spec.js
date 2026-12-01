@@ -174,6 +174,14 @@ describe('Four one-off', () => {
         gameStates,
       });
 
+    it('Narrates playing a four on one line', () => {
+      const log = logFor([ row({ moveType: MoveType.ONE_OFF, playedBy: 0, playedCard: '4C', resolved: null }) ]);
+      expect(log).to.deep.eq([
+        'caster played the 4♣️ as a one-off to Your opponent reveals three cards from their hand, ' +
+          'and you choose two for them to discard.',
+      ]);
+    });
+
     it('Narrates each step of a four', () => {
       const log = logFor([
         row({ moveType: MoveType.RESOLVE, phase: GamePhase.RESOLVING_FOUR_REVEAL }),
