@@ -198,6 +198,48 @@ describe('Spectating Games', () => {
     cy.get('#waiting-for-opponent-counter-scrim').should('not.exist');
   });
 
+  it('Keeps the opponent hand cards on the same elements when spectating from the second seat', () => {
+    cy.setupGameAsSpectator();
+    cy.loadGameFixture(0, {
+      p0Hand: [ Card.KING_OF_HEARTS, Card.THREE_OF_CLUBS, Card.NINE_OF_DIAMONDS ],
+      p0Points: [],
+      p0FaceCards: [],
+      p1Hand: [ Card.ACE_OF_SPADES, Card.FOUR_OF_CLUBS ],
+      p1Points: [],
+      p1FaceCards: [],
+    });
+
+    // From the second seat, the first player's hand is the opponent hand
+    cy.get('@gameId').then((gameId) => {
+      cy.visit(`/spectate/${gameId}?pNum=1&gameStateIndex=-1`);
+    });
+    cy.get('[data-opponent-hand-card]')
+      .should('have.length', 3)
+      .then(($cardsBefore) => {
+        const cardsBefore = $cardsBefore.toArray();
+
+        // Send the same board again, like a live update
+        cy.window().then((win) => {
+          const { gameStore } = win.cuttle;
+          const players = gameStore.players.map((player) => ({
+            ...player,
+            hand: player.hand.map(({ handKey: _handKey, ...card }) => ({ ...card })),
+          }));
+          gameStore.updateGame({ players, status: gameStore.status });
+          return new Cypress.Promise((resolve) => win.requestAnimationFrame(() => resolve()));
+        });
+
+        // Each card has to be the same element, not just the same values
+        cy.get('[data-opponent-hand-card]').then(($cardsAfter) => {
+          const cardsAfter = $cardsAfter.toArray();
+          expect(cardsAfter).to.have.length(cardsBefore.length);
+          cardsAfter.forEach((card, index) => {
+            expect(card, `opponent hand card ${index}`).to.equal(cardsBefore[index]);
+          });
+        });
+      });
+  });
+
   it('Leaves a spectated game and joins another without processing extraneous updates', function() {
     cy.setupGameAsSpectator(false, 'spectatedGameId'); // alias to tell gameId's apart
     cy.loadGameFixture(0, {

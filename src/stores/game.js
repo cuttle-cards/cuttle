@@ -28,7 +28,7 @@ function queenCount(player) {
 
 const compareByRankThenSuit = (card1, card2) => card1.rank - card2.rank || card1.suit - card2.suit;
 
-const setPlayers = (player) => {
+const setPlayers = (player, sortHand = true) => {
   /**
    * Leaves a hand holding hidden cards in the order the server sent it. Hidden cards have no rank
    * or suit, so there is no ordering that covers a partly revealed hand: sorting one would compare
@@ -44,7 +44,7 @@ const setPlayers = (player) => {
 
   return {
     ...player,
-    hand: sortCards(player.hand)?.map((card) => createGameCard(card)),
+    hand: (sortHand ? sortCards(player.hand) : player.hand)?.map((card) => createGameCard(card)),
     points: sortCards(player.points)?.map((card) => createGameCard(card)),
     faceCards: sortCards(player.faceCards)?.map((card) => createGameCard(card)),
   };
@@ -301,7 +301,13 @@ export const useGameStore = defineStore('game', () => {
     p1Ready.value = newGame.p1Ready ?? p1Ready.value;
     passes.value = newGame.passes ?? passes.value;
     const previousOpponentHand = opponent.value?.hand ?? [];
-    players.value = newGame.players?.map((player) => setPlayers(player)) ?? players.value;
+    // The opponent's hand keeps the server's order even when it's all face up, so a revealed card
+    // never jumps. Your own hand, and both hands for someone not seated in the game, stay sorted
+    const viewerHasSeat = newGame.players?.some(({ username }) => username === authStore.username);
+    players.value =
+      newGame.players?.map((player) =>
+        setPlayers(player, !viewerHasSeat || player.username === authStore.username),
+      ) ?? players.value;
     if (opponent.value?.hand) {
       opponent.value.hand = assignHandKeys(previousOpponentHand, opponent.value.hand);
     }
@@ -551,7 +557,8 @@ export const useGameStore = defineStore('game', () => {
    * So the slots are carried instead. A card that was already in the hand keeps the slot it held,
    * which covers the cards that stay put while others leave. Everything else -- a card that has
    * just been revealed, or just been drawn -- takes a slot that held a face-down card, which is
-   * what lets a revealed card keep the node its placeholder occupied. Slots left over belonged to
+   * what lets a revealed card keep the node its placeholder occupied, and a hand turned face down
+   * again keeps its slots too. Slots left over belonged to
    * cards that are now gone, and releasing them is what animates those cards out of the hand.
    */
   function assignHandKeys(previousHand, nextHand) {
@@ -566,8 +573,14 @@ export const useGameStore = defineStore('game', () => {
       return null;
     });
     // Read the free keys out before assigning any, since a hand can be rebuilt from its own cards
-    const freeKeys = previousHand
-      .filter(({ isHidden, handKey }) => isHidden && handKey !== undefined && !taken.has(handKey))
+    const vacated = previousHand.filter(({ handKey }) => handKey !== undefined && !taken.has(handKey));
+    // A hand turned face down (e.g. by a fixture) reuses its vacated slots, but only for face-down cards
+    const unkeyed = nextHand.filter((card, index) => keptKeys[index] === null);
+    const turnedOver = vacated.some(({ isHidden }) => !isHidden)
+      && unkeyed.length === vacated.length
+      && unkeyed.every(({ isHidden }) => isHidden);
+    const freeKeys = vacated
+      .filter(({ isHidden }) => turnedOver || isHidden)
       .map(({ handKey }) => handKey);
     nextHand.forEach((card, index) => {
       card.handKey = keptKeys[index] ?? freeKeys.shift() ?? `opponent_hand_${nextHandKey++}`;
