@@ -19,18 +19,23 @@ describe('Converting GameState\'s and GameStateRow\'s and emitting sockets for P
     const gameStateRow = await sails.helpers.gameStates.saveGamestate(points.gameState);
 
     stripDbAttributes(gameStateRow);
-    expect(gameStateRow).toEqual(points.gameStateRow);
+    expect(gameStateRow).toEqual(points.packedGameStateRow);
 
     const dbGameStateRows = await GameStateRow.find({ gameId: gameStateRow.gameId });
     expect(dbGameStateRows.length).toEqual(1);
 
     const [ savedRow ] = dbGameStateRows;
     stripDbAttributes(savedRow);
-    expect(savedRow).toEqual(points.gameStateRow);
+    expect(savedRow).toEqual(points.packedGameStateRow);
   });
 
   it('Converts GameStateRow to GameState (unpacking)', () => {
     const gameState = sails.helpers.gameStates.unpackGamestate(points.gameStateRow);
+    expect(gameState).toEqual(pointsUnpackedGameState);
+  });
+
+  it('Unpacks the row it packs to the same GameState as the legacy row', () => {
+    const gameState = sails.helpers.gameStates.unpackGamestate(points.packedGameStateRow);
     expect(gameState).toEqual(pointsUnpackedGameState);
   });
 
