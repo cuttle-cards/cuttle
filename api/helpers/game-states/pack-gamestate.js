@@ -1,3 +1,53 @@
+const hasOwner = (card) => card.owner !== null && card.owner !== undefined;
+
+/**
+ * Drop the owner of an unstacked card, which its column records or no one reads.
+ * Stacked cards keep theirs, since a column records only the controller
+ *
+ * @param { Card } card
+ * @returns { Card } the card, or a copy without its owner
+ */
+function withoutDerivableOwner(card) {
+  if (card.attachments?.length || !hasOwner(card)) {
+    return card;
+  }
+  const { owner: _owner, ...rest } = card;
+  return rest;
+}
+
+/**
+ * Refuse to write a stack whose owners the column can't recover, since the reader would take it
+ * for the legacy format and reconstruct its owners by two-player parity
+ *
+ * @param { Card } card - card in a player's column
+ * @param { String } rowName - the column, for the error message
+ * @returns { Card } the card
+ */
+function requireStackOwners(card, rowName) {
+  if (!card.attachments?.length) {
+    return card;
+  }
+  if (!hasOwner(card)) {
+    throw new Error(`Cannot pack ${card.id} in ${rowName}: its stack's base has no owner`);
+  }
+  const ownerlessStealer = card.attachments.slice(0, -1).find((stealer) => !hasOwner(stealer));
+  if (ownerlessStealer) {
+    throw new Error(`Cannot pack ${card.id} in ${rowName}: ${ownerlessStealer.id} in its stack has no owner`);
+  }
+  return card;
+}
+
+/**
+ * @param { Card } card - card in the twos
+ * @returns { Card } the card
+ */
+function requireTwoOwner(card) {
+  if (!hasOwner(card)) {
+    throw new Error(`Cannot pack ${card.id} in twos: it has no owner`);
+  }
+  return card;
+}
+
 module.exports = {
   friendlyName: 'pack GameState',
 
@@ -31,13 +81,16 @@ module.exports = {
         'revealedCards',
       ];
 
+      const { convertCardToStr } = sails.helpers.gameStates;
+
       attributesToConvert.forEach((attribute) => {
         const value = gameState[attribute];
         if (value) {
-          const { convertCardToStr } = sails.helpers.gameStates;
-          convertedData[attribute] = Array.isArray(value)
-            ? value.map((card) => convertCardToStr(card))
-            : convertCardToStr(value);
+          // No column records who played a two, so every two keeps its owner
+          const toStr = attribute === 'twos'
+            ? (card) => convertCardToStr(requireTwoOwner(card))
+            : (card) => convertCardToStr(withoutDerivableOwner(card));
+          convertedData[attribute] = Array.isArray(value) ? value.map(toStr) : toStr(value);
         } else {
           convertedData[attribute] = null; // Handle null or undefined attributes
         }
@@ -64,17 +117,11 @@ module.exports = {
         const value = players[attribute.pNum][attribute.gamestateName];
 
         if (value) {
-          // For the points attribute, the cards owner is needed to convert attachement induced by Jacks
-          // => 8D(JH-p0,JC-p1,JD-p0)
-          if (attribute.gamestateName === 'points') {
-            convertedData[attribute.rowName] = value.map((card) =>
-              sails.helpers.gameStates.convertCardToStr(card, `p${attribute.pNum}`),
-            );
-          } else {
-            convertedData[attribute.rowName] = value.map((card) =>
-              sails.helpers.gameStates.convertCardToStr(card),
-            );
-          }
+          // The column records the owner of an unstacked card, and the controller of a stack
+          // (its top stealer's owner). A stack's other owners must be written => 8D-p0(JH-p2,JC)
+          convertedData[attribute.rowName] = value.map((card) =>
+            convertCardToStr(withoutDerivableOwner(requireStackOwners(card, attribute.rowName))),
+          );
         } else {
           convertedData[attribute.rowName] = [];
         }

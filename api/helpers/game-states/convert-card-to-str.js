@@ -1,26 +1,31 @@
 /**
+ * Convert an owner to its '-pN' suffix, or nothing when the owner is unset
+ *
+ * @param { Number | null | undefined } owner
+ * @returns { String }
+ */
+function ownerSuffix(owner) {
+  return owner === null || owner === undefined ? '' : `-p${owner}`;
+}
+
+/**
  * Convert the attachments attribute of a card object to its string representation
  *
+ * The top attachment carries no suffix: its owner is the controller, which the column records
+ *
  * @param { Card } card - the card object to convert
- * @param { 'p0' | 'p1' } cardOwner - which player owns the card
- * @returns { String } string representation of the card atatchements attributs
+ * @returns { String } string representation of the card's attachments
  */
-function concatAttachtToId(card, cardOwner) {
+function concatAttachtToId(card) {
   if (!card.attachments || !card.attachments.length) {
     return '';
   }
 
-  // GameStateRow Format => (JH-p0,JC-p1,JD-p0)
-
-  let opponent = cardOwner === 'p0' ? 'p1' : 'p0';
-  // First player on the string owns the main card
-  // => if card.attachments length is an odd number, start string construction with the opponent
-  let playerNum = card.attachments.length % 2 === 0 ? cardOwner : opponent;
-
-  const convertedCards = card.attachments.map((card) => {
-    const cardInString = validateCardId(card.id) + '-' + playerNum;
-    playerNum = playerNum === 'p0' ? 'p1' : 'p0';
-    return cardInString;
+  // GameStateRow Format => (JH-p2,JC)
+  const lastIndex = card.attachments.length - 1;
+  const convertedCards = card.attachments.map((attachment, index) => {
+    const suffix = index === lastIndex ? '' : ownerSuffix(attachment.owner);
+    return validateCardId(attachment.id) + suffix;
   });
 
   return '(' + convertedCards.join(',') + ')';
@@ -50,26 +55,25 @@ module.exports = {
 
   description: 'Converts Card object to string representation',
 
+  extendedDescription:
+    'Context-free: writes the base\'s owner suffix whenever it is set, and an owner suffix on every attachment but the top one whenever it is set. ' +
+    'pack-gamestate decides which owners need writing, by removing the ones its column already records',
+
   inputs: {
     card: {
       type: 'ref',
       description: 'card',
       required: true,
     },
-    playedBy: {
-      type: 'string',
-      description: 'player',
-      required: false,
-    },
   },
   sync: true,
 
-  fn: ({ card, playedBy }, exits) => {
+  fn: ({ card }, exits) => {
     try {
       const cardId = validateCardId(card.id);
-      const attachments = concatAttachtToId(card, playedBy);
+      const attachments = concatAttachtToId(card);
 
-      return exits.success(cardId + attachments);
+      return exits.success(cardId + ownerSuffix(card.owner) + attachments);
     } catch (err) {
       return exits.error('Error at unpacking cards: ' + err.message);
     }
