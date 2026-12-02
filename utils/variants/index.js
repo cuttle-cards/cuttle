@@ -29,6 +29,18 @@ const checkedRuleSet = (state, ruleSet = STANDARD) => {
 // Whether every hand is shown once the deck runs out
 const revealsHandsOnEmptyDeck = (state, ruleSet) => checkedRuleSet(state, ruleSet).revealHandsOnEmptyDeck;
 
+// The most cards a player may hold at the end of their turn
+const handLimit = (state, ruleSet) => checkedRuleSet(state, ruleSet).handLimit;
+
+/**
+ * Points a player with kingCount Kings needs to win. A player with more Kings than the win table
+ * covers needs its last entry
+ */
+const pointsToWin = (state, kingCount, ruleSet) => {
+  const { winThresholds } = checkedRuleSet(state, ruleSet);
+  return winThresholds[Math.min(kingCount, winThresholds.length - 1)];
+};
+
 // The pNum of the player whose turn it is. Seat rotation means p0 always starts, so this needs no rule set
 const whoseTurn = (state) => state.turn % state.players.length;
 
@@ -61,6 +73,8 @@ module.exports = {
   MAX_PLAYER_COUNT,
   resolveRuleSet,
   revealsHandsOnEmptyDeck,
+  handLimit,
+  pointsToWin,
   whoseTurn,
   opponentsOf,
   defaultOpponentPNum,

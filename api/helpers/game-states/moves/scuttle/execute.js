@@ -1,6 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
-const { defaultOpponentPNum } = require('../../../../../utils/variants');
+const { defaultOpponentPNum, handLimit } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Scuttle',
@@ -38,7 +37,7 @@ module.exports = {
     },
   },
   sync: true, // synchronous helper
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     let result = _.cloneDeep(currentState);
 
     const { cardId, targetId } = requestedMove;
@@ -58,7 +57,7 @@ module.exports = {
     result.scrap.push(playedCard, ...targetCard.attachments, targetCard);
     targetCard.attachments = [];
 
-    const playerMustDiscard = player.hand.length > HAND_LIMIT;
+    const playerMustDiscard = player.hand.length > handLimit(currentState, ruleSet);
 
     result = {
       ...result,

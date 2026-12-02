@@ -36,7 +36,7 @@ module.exports = {
     for (let moveType of moveTypes) {
       const { execute, validate } = sails.helpers.gameStates.moves[moveType];
       const possibleCardsAndTargets = sails.helpers.gameStates.ai
-        .getMoveBodiesForMoveType(currentState, playedBy, moveType);
+        .getMoveBodiesForMoveType(currentState, playedBy, moveType, ruleSet);
       for (let possibleMove of possibleCardsAndTargets) {
         try {
           validate(currentState, possibleMove, playedBy, priorStates, ruleSet);

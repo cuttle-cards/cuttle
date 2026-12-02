@@ -7,7 +7,7 @@
   >
     <template #body>
       <p class="mb-4">
-        {{ t('game.dialogs.discardToHandLimit.body', {handLimit: HAND_LIMIT}) }}
+        {{ t('game.dialogs.discardToHandLimit.body', {handLimit}) }}
       </p>
       <!-- Cards in hand -->
       <div class="d-flex flex-wrap card-container">
@@ -39,7 +39,7 @@
 <script setup>
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useGameStore, HAND_LIMIT } from '@/stores/game.js';
+import { useGameStore } from '@/stores/game.js';
 import { useI18n } from 'vue-i18n';
 import BaseDialog from '@/components/BaseDialog.vue';
 import GameCard from '@/routes/game/components/GameCard.vue';
@@ -56,7 +56,7 @@ const emit = defineEmits([ 'discard' ]);
 
 const { t } = useI18n();
 const gameStore = useGameStore();
-const { player } = storeToRefs(gameStore);
+const { player, handLimit } = storeToRefs(gameStore);
 
 const show = computed({
   get: () => props.modelValue,
@@ -64,7 +64,7 @@ const show = computed({
 });
 
 const hand = computed(() => player.value.hand);
-const discardCount = computed(() => Math.max(0, hand.value.length - HAND_LIMIT));
+const discardCount = computed(() => Math.max(0, hand.value.length - handLimit.value));
 const {
   selectedIds,
   isSelected,

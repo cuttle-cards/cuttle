@@ -1,7 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const MoveType = require('../../../../../utils/MoveType.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
-const { whoseTurn } = require('../../../../../utils/variants');
+const { whoseTurn, handLimit } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Resolve One-Off',
@@ -38,7 +37,7 @@ module.exports = {
     },
   },
   sync: true, // synchronous helper
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     let result = _.cloneDeep(currentState);
 
     const { oneOff } = result;
@@ -60,7 +59,7 @@ module.exports = {
     };
 
     const activePlayer = result.players[whoseTurn(result)];
-    const playerMustDiscard = activePlayer.hand.length > HAND_LIMIT;
+    const playerMustDiscard = activePlayer.hand.length > handLimit(currentState, ruleSet);
 
     // If one-off fizzles, make no other changes
     if (fizzles) {

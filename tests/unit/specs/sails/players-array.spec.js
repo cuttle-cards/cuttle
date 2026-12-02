@@ -216,7 +216,7 @@ describe('GameState players array', () => {
           for (const moveType of playerMoveTypes) {
             const { validate, execute } = gameStates.moves[moveType];
             const bodies = AI_MOVE_TYPES.includes(moveType)
-              ? gameStates.ai.getMoveBodiesForMoveType(state, playedBy, moveType)
+              ? gameStates.ai.getMoveBodiesForMoveType(state, playedBy, moveType, THREE_PLAYERS)
               : [ { moveType, playedBy } ];
 
             for (const body of bodies) {

@@ -23,6 +23,9 @@ module.exports = {
   fn: ({ gameStates, gameState }, exits) => {
     let numPasses = 0;
     const currentIndex = gameStates.findIndex((gs) => gs.id === gameState.id);
+    // A three-state window in every variant so far: two-player's stalemate is three consecutive
+    // passes, and cutthroat's is one full round of three. Don't size it by playerCount, which would
+    // shrink the two-player window to two (see checkGameStateForWin)
     const threeMostRecentGameStates = gameStates.slice(Math.max(0, currentIndex - 2), currentIndex + 1);
 
     for (const priorGameState of threeMostRecentGameStates) {

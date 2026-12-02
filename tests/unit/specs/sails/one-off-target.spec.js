@@ -4,7 +4,10 @@ import DeckIds from '../../../../utils/DeckIds.json';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
 import TargetType from '../../../../utils/TargetType.json';
-import { stackTopOwner } from '../../../../utils/variants';
+import { STANDARD, stackTopOwner } from '../../../../utils/variants';
+
+// Three-player rules for synthetic states; the cutthroat rule set itself arrives in 3a (#1504)
+const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
 
 // A card on the field with its owner and stealers, bottom to top
 const owned = (card, owner, ...attachments) => ({ ...card, owner, attachments });
@@ -142,7 +145,8 @@ describe('One-off target player', () => {
   });
 
   describe('Resolving against the target, not the resolver', () => {
-    const resolveBy = (state, playedBy) => moves.resolve.execute(state, { moveType: MoveType.RESOLVE }, playedBy, []);
+    const resolveBy = (state, playedBy) =>
+      moves.resolve.execute(state, { moveType: MoveType.RESOLVE }, playedBy, [], THREE_PLAYERS);
 
     it('Discards a short hand from the four\'s target', () => {
       const state = threePlayerPending(Card.FOUR_OF_CLUBS, [
@@ -180,7 +184,7 @@ describe('One-off target player', () => {
       const choosing = moves.revealFour.execute(revealing, reveal, 2, []);
       const discard = { moveType: MoveType.DISCARD_FOUR, discardedCards: [ 'AH', 'KH' ] };
       expect(() => moves.discardFour.validate(choosing, discard, 0, [])).not.toThrow();
-      const result = moves.discardFour.execute(choosing, discard, 0, []);
+      const result = moves.discardFour.execute(choosing, discard, 0, [], THREE_PLAYERS);
 
       expect(idsOf(result.players[2].hand)).to.deep.eq([ 'TH', 'QH' ]);
       expect(result.players[1].hand).to.have.length(4);

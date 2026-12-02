@@ -1,5 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
+const { handLimit } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Discard a Jack via a seven',
@@ -39,7 +39,7 @@ module.exports = {
   },
   sync: true,
 
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     let result = _.cloneDeep(currentState);
 
     const { cardId } = requestedMove;
@@ -53,7 +53,7 @@ module.exports = {
     const { oneOff } = result;
     result.scrap.push(oneOff, playedCard);
 
-    const playerMustDiscard = player.hand.length > HAND_LIMIT;
+    const playerMustDiscard = player.hand.length > handLimit(currentState, ruleSet);
 
     result = {
       ...result,

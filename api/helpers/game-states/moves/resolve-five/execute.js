@@ -1,5 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
+const { handLimit } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Resolve Five',
@@ -36,7 +36,7 @@ module.exports = {
     },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     const { cardId } = requestedMove;
     let result = _.cloneDeep(currentState);
 
@@ -54,7 +54,7 @@ module.exports = {
 
     const cardsToDraw = Math.min(3, result.deck.length);
     player.hand.push(...result.deck.splice(0, cardsToDraw));
-    const playerMustDiscard = player.hand.length > HAND_LIMIT;
+    const playerMustDiscard = player.hand.length > handLimit(currentState, ruleSet);
 
     result = {
       ...result,
