@@ -76,7 +76,7 @@
                     <TransitionGroup :name="Transitions.SLIDE_UP">
                       <GameCard
                         v-for="card in gameStore.opponent.hand"
-                        :key="isSpectating ? card.id : card.handKey"
+                        :key="card.handKey"
                         :suit="card.suit ?? undefined"
                         :rank="card.rank ?? undefined"
                         :is-revealed="card.isRevealed"
@@ -95,7 +95,7 @@
                 >
                   <GameCard
                     v-for="card in gameStore.opponent.hand"
-                    :key="isSpectating ? card.id : card.handKey"
+                    :key="card.handKey"
                     :suit="card.suit ?? undefined"
                     :rank="card.rank ?? undefined"
                     :is-revealed="card.isRevealed"
@@ -1171,12 +1171,22 @@ export default {
     & .opponent-hand-card {
       scale: 0.8;
     }
-    // Room for the slide-up animation, so the slide group doesn't cut off a card entering or leaving
+    // Room for the slide-up animation, so the slide group doesn't cut off a card entering or leaving.
+    // Only the cards and arrows take taps, so the extra room doesn't cover the username or the field
     & :deep(.v-slide-group) {
       margin-block: -32px;
+      pointer-events: none;
     }
     & :deep(.v-slide-group__container) {
       padding-block: 32px;
+    }
+    & :deep(.v-slide-group__prev),
+    & :deep(.v-slide-group__next) {
+      margin-block: 32px;
+      pointer-events: auto;
+    }
+    & .opponent-hand-card {
+      pointer-events: auto;
     }
     // Like main, card backs shrink to fit the strip instead of scrolling until the whole hand is shown
     & .fit-hidden-hand :deep(.v-slide-group__content) {

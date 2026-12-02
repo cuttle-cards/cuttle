@@ -288,13 +288,13 @@ export default {
   opacity: 0;
   transition: none;
 }
-// Fill the card without growing past it, e.g. in a narrow jack slot
+// No box of its own, so cards that don't flip lay out their face exactly as before
 .card-face {
-  width: 100%;
-  min-width: 0;
+  display: contents;
 }
 // Keep the slot occupied while out-in swaps the face at the edge of the flip.
 .opponent-card-surface {
+  display: block;
   width: 100%;
   aspect-ratio: 1 / 1.45;
   perspective: 800px;

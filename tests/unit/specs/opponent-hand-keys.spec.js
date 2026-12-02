@@ -153,40 +153,54 @@ describe('Opponent hand slot keys', () => {
     expect(handIds()).toEqual([ [ 4, 3 ], [ 2, 5, 1 ] ]);
   });
 
-  it('Keeps sorting my own hand when I replay my game from the other seat', () => {
+  it('Sorts both hands when I replay my own game, like any other spectator', () => {
     route.query = { pNum: '1' };
-    store.updateGame(kingAndAce('me'));
-    const whileLoading = handIds();
     gameHistory.isSpectating = true;
     store.updateGame(kingAndAce('me'));
 
-    expect(whileLoading).toEqual([ [ 4, 3 ], [ 1, 2 ] ]);
-    expect(handIds()).toEqual(whileLoading);
+    expect(handIds()).toEqual([ [ 4, 3 ], [ 2, 1 ] ]);
+  });
+
+  it('Keeps the opponent keys for a spectator once the second seat loads', async () => {
+    socket.request.mockImplementationOnce((_request, respond) =>
+      respond(null, { statusCode: 200, body: { game: kingAndAce('someoneElse') } }),
+    );
+    await store.requestSpectate(7, -1);
+    // The url commits after the first board, so the opponent becomes the player in the first seat
+    const firstSeatKeys = () => store.players[0].hand.map(({ handKey }) => handKey);
+    const before = firstSeatKeys();
+    route.query = { pNum: '1' };
+    gameHistory.isSpectating = true;
+    store.updateGame(kingAndAce('someoneElse'));
+
+    expect(before.every((key) => key !== undefined)).toBe(true);
+    expect(firstSeatKeys()).toEqual(before);
+    expect(keys()).toEqual(before);
   });
 
   it('Keeps every key when a revealed hand is turned face down again, so it flips back in place', () => {
     store.updateGame(gameWith([ hidden(), hidden(), hidden() ]));
-    store.updateGame(gameWith([ revealed(1, 1, 2), revealed(2, 13, 3), revealed(3, 7, 0) ]));
+    store.updateGame(gameWith([ card(1, 1, 2), card(2, 13, 3), card(3, 7, 0) ], [ glasses ]));
     const before = keys();
 
-    // A fixture hides the whole hand again; no card has left it
+    // A fixture takes the glasses away and hides the whole hand again; no card has left it
     store.updateGame(gameWith([ hidden(), hidden(), hidden() ]));
 
     expect(keys()).toEqual(before);
   });
 
   it('Keeps a card that stays public in its own slot while the rest are turned face down', () => {
-    store.updateGame(gameWith([ revealed(1, 1, 2), revealed(3, 7, 0), revealed(2, 13, 3) ]));
+    store.updateGame(gameWith([ card(1, 1, 2), revealed(3, 7, 0), card(2, 13, 3) ], [ glasses ]));
     const before = keys();
 
-    // The seven stays public while the rest are hidden
+    // The glasses go and the seven stays public while the rest are hidden
     store.updateGame(gameWith([ hidden(), revealed(3, 7, 0), hidden() ]));
 
     expect(keys()).toEqual(before);
   });
 
   it('Releases a face-up card that leaves the hand while the rest are turned face down', () => {
-    store.updateGame(gameWith([ revealed(1, 1, 2), revealed(2, 13, 3), revealed(3, 7, 0) ]));
+    store.updateGame(gameWith([ card(1, 1, 2), card(2, 13, 3), card(3, 7, 0) ], [ glasses ]));
     const before = keys();
 
     // One card leaves the hand while the rest are hidden
@@ -194,6 +208,17 @@ describe('Opponent hand slot keys', () => {
 
     expect(keys()).toHaveLength(2);
     keys().forEach((key) => expect(before).not.toContain(key));
+  });
+
+  it('Releases a revealed card that leaves as a hidden card arrives', () => {
+    store.updateGame(gameWith([ revealed(1, 1, 2), hidden() ]));
+    const [ aceKey, hiddenKey ] = keys();
+
+    // A five discards the ace and draws one card, so the hand is all face down at the same size
+    store.updateGame(gameWith([ hidden(), hidden() ]));
+
+    expect(keys()).toContain(hiddenKey);
+    expect(keys()).not.toContain(aceKey);
   });
 
   it('Gives a new key to a face-up card that replaces another face-up card', () => {

@@ -28,23 +28,24 @@ function queenCount(player) {
 
 const compareByRankThenSuit = (card1, card2) => card1.rank - card2.rank || card1.suit - card2.suit;
 
-const setPlayers = (player, sortHand = true) => {
-  /**
-   * Leaves a hand holding hidden cards in the order the server sent it. Hidden cards have no rank
-   * or suit, so there is no ordering that covers a partly revealed hand: sorting one would compare
-   * the revealed cards to each other while every comparison against a hidden card came back equal,
-   * and adjacent revealed cards would jump position at the moment they were revealed.
-   */
-  const sortCards = (cards) => {
-    if (cards?.some(({ isHidden }) => isHidden)) {
-      return cards;
-    }
-    return cards?.sort(compareByRankThenSuit);
-  };
+/**
+ * Leaves a hand holding hidden cards in the order the server sent it. Hidden cards have no rank
+ * or suit, so there is no ordering that covers a partly revealed hand: sorting one would compare
+ * the revealed cards to each other while every comparison against a hidden card came back equal,
+ * and adjacent revealed cards would jump position at the moment they were revealed.
+ */
+const sortCards = (cards) => {
+  if (cards?.some(({ isHidden }) => isHidden)) {
+    return cards;
+  }
+  return cards?.sort(compareByRankThenSuit);
+};
 
+const setPlayers = (player) => {
   return {
     ...player,
-    hand: (sortHand ? sortCards(player.hand) : player.hand)?.map((card) => createGameCard(card)),
+    // updateBoard sorts the hand, once it knows whose hand it is
+    hand: player.hand?.map((card) => createGameCard(card)),
     points: sortCards(player.points)?.map((card) => createGameCard(card)),
     faceCards: sortCards(player.faceCards)?.map((card) => createGameCard(card)),
   };
@@ -285,6 +286,7 @@ export const useGameStore = defineStore('game', () => {
    * this, so incoming moves can't redraw the board they deliberately stopped on.
    */
   function updateBoard(newGame) {
+    const wasShowingOpponentHand = showOpponentHand.value;
     lastEventChange.value = newGame.lastEvent?.change ?? null;
     lastEventOneOffRank.value = newGame.lastEvent?.oneOff?.rank ?? null;
     const lastEventPlayer = newGame.lastEvent?.pNum;
@@ -300,16 +302,20 @@ export const useGameStore = defineStore('game', () => {
     p0Ready.value = newGame.p0Ready ?? p0Ready.value;
     p1Ready.value = newGame.p1Ready ?? p1Ready.value;
     passes.value = newGame.passes ?? passes.value;
-    const previousOpponentHand = opponent.value?.hand ?? [];
-    // The opponent's hand keeps the server's order even when it's all face up, so a revealed card
-    // never jumps. Your own hand, and both hands for someone not seated in the game, stay sorted
-    const viewerHasSeat = newGame.players?.some(({ username }) => username === authStore.username);
-    players.value =
-      newGame.players?.map((player) =>
-        setPlayers(player, !viewerHasSeat || player.username === authStore.username),
-      ) ?? players.value;
-    if (opponent.value?.hand) {
-      opponent.value.hand = assignHandKeys(previousOpponentHand, opponent.value.hand);
+    if (newGame.players) {
+      const previousHands = players.value.map(({ hand }) => hand ?? []);
+      players.value = newGame.players.map((player) => setPlayers(player));
+      // A seated player sees the opponent's hand in the server's order, so a revealed card never
+      // jumps. Their own hand, and both hands for a spectator, stay sorted
+      const isSeated = !gameHistoryStore.isSpectating && myPNum.value !== null;
+      const turnedFaceDown = wasShowingOpponentHand && !showOpponentHand.value;
+      // Both hands get keys, since a spectator's opponent can switch seats once the spectate url loads
+      players.value.forEach((player, pNum) => {
+        if (player.hand) {
+          const hand = isSeated && pNum !== myPNum.value ? player.hand : sortCards(player.hand);
+          player.hand = assignHandKeys(previousHands[pNum] ?? [], hand, turnedFaceDown);
+        }
+      });
     }
     twos.value = newGame.twos?.map((card) => createGameCard(card)) ?? twos.value;
     oneOff.value = createGameCard(newGame.oneOff) ?? null;
@@ -561,7 +567,7 @@ export const useGameStore = defineStore('game', () => {
    * again keeps its slots too. Slots left over belonged to
    * cards that are now gone, and releasing them is what animates those cards out of the hand.
    */
-  function assignHandKeys(previousHand, nextHand) {
+  function assignHandKeys(previousHand, nextHand, turnedFaceDown = false) {
     const taken = new Set();
     const keptKeys = nextHand.map((card) => {
       const previous =
@@ -574,16 +580,17 @@ export const useGameStore = defineStore('game', () => {
     });
     // Read the free keys out before assigning any, since a hand can be rebuilt from its own cards
     const vacated = previousHand.filter(({ handKey }) => handKey !== undefined && !taken.has(handKey));
-    // A hand turned face down (e.g. by a fixture) reuses its vacated slots, but only for face-down cards
+    // When the hand stops being shown (e.g. a fixture removes the glasses), its face-down cards reuse
+    // the face-up slots. Matching counts alone would also catch a revealed card leaving as one is drawn
     const unkeyed = nextHand.filter((card, index) => keptKeys[index] === null);
-    const turnedOver = vacated.some(({ isHidden }) => !isHidden)
+    const turnedOver = turnedFaceDown
       && unkeyed.length === vacated.length
       && unkeyed.every(({ isHidden }) => isHidden);
     const freeKeys = vacated
       .filter(({ isHidden }) => turnedOver || isHidden)
       .map(({ handKey }) => handKey);
     nextHand.forEach((card, index) => {
-      card.handKey = keptKeys[index] ?? freeKeys.shift() ?? `opponent_hand_${nextHandKey++}`;
+      card.handKey = keptKeys[index] ?? freeKeys.shift() ?? `hand_${nextHandKey++}`;
     });
     return nextHand;
   }
