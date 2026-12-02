@@ -248,7 +248,7 @@ The move helpers are the one layer without the game: `validate` and `execute` re
 `currentState`, `requestedMove`, `playedBy` and `priorStates`. The rule set crosses that boundary
 the way `priorStates` already does — `move.js:52` and `:57` pass `game.gameStates` to every
 `validate` and `execute` — as one more argument resolved from the game. `updateRevealedCards` and
-`checkGameStateForWinSync` take it as an argument too, and every other caller of the move helpers,
+`checkGameStateForWin` take it as an argument too, and every other caller of the move helpers,
 including the AI's search for legal moves, must pass it.
 
 It is **not** attached to the state. The state passes through two fixed field lists, in
@@ -948,7 +948,7 @@ settled-decisions table); only the plumbing is deferred.
 Move the following out of hard-coded constants into the variant object:
 
 - **Win thresholds.** Currently duplicated in three places:
-  `check-game-state-for-win-sync.js:22-38`, `GameView.vue:880-893`, `ScoreGoalToolTip.vue:72`.
+  `check-game-state-for-win.js:27-44`, `GameView.vue:880-893`, `ScoreGoalToolTip.vue:72`.
 - **Hand limit.** `utils/GameConstants.json` is a single global.
 - **Empty-deck reveal.** The `revealHandsOnEmptyDeck` flag, true at two players and false for
   cutthroat. It is implemented in **two independent places**, and both must read it. 1e added the
@@ -961,8 +961,8 @@ Move the following out of hard-coded constants into the variant object:
 **The stalemate threshold is deliberately not extracted.** It is three passes in both variants
 (review pointed out that nothing changes). The values coincide for different reasons — two-player's
 rule is three consecutive passes, cutthroat's is one full round of three — so leave
-`numPasses >= 3` at `check-game-state-for-win-sync.js:51` and the three-row window at
-`create-socket-events.js:37-48` as they are. Add a comment saying why 3 holds for both, and warning
+`numPasses >= 3` at `check-game-state-for-win.js:56` and the three-row window at
+`count-passes.js:24-34` as they are. Add a comment saying why 3 holds for both, and warning
 against rewriting it as `numPasses >= playerCount`, which would drop two-player stalemates to two
 passes. Extract it only when a variant actually differs, such as a future 2v2.
 
@@ -970,7 +970,7 @@ passes. Extract it only when a variant actually differs, such as a future 2v2.
 code; `HAND_LIMIT` is read from the resolved rule set rather than imported from
 `GameConstants.json`; both empty-deck reveal sites read `revealHandsOnEmptyDeck`; `GameView.vue`
 and `ScoreGoalToolTip.vue` derive their table from the same
-source as `check-game-state-for-win-sync.js`; existing suite passes unchanged.
+source as `check-game-state-for-win.js`; existing suite passes unchanged.
 
 **Depends on:** 1e for the server side, since the move helpers read these values from the rule set
 1e threads through to them; the client-side win table is independent. Note this spans server *and*
@@ -1175,7 +1175,7 @@ the 14/9/5/0 win table, a 5/5/5 deal from the 54-card deck, concede and stalemat
 disallowed, no empty-deck reveal (derived from `playerCount`, not a flag), and jokers on. The
 resolver rejects invalid combinations when a
 game is created, and `ruleVariants` is frozen from then on. `deal-cards.js` deals by the rule set,
-and `move.js` enforces `disallowedMoveTypes`. The winner write in `check-game-state-for-win.js:66-69` maps the winning pNum to `game.p0.id`/`game.p1.id`, so a p2
+and `move.js` enforces `disallowedMoveTypes`. The winner write in `finish-game.js:28-32` maps the winning pNum to `game.p0.id`/`game.p1.id`, so a p2
 win needs a seat lookup (sweep C8).
 
 #### 3b. Cross-board targeting

@@ -34,6 +34,13 @@ const gameStateRow = {
   targetCard: null,
 };
 
+// gameStateRow is in the legacy format, which is still read but no longer written.
+// Packing gameState writes the same stack with explicit owners
+const packedGameStateRow = {
+  ...gameStateRow,
+  p0Points: [ 'TS', '8D-p0(JS-p1,JC)' ],
+};
+
 export const points = {
   gameState: {
     players: [
@@ -87,11 +94,14 @@ export const points = {
   },
 
   gameStateRow: gameStateRow,
+  packedGameStateRow,
 
   game: {
     ...gameFixture,
     gameStates: [ gameStateRow ],
+    // p0 won: the move endpoint records the winner (finishGame) before the socket event is created
     status: GameStatus.FINISHED,
+    winner: gameFixture.p0.id,
   },
 
   socket: {
