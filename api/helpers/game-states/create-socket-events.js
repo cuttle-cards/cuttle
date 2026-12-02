@@ -24,9 +24,15 @@ module.exports = {
       type: 'ref',
       description: 'Rule set the game is played under; resolved from the game when omitted',
     },
+    currentMatch: {
+      type: 'ref',
+      description:
+        'Match returned by finishGame when the move that produced this game state ended the game. Looked up (read-only) when omitted',
+      required: false,
+    },
   },
 
-  fn: async function ({ game, gameState, ruleSet }, exits) {
+  fn: async function ({ game, gameState, ruleSet, currentMatch }, exits) {
     try {
       ruleSet = ruleSet ?? resolveRuleSet(game);
 
@@ -59,20 +65,14 @@ module.exports = {
 
       const currentIndex = game.gameStates.findIndex(gs => gs.id === gameState.id);
 
-      const countPasses = (function () {
-        let numPasses = 0;
-        const threeMostRecentGameStates = game.gameStates.slice(Math.max(0, currentIndex - 2), currentIndex + 1);
+      const { countPasses, checkGameStateForWin } = sails.helpers.gameStates;
+      const numPasses = countPasses(game.gameStates, gameState);
+      const victory = checkGameStateForWin(gameState, numPasses, ruleSet);
 
-        for (const gameState of threeMostRecentGameStates) {
-          if (gameState.moveType !== MoveType.PASS) {
-            return numPasses;
-          }
-          numPasses++;
-        }
-        return numPasses;
-      })();
-
-      const victory = await sails.helpers.gameStates.checkGameStateForWin(game, gameState, countPasses);
+      // Recording the end of the game is up to the endpoint that made the move, so only read the match here
+      if (victory.gameOver) {
+        victory.currentMatch = currentMatch ?? await sails.helpers.getGameMatch(game);
+      }
 
       const fullLog = sails.helpers.gameStates.getLog(game);
 
@@ -172,7 +172,7 @@ module.exports = {
         winner: victory.winner,
         match: victory.currentMatch,
         log: fullLog,
-        passes: countPasses,
+        passes: numPasses,
         turn: gameState.turn,
         phase: gameState.phase,
         deck: gameState.deck.map(markRevealed),

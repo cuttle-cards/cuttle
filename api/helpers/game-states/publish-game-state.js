@@ -16,12 +16,26 @@ module.exports = {
       description: 'Game state object (unpacked)',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; resolved from the game when omitted',
+    },
+    currentMatch: {
+      type: 'ref',
+      description: 'Match returned by finishGame when the move that produced this game state ended the game',
+      required: false,
+    },
   },
 
-  fn: async function ({ game, gameState }, exits) {
+  fn: async function ({ game, gameState, ruleSet, currentMatch }, exits) {
     try {
       // Create the socket events using the createSocketEvents helper
-      const socketEvents = await sails.helpers.gameStates.createSocketEvents(game, gameState);
+      const socketEvents = await sails.helpers.gameStates.createSocketEvents(
+        game,
+        gameState,
+        ruleSet,
+        currentMatch,
+      );
 
       // Broadcast each player's state to their room, then the spectator state
       const { gameId } = gameState;

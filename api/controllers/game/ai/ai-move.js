@@ -9,7 +9,15 @@ const { resolveRuleSet } = require('../../../../utils/variants');
 
 module.exports = async function (req, res) {
   let game;
-  const { saveGamestate, publishGameState, unpackGamestate, updateRevealedCards } = sails.helpers.gameStates;
+  const {
+    saveGamestate,
+    publishGameState,
+    unpackGamestate,
+    updateRevealedCards,
+    countPasses,
+    checkGameStateForWin,
+    finishGame,
+  } = sails.helpers.gameStates;
   try {
     ///////////////////////////
     // Fetch and format data //
@@ -61,7 +69,13 @@ module.exports = async function (req, res) {
     const updatedState = updateRevealedCards(gameState, aiState, ruleSet);
     const gameStateRow = await saveGamestate(updatedState);
     game.gameStates.push(gameStateRow);
-    await publishGameState(game, { ...updatedState, id: gameStateRow.id });
+    const newGameState = { ...updatedState, id: gameStateRow.id };
+
+    // If this move ended the game, record it before publishing
+    const victory = checkGameStateForWin(newGameState, countPasses(game.gameStates, newGameState), ruleSet);
+    const currentMatch = victory.gameOver ? await finishGame(game, victory) : undefined;
+
+    await publishGameState(game, newGameState, ruleSet, currentMatch);
 
     //////////////////////////
     // Unlock & Respond 200 //

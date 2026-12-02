@@ -34,7 +34,7 @@ module.exports = {
   sync: true,
   fn: ({ currentState, pNum, depth, priorStates, ruleSet }, exits) => {
     try {
-      const { getActivePlayerPNum, checkGameStateForWinSync } = sails.helpers.gameStates;
+      const { getActivePlayerPNum, checkGameStateForWin } = sails.helpers.gameStates;
       const { getLegalMoves } = sails.helpers.gameStates.ai;
       const { scoreGameState, getMinimaxScore } = sails.helpers.gameStates.ai.minimax;
 
@@ -55,7 +55,7 @@ module.exports = {
         numPasses++;
       }
 
-      const { gameOver, winner } = checkGameStateForWinSync(currentState, numPasses, ruleSet);
+      const { gameOver, winner } = checkGameStateForWin(currentState, numPasses, ruleSet);
 
       if (gameOver) {
         switch (winner) {
