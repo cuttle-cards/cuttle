@@ -29,7 +29,7 @@
  * 5.0.0 (#1472) => Revealed cards stay public: a card both players have seen in a hand or the
  *   deck (a four's reveals, a three's pick, a seven's top two, glasses, a card bounced back
  *   from the field, an empty deck) stays face up until it leaves
- * 6.0.0 (#1495) => Storage encoding: the owners of stacked cards and twos are stored explicitly
+ * 6.0.0 (#1524) => Storage encoding: the owners of stacked cards and twos are stored explicitly
  *   instead of by two-player alternation. No change to legal play; major because rows written
  *   from here on can't be read by code from before #1494 (see 1a in docs/three-player-cuttle.md)
  */

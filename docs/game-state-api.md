@@ -168,7 +168,7 @@ For example, `TH-p0(JH-p2,JC)` in `p1Points` means p0 played the Ten of Hearts, 
 
 ### Legacy format
 
-Rows written before rules version 6.0.0 (item 1a-write in `docs/three-player-cuttle.md`) use a different meaning for the same characters. The writer only emits the format above, and `pack-gamestate` throws rather than write a stack or a two whose owners are missing, since the reader would take it for legacy. The reader accepts both. A stacked card has **no host suffix**, and every attachment carries a suffix that is shifted one card too high (and in `targetCard` / `oneOffTarget` may read `-undefined`). Suffixes in `twos` are absent.
+Rows written before rules version 6.0.0 (item 1a-write in `docs/three-player-cuttle.md`) use a different meaning for the same characters. The writer only emits the format above, and `pack-gamestate` throws rather than write a stack or a two whose owners are missing, since the reader would take it for legacy. The reader accepts both. In the legacy format, a stacked card has **no host suffix**, and every attachment carries a suffix that is shifted one card too high (and in `targetCard` / `oneOffTarget` may read `-undefined`). Suffixes in `twos` are absent.
 
 `p0Points: [‘3D’, ‘4S(JS-p0)’, ‘TH(JH-p0,JC-p1,JD-p0)’]` is a legacy row in which p0 controls all three point cards.
 
