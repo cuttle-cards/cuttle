@@ -75,11 +75,10 @@ function makeHandBuiltState({ p0 = {}, p1 = {} } = {}) {
 const ownersOf = (card) => ({ owner: card.owner, attachments: card.attachments.map(({ owner }) => owner) });
 
 describe('Card owners', () => {
-  let convertStrToCard, convertCardToStr, unpackGamestate, saveGamestate, validateGamestate, fillCardOwners, moves;
+  let convertStrToCard, unpackGamestate, saveGamestate, validateGamestate, fillCardOwners, moves;
   beforeAll(() => {
     ({
       convertStrToCard,
-      convertCardToStr,
       unpackGamestate,
       saveGamestate,
       validateGamestate,
@@ -164,12 +163,11 @@ describe('Card owners', () => {
             const stealerOwners = jackIds.slice(0, stackSize).map((_, i) => (pNum + stackSize - 1 - i) % 2);
             const baseOwner = (pNum + stackSize) % 2;
 
-            const stack = {
-              ...Card.TEN_OF_HEARTS,
-              attachments: jackIds.slice(0, stackSize).map((id) => convertStrToCard(id)),
-            };
-            // The legacy writer, which is still the one in use
-            const legacyStr = convertCardToStr(stack, `p${pNum}`);
+            // Legacy suffixes sit one card too high: each stealer is suffixed with the owner of the card below it
+            const legacyStr = `TH(${jackIds
+              .slice(0, stackSize)
+              .map((id, i) => `${id}-p${i === 0 ? baseOwner : stealerOwners[i - 1]}`)
+              .join(',')})`;
             const newStr = `TH-p${baseOwner}(${jackIds
               .slice(0, stackSize)
               .map((id, i) => (i === stackSize - 1 ? id : `${id}-p${stealerOwners[i]}`))
@@ -339,18 +337,129 @@ describe('Card owners', () => {
     });
   });
 
+  describe('Packing', () => {
+    let packGamestate;
+    beforeAll(() => {
+      ({ packGamestate } = sails.helpers.gameStates);
+    });
+
+    it('Writes an unstacked point card with no suffix, which unpacks owned by its column', () => {
+      const row = packGamestate(unpackGamestate(makeRow({ p1Points: [ 'TH' ] })));
+      expect(row.p1Points).toEqual([ 'TH' ]);
+      expect(unpackGamestate(makeRow({ p1Points: row.p1Points })).players[1].points[0].owner).toBe(1);
+    });
+
+    it('Round-trips a stack jacked by two different players', () => {
+      const row = makeRow({ p1Points: [ 'TH-p0(JH-p2,JC)' ] });
+      const state = unpackGamestate(row);
+      expect(ownersOf(state.players[1].points[0])).toEqual({ owner: 0, attachments: [ 2, 1 ] });
+
+      const packed = packGamestate(state);
+      expect(packed.p1Points).toEqual([ 'TH-p0(JH-p2,JC)' ]);
+      expect(unpackGamestate({ ...row, ...packed }).players).toEqual(state.players);
+    });
+
+    // Unpack can't hold a face-card stack until 3d (#1507) lets validation accept jokers, so this
+    // round-trips through pack and the parser alone
+    it('Round-trips a jokered face card', () => {
+      const state = unpackGamestate(makeRow());
+      const kingWithJoker = { ...Card.KING_OF_HEARTS, owner: 0, attachments: [ { ...convertStrToCard('XR'), owner: 1 } ] };
+      state.players[1].faceCards = [ kingWithJoker ];
+
+      const packed = packGamestate(state);
+      expect(packed.p1FaceCards).toEqual([ 'KH-p0(XR)' ]);
+      // The column (p1) supplies the top stealer's owner on unpack
+      const parsed = convertStrToCard(packed.p1FaceCards[0]);
+      parsed.attachments.at(-1).owner = 1;
+      expect(parsed).toEqual(kingWithJoker);
+    });
+
+    it('Writes an owner on twos only, never on unstacked cards elsewhere', () => {
+      const state = unpackGamestate(makeRow({
+        p0Hand: [ 'AS' ],
+        p0Points: [ '2C' ],
+        twos: [ '2H-p0' ],
+        phase: GamePhase.COUNTERING,
+        oneOff: 'AH',
+        turn: 1,
+      }));
+      // Cards left in the deck and the scrap with a stale owner, as mid-move
+      state.deck[0].owner = 0;
+      state.scrap = [ { ...Card.SIX_OF_CLUBS, owner: 1 } ];
+
+      const row = packGamestate(state);
+      expect(row.p0Hand).toEqual([ 'AS' ]);
+      expect(row.p0Points).toEqual([ '2C' ]);
+      expect(row.twos).toEqual([ '2H-p0' ]);
+      expect(row.deck[0]).toEqual(state.deck[0].id);
+      expect(row.scrap).toEqual([ '6C' ]);
+      expect(state.deck[0].owner).toBe(0);
+    });
+
+    it('Writes the owners of reconstructed legacy twos', () => {
+      const state = unpackGamestate(makeRow({ oneOff: 'AH', twos: [ '2H', '2C' ], turn: 1, phase: GamePhase.COUNTERING }));
+      expect(packGamestate(state).twos).toEqual([ '2H-p0', '2C-p1' ]);
+    });
+
+    describe('Refuses to write the legacy format', () => {
+      let state;
+      beforeEach(() => {
+        state = unpackGamestate(makeRow({ p1Points: [ 'TH-p2(JH-p0,JC)' ], twos: [ '2H-p0' ] }));
+      });
+
+      it('Accepts the unpacked state', () => {
+        expect(() => packGamestate(state)).not.toThrow();
+      });
+
+      it('Throws on a stack whose base has no owner', () => {
+        state.players[1].points[0].owner = null;
+        expect(() => packGamestate(state)).toThrow(/Cannot pack TH in p1Points: its stack's base has no owner/);
+      });
+
+      it('Throws on a stack with a buried stealer with no owner', () => {
+        state.players[1].points[0].attachments[0].owner = null;
+        expect(() => packGamestate(state)).toThrow(/Cannot pack TH in p1Points: JH in its stack has no owner/);
+      });
+
+      it('Throws on a stacked face card with no owner', () => {
+        state.players[1].faceCards = [ { ...Card.KING_OF_HEARTS, owner: null, attachments: [ convertStrToCard('XR') ] } ];
+        expect(() => packGamestate(state)).toThrow(/Cannot pack KH in p1FaceCards/);
+      });
+
+      it('Throws on a two with no owner', () => {
+        state.twos[0].owner = null;
+        expect(() => packGamestate(state)).toThrow(/Cannot pack 2H in twos: it has no owner/);
+      });
+
+      it('Re-packs a legacy snapshot in oneOffTarget, still as legacy', () => {
+        // A game paused mid-countering on a Nine aimed at a jacked point card
+        const countering = unpackGamestate(makeRow({
+          p1Points: [ 'TH(JH-p0)' ],
+          oneOff: '9S',
+          oneOffTarget: 'TH(JH-p0)',
+          oneOffTargetType: 'point',
+          twos: [ '2C' ],
+          phase: GamePhase.COUNTERING,
+        }));
+        const row = packGamestate(countering);
+        expect(row.oneOffTarget).toEqual('TH(JH)');
+        expect(row.p1Points).toEqual([ 'TH-p0(JH)' ]);
+        expect(ownersOf(convertStrToCard(row.oneOffTarget))).toEqual({ owner: null, attachments: [ null ] });
+      });
+    });
+  });
+
   describe('Saving', () => {
     beforeEach(async () => {
       await sails.helpers.wipeDatabase();
     });
 
-    it('Saves a hand-built jacked point card unchanged, without mutating it', async () => {
+    it('Saves a hand-built jacked point card in the new format, without mutating it', async () => {
       const state = makeHandBuiltState({
         p0: { points: [ { ...Card.TEN_OF_HEARTS, attachments: [ Card.JACK_OF_CLUBS ] } ] },
       });
       const row = await saveGamestate(state);
-      // The legacy writer is untouched
-      expect(row.p0Points).toEqual([ 'TH(JC-p1)' ]);
+      expect(row.p0Points).toEqual([ 'TH-p1(JC)' ]);
       expect(state.players[0].points[0].attachments[0].owner).toBeNull();
     });
 
@@ -362,7 +471,8 @@ describe('Card owners', () => {
       expect(ownersOf(result.players[0].points[0])).toEqual({ owner: 0, attachments: [ 1, 0 ] });
 
       const row = await saveGamestate(result);
-      expect(row.p0Points).toEqual([ 'TH(JH-p0,JC-p1)' ]);
+      expect(row.p0Points).toEqual([ 'TH-p0(JH-p1,JC)' ]);
+      expect(ownersOf(unpackGamestate(row).players[0].points[0])).toEqual({ owner: 0, attachments: [ 1, 0 ] });
     });
   });
 });
