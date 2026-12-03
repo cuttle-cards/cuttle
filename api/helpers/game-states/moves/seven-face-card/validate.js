@@ -35,7 +35,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,

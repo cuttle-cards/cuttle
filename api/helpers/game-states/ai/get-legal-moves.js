@@ -23,7 +23,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
@@ -36,7 +37,7 @@ module.exports = {
     for (let moveType of moveTypes) {
       const { execute, validate } = sails.helpers.gameStates.moves[moveType];
       const possibleCardsAndTargets = sails.helpers.gameStates.ai
-        .getMoveBodiesForMoveType(currentState, playedBy, moveType);
+        .getMoveBodiesForMoveType(currentState, playedBy, moveType, ruleSet);
       for (let possibleMove of possibleCardsAndTargets) {
         try {
           validate(currentState, possibleMove, playedBy, priorStates, ruleSet);

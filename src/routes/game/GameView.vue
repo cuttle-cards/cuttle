@@ -554,10 +554,10 @@ export default {
     // Points to Win //
     ///////////////////
     playerPointsToWin() {
-      return this.pointsToWin(this.playerKingCount);
+      return this.gameStore.pointsToWin(this.playerKingCount);
     },
     opponentPointsToWin() {
-      return this.pointsToWin(this.opponentKingCount);
+      return this.gameStore.pointsToWin(this.opponentKingCount);
     },
     ///////////////////////////
     // Transition Directions //
@@ -871,27 +871,6 @@ export default {
      */
     kingCount(player) {
       return player?.faceCards?.reduce((kingCount, card) => kingCount + (card.rank === 13 ? 1 : 0), 0) ?? 0;
-    },
-    /**
-     * Returns the number of points to win
-     * based on the number of kings a player has
-     * @param kingCount: int number of kings (expected 0-4)
-     */
-    pointsToWin(kingCount) {
-      switch (kingCount) {
-        case 0:
-          return 21;
-        case 1:
-          return 14;
-        case 2:
-          return 10;
-        case 3:
-          return 5;
-        case 4:
-          return 0;
-        default:
-          return 21;
-      }
     },
     //////////////////
     // Player Moves //

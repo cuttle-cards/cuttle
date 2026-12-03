@@ -4,23 +4,24 @@
     :class="{ 'at-limit': isAtLimit }"
     role="status"
     data-cy="hand-size-badge"
-    :aria-label="t('game.handSize', { handSize, handLimit: HAND_LIMIT })"
+    :aria-label="t('game.handSize', { handSize, handLimit })"
   >
     <v-icon :icon="isAtLimit ? 'mdi-alert-outline' : 'mdi-cards-outline'" size="small" aria-hidden="true" />
-    <span aria-hidden="true">{{ handSize }}/{{ HAND_LIMIT }}</span>
+    <span aria-hidden="true">{{ handSize }}/{{ handLimit }}</span>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useGameStore, HAND_LIMIT } from '@/stores/game';
+import { useGameStore } from '@/stores/game';
 
 const { t } = useI18n();
 const gameStore = useGameStore();
 
 const handSize = computed(() => gameStore.player.hand.length);
-const isAtLimit = computed(() => handSize.value >= HAND_LIMIT);
+const handLimit = computed(() => gameStore.handLimit);
+const isAtLimit = computed(() => handSize.value >= handLimit.value);
 </script>
 
 <style lang="scss" scoped>

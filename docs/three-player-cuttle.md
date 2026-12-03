@@ -228,12 +228,12 @@ affects stalemate dynamics.
 player could already deduce, and the deduction only holds when exactly one opponent's hand is
 hidden (see the settled-decisions table). No player count makes both settings sensible, so it is
 not a `ruleVariants` option. It stays a named value on the resolved rule set, though, rather than
-being computed inside its accessor the way `whoseTurn` reads the player count from the state: turn
+being computed from the state the way `whoseTurn` reads the player count from the state: turn
 order is a fact of seating, while the reveal is a rule decision, and naming it keeps it visible in
 a logged rule set and leaves one place to change if a future variant decides otherwise.
 
 **The rule set is pure data.** Keep behaviour in free functions that *take* the rule set --
-`revealsHandsOnEmptyDeck(state, ruleSet)` rather than `ruleSet.revealsHandsOnEmptyDeck()` -- so it stays
+`pointsToWin(ruleSet, kingCount)` rather than `ruleSet.pointsToWin(kingCount)` -- so it stays
 serializable, loggable and diffable, which matters for the analysis use case behind the 6.0.0
 bump.
 
@@ -258,14 +258,20 @@ a fixed list. Keeping config off the state also keeps the standing rule for new 
 [Pending items](#standing-rule-every-new-gamestate-field-goes-through-unpack-validation-and-pack))
 about state only.
 
-**The argument is optional, with a guard.** Existing callers and specs pass four arguments, e.g.
-`moves.resolve.validate(state, resolveMove, 1, [])`, so an omitted rule set defaults to the
-standard two-player rules. To stop a forgotten argument from silently applying two-player rules to
-a three-player game, **reading a rule value throws** when the state's player count disagrees with
-the rule set's. Helpers never read the rule set directly: every rule value goes through an accessor
-in `utils/variants` (`revealsHandsOnEmptyDeck` today; 1d adds the hand limit and win table), and the
-accessors share one internal check. A forgotten argument is harmless until something reads a rule
-value from it, so that is where the check sits.
+**The argument is required.** Every helper that takes the rule set declares it `required: true`,
+so Sails rejects a call that forgets it, at whichever layer drops it, before the helper runs. There
+is no default: a default would silently apply two-player rules to a three-player game. The rule set
+is chosen in one place, `resolveRuleSet(game)` at the controller boundary, and that is where it is
+checked against its game (3a's resolver rejects invalid combinations). Below that boundary helpers
+trust it and read its values directly, e.g. `ruleSet.handLimit`. Only lookups with logic of their
+own are functions in `utils/variants`, such as `pointsToWin(ruleSet, kingCount)`.
+`createSocketEvents` and `publishGameState`, which hold the game, resolve the rule set from it when
+it is omitted.
+
+1e first shipped the argument as optional, defaulting to the standard rules, with every rule value
+read through an accessor that threw when the state's player count disagreed with the rule set's.
+1d replaced that with the required argument: the guard existed only to catch the default, and a
+required input catches a forgotten argument sooner, at the call rather than at the first read.
 
 **The parser stays variant-blind.** Jokers require extending the id alphabet -- `convertIdToCard`
 demands exactly 2 characters today -- but the parser never needs to know whether jokers are
@@ -966,11 +972,17 @@ rule is three consecutive passes, cutthroat's is one full round of three — so 
 against rewriting it as `numPasses >= playerCount`, which would drop two-player stalemates to two
 passes. Extract it only when a variant actually differs, such as a future 2v2.
 
+**Makes the rule-set argument required.** Every helper's `ruleSet` input becomes `required: true`,
+and helpers read rule values straight off the rule set rather than through checking accessors. See
+[Composing orthogonal variants](#composing-orthogonal-variants) for why. Every caller, including the
+specs, passes the rule set explicitly.
+
 **Acceptance criteria:** no literal win thresholds (`21`/`14`/`10`/`5`) remain in server or client
 code; `HAND_LIMIT` is read from the resolved rule set rather than imported from
 `GameConstants.json`; both empty-deck reveal sites read `revealHandsOnEmptyDeck`; `GameView.vue`
 and `ScoreGoalToolTip.vue` derive their table from the same
-source as `check-game-state-for-win.js`; existing suite passes unchanged.
+source as `check-game-state-for-win.js`; every helper that takes the rule set requires it; existing
+specs pass, changed only to pass the rule set.
 
 **Depends on:** 1e for the server side, since the move helpers read these values from the rule set
 1e threads through to them; the client-side win table is independent. Note this spans server *and*
@@ -1010,7 +1022,7 @@ table from 1d onward — so every validate and execute gains the rule-set argume
 [Composing orthogonal variants](#composing-orthogonal-variants), and `move.js` and the AI pass it.
 Doing it here costs almost nothing, since 1e already edits every one of those helpers. 1e threads
 the argument only: no move helper reads a rule value yet, and they keep reading `HAND_LIMIT` from
-`GameConstants.json` until 1d moves it onto the rule set behind an accessor.
+`GameConstants.json` until 1d moves it onto the rule set.
 
 **A named stand-in for "the opponent".** Most helpers need *the* opponent, which at three players
 means the player the move targets — information that does not exist until 1c
@@ -1037,8 +1049,9 @@ alternation except those explicitly deferred to Phase 3; stored column names are
 existing suite passes; **a synthetic three-entry `players` array can be passed to any move helper
 without error** — this is what unblocks the 1b and 1c correctness tests; `update-revealed-cards.js`
 iterates players; `validateGamestate` keeps every player; every move helper takes the rule set as
-an optional argument, defaulting to two-player rules; rule values are read only through accessors
-in `utils/variants`, which throw on a player-count mismatch; `whoseTurn` reads the player count
+an optional argument, defaulting to two-player rules, with rule values read only through accessors
+in `utils/variants` that throw on a player-count mismatch (1d later made the argument required and
+removed the accessors); `whoseTurn` reads the player count
 from the state; `move.js` and the AI's callers pass the rule set, resolved from the game; every
 opponent derived by alternation goes through `defaultOpponentPNum`. Glasses, tested over synthetic
 three-player states: the holder sees both other hands and the third player sees neither; cards
