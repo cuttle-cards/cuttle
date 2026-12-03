@@ -6,7 +6,7 @@ import DeckIds from '../../../../utils/DeckIds.json';
 import GamePhase from '../../../../utils/GamePhase.json';
 import GameStatus from '../../../../utils/GameStatus.json';
 import MoveType from '../../../../utils/MoveType.json';
-import { seatsOf, canBeRanked, resolveRuleSet, STANDARD } from '../../../../utils/variants';
+import { seatsOf, seatOf, canBeRanked, resolveRuleSet, STANDARD } from '../../../../utils/variants';
 
 const require = createRequire(import.meta.url);
 const leaveLobby = require('../../../../api/controllers/game/leave-lobby');
@@ -35,6 +35,32 @@ describe('Seats and rule sets', () => {
   it('Reads the seats from the game, defaulting to two', () => {
     expect(seatsOf({ playerCount: 3 })).to.deep.eq([ 0, 1, 2 ]);
     expect(seatsOf({})).to.deep.eq([ 0, 1 ]);
+  });
+
+  describe('Finding a user\'s seat', () => {
+    it('Finds every seat, whether it holds a populated user or an id', () => {
+      const populated = { playerCount: 3, p0: { id: 10 }, p1: { id: 11 }, p2: { id: 12 } };
+      const ids = { playerCount: 3, p0: 10, p1: 11, p2: 12 };
+      for (const game of [ populated, ids ]) {
+        expect([ 10, 11, 12 ].map((userId) => seatOf(game, userId))).to.deep.eq([ 0, 1, 2 ]);
+      }
+    });
+
+    it('Seats nobody who is not in the game', () => {
+      expect(seatOf({ playerCount: 3, p0: 10, p1: 11, p2: 12 }, 99)).to.eq(null);
+    });
+
+    it('Seats no missing user, even in an empty seat', () => {
+      const game = { playerCount: 3, p0: 10, p1: null };
+      for (const userId of [ undefined, null, 0 ]) {
+        expect(seatOf(game, userId)).to.eq(null);
+      }
+    });
+
+    it('Ignores a third seat column on a two-player game', () => {
+      expect(seatOf({ playerCount: 2, p0: 10, p1: 11, p2: 12 }, 12)).to.eq(null);
+      expect(seatOf({ p0: 10, p1: 11, p2: 12 }, 12)).to.eq(null);
+    });
   });
 
   it('Only lets two-player games be ranked', () => {

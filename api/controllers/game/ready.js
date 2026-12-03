@@ -3,7 +3,7 @@ const ForbiddenError = require('../../errors/forbiddenError');
 const ConflictError = require('../../errors/conflictError');
 const BadRequestError = require('../../errors/badRequestError');
 const GameStatus = require('../../../utils/GameStatus.json');
-const { STANDARD, seatsOf } = require('../../../utils/variants');
+const { STANDARD, seatsOf, seatOf } =require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   // Query for game
@@ -20,8 +20,8 @@ module.exports = async function (req, res) {
     }
 
     // Determine who is ready
-    const pNum = seats.find((seat) => game[`p${seat}`]?.id === req.session.usr);
-    if (pNum === undefined) {
+    const pNum = seatOf(game, req.session.usr);
+    if (pNum === null) {
       throw new ForbiddenError('lobby.error.forbidden');
     }
     const gameUpdates = { [`p${pNum}Ready`]: !game[`p${pNum}Ready`] };

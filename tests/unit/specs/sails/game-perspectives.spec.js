@@ -5,6 +5,7 @@ import { gameFixture } from '../../fixtures/Game';
 const require = createRequire(import.meta.url);
 const getGame = require('../../../../api/controllers/game/get-game');
 const joinSpectate = require('../../../../api/controllers/game/spectate/join');
+const move = require('../../../../api/controllers/game/move');
 const GameStatus = require('../../../../utils/GameStatus.json');
 
 // Waterline queries are chainable and awaitable. Keep database access out of
@@ -160,5 +161,111 @@ describe('Game visibility and socket room membership', () => {
 
     expect(res.badRequest).toHaveBeenCalledWith({ message: 'home.snackbar.spectateNoGamestates' });
     expect(sails.sockets.join).not.toHaveBeenCalled();
+  });
+
+  // The spectator room sees every hand and the deck, so a third player must never land in it.
+  // No rule set seats three players until 3a (#1504), so loading a live three-player game still
+  // fails at resolveRuleSet once the room is joined; these assert the room, not the payload
+  describe('Three-player game', () => {
+    beforeEach(() => {
+      game.playerCount = 3;
+      game.p2 = { ...game.p1, id: 19, username: 'thirdPlayer', pNum: 2 };
+    });
+
+    for (const status of [ GameStatus.STARTED, GameStatus.FINISHED ]) {
+      for (const role of [ 'p0', 'p1', 'p2' ]) {
+        it(`Keeps ${role} in their player room when loading a game with status ${status}`, async () => {
+          game.status = status;
+          req.session.usr = game[role].id;
+
+          await getGame(req, res);
+
+          expect(sails.sockets.join).toHaveBeenCalledExactlyOnceWith(req, `game_${game.id}_${role}`);
+          expect(UserSpectatingGame.create).not.toHaveBeenCalled();
+        });
+      }
+    }
+
+    it('Still puts a non-player in the spectator room', async () => {
+      req.session.usr = 99;
+
+      await getGame(req, res);
+
+      expect(sails.sockets.join).toHaveBeenCalledExactlyOnceWith(req, `game_${game.id}_spectator`);
+    });
+
+    it('Refuses to load a live game for a player whose seat is outside the game\'s seats', async () => {
+      game.playerCount = 2;
+      req.session.usr = game.p2.id;
+
+      await getGame(req, res);
+
+      expect(res.serverError).toHaveBeenCalledOnce();
+      expect(sails.sockets.join).not.toHaveBeenCalled();
+      expect(UserSpectatingGame.create).not.toHaveBeenCalled();
+    });
+
+    it('Sends the lobby only usernames for every seat', async () => {
+      game.status = GameStatus.CREATED;
+      game.gameStates = [];
+      req.session.usr = game.p2.id;
+
+      await getGame(req, res);
+
+      expect(sails.sockets.join).toHaveBeenCalledExactlyOnceWith(req, `game_${game.id}_p2`);
+      expect(res.ok).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        p0: game.p0.username,
+        p1: game.p1.username,
+        p2: game.p2.username,
+      }));
+    });
+
+    for (const role of [ 'p0', 'p1', 'p2' ]) {
+      it(`Prevents ${role} from spectating their live game`, async () => {
+        req.session.usr = game[role].id;
+
+        await joinSpectate(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(409);
+        expect(sails.sockets.join).not.toHaveBeenCalled();
+        expect(sails.helpers.gameStates.createSocketEvents).not.toHaveBeenCalled();
+      });
+    }
+
+    it('Rejects spectating while the third seat is empty', async () => {
+      game.p2 = null;
+      req.session.usr = 99;
+
+      await joinSpectate(req, res);
+
+      expect(res.badRequest).toHaveBeenCalledWith({ message: 'home.snackbar.spectateTwoPlayers' });
+      expect(sails.sockets.join).not.toHaveBeenCalled();
+    });
+
+    describe('Making a move', () => {
+      beforeEach(() => {
+        req.body = { moveType: 'draw' };
+        res.forbidden = vi.fn();
+        vi.spyOn(sails.helpers, 'lockGame').mockResolvedValue(game);
+        vi.spyOn(sails.helpers, 'unlockGame').mockResolvedValue(undefined);
+      });
+
+      it('Refuses a user with no seat', async () => {
+        req.session.usr = 99;
+
+        await move(req, res);
+
+        expect(res.forbidden).toHaveBeenCalledOnce();
+      });
+
+      it('Seats the third player, who is then stopped only by the missing rule set', async () => {
+        req.session.usr = game.p2.id;
+
+        await move(req, res);
+
+        expect(res.forbidden).not.toHaveBeenCalled();
+        expect(res.serverError).toHaveBeenCalledExactlyOnceWith({ message: 'No rule set seats 3 players yet' });
+      });
+    });
   });
 });

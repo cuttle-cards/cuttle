@@ -1,5 +1,5 @@
 const GameStatus = require('../../../utils/GameStatus.json');
-const { seatsOf } = require('../../../utils/variants');
+const { seatOf } =require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   try {
@@ -12,8 +12,8 @@ module.exports = async function (req, res) {
       return res.badRequest({ message: 'Can\'t quit game once it\'s started' });
     }
 
-    const pNum = seatsOf(game).find((seat) => game[`p${seat}`] === req.session.usr);
-    if (pNum === undefined) {
+    const pNum = seatOf(game, req.session.usr);
+    if (pNum === null) {
       return res.forbidden({ message: 'You are not a player in this game!' });
     }
     const gameUpdates = { [`p${pNum}Ready`]: false, [`p${pNum}`]: null };

@@ -22,6 +22,18 @@ const seatsOf = (game) =>
   Array.from({ length: game?.playerCount ?? STANDARD.playerCount }, (_, pNum) => pNum);
 
 /**
+ * The pNum of userId's seat in game, or null if they have none. Every request that maps a session
+ * user to a seat goes through here. Seats may hold a populated user or just its id. User ids are
+ * positive integers, so a missing one is never seated, even in an empty seat
+ */
+const seatOf = (game, userId) => {
+  if (!userId) {
+    return null;
+  }
+  return seatsOf(game).find((pNum) => (game[`p${pNum}`]?.id ?? game[`p${pNum}`]) === userId) ?? null;
+};
+
+/**
  * Whether a game may be ranked. A Match pairs exactly two players for season scoring, so ranked play
  * is two-player only; cutthroat ships casual-only
  */
@@ -84,6 +96,7 @@ module.exports = {
   PLAYER_COUNTS,
   isValidPlayerCount,
   seatsOf,
+  seatOf,
   canBeRanked,
   resolveRuleSet,
   pointsToWin,

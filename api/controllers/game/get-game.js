@@ -1,7 +1,7 @@
 const NotFoundError = require('../../errors/notFoundError');
 const CustomErrorType = require('../../errors/customErrorType.js');
 const GameStatus = require('../../../utils/GameStatus.json');
-const { resolveRuleSet } = require('../../../utils/variants');
+const { MAX_PLAYER_COUNT, resolveRuleSet, seatOf } = require('../../../utils/variants');
 
 // Whether the move that ended this game may have failed to finish recording it: the game is
 // still in progress, or it is ranked but was never added to a match
@@ -15,6 +15,7 @@ module.exports = async function(req, res) {
     const game = await Game.findOne({ id: gameId })
       .populate('p0')
       .populate('p1')
+      .populate('p2')
       .populate('gameStates', { sort: 'createdAt ASC' })
       .populate('spectatingUsers');
 
@@ -23,14 +24,19 @@ module.exports = async function(req, res) {
     }
 
     // Room membership follows identity even when a finished game reveals cards.
-    let userRelationship = 'spectator';
     const gameIsFinished = [ GameStatus.FINISHED, GameStatus.ARCHIVED ].includes(game.status);
+    const pNum = seatOf(game, req.session.usr);
+    const userRelationship = pNum === null ? 'spectator' : `p${pNum}`;
 
-    if (req.session.usr === game.p0?.id) {
-      userRelationship = 'p0';
-    } else if (req.session.usr === game.p1?.id) {
-      userRelationship = 'p1';
-    } else {
+    if (pNum === null) {
+      // The spectator room sees every hand and the deck, so a player of a live game must never fall
+      // back into it. Their seat column can only fall outside the game's seats if playerCount and
+      // the seats disagree, so refuse the load rather than show them everything
+      const holdsAnySeat = seatOf({ ...game, playerCount: MAX_PLAYER_COUNT }, req.session.usr) !== null;
+      if (game.status === GameStatus.STARTED && holdsAnySeat) {
+        throw new Error(`User ${req.session.usr} holds a seat outside the seats of game ${game.id}`);
+      }
+
       // Check if user is already spectating this game
       const existingSpectator = game.spectatingUsers?.find(usg => usg.spectator === req.session.usr);
       if (!existingSpectator) {
@@ -47,11 +53,11 @@ module.exports = async function(req, res) {
     sails.sockets.join(req, roomName);
 
     if (!game.gameStates.length) {
-      return res.ok({
-        ...game,
-        p0: game.p0?.username ?? null,
-        p1: game.p1?.username ?? null
-      });
+      // Reduce every seat column to a username, so no populated user record is sent
+      const usernames = Object.fromEntries(
+        Array.from({ length: MAX_PLAYER_COUNT }, (_, seat) => [ `p${seat}`, game[`p${seat}`]?.username ?? null ]),
+      );
+      return res.ok({ ...game, ...usernames });
     }
 
     const {

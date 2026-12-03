@@ -1,4 +1,5 @@
 const GameStatus = require('../../../../utils/GameStatus.json');
+const { seatsOf, seatOf } = require('../../../../utils/variants');
 
 module.exports = async function (req, res) {
   let { gameId } = req.params;
@@ -10,7 +11,8 @@ module.exports = async function (req, res) {
       Game.findOne(gameId)
         .populate('gameStates')
         .populate('p0')
-        .populate('p1'),
+        .populate('p1')
+        .populate('p2'),
     ]);
 
     if (!spectator) {
@@ -22,13 +24,13 @@ module.exports = async function (req, res) {
     }
 
     // Can't spectate if you're a player in an ongoing game
-    const { p0, p1 } = game;
-    if (game.status === GameStatus.STARTED && [ p0?.id, p1?.id ].includes(spectator.id)) {
+    const pNum = seatOf(game, spectator.id);
+    if (game.status === GameStatus.STARTED && pNum !== null) {
       return res.status(409).json({ message: 'home.snackbar.cannotSpectate' });
     }
 
     // Can't spectate if the game hasn't started
-    if (game.status === GameStatus.CREATED || !p0 || !p1) {
+    if (game.status === GameStatus.CREATED || !seatsOf(game).every((seat) => game[`p${seat}`])) {
       return res.badRequest({ message: 'home.snackbar.spectateTwoPlayers' });
     }
 
@@ -38,12 +40,7 @@ module.exports = async function (req, res) {
 
     // Players may view their finished games with full visibility, but must
     // receive rematch events through their player room to keep new hands private.
-    let userRelationship = 'spectator';
-    if (spectator.id === p0.id) {
-      userRelationship = 'p0';
-    } else if (spectator.id === p1.id) {
-      userRelationship = 'p1';
-    }
+    const userRelationship = pNum === null ? 'spectator' : `p${pNum}`;
     sails.sockets.join(req, `game_${gameId}_${userRelationship}`);
 
     // Add spectating users to table
