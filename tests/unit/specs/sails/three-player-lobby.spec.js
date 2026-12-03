@@ -86,7 +86,7 @@ describe('Three-player lobby', () => {
       expect(game.playerCount).to.eq(2);
     });
 
-    it('Rejects a player count no game seats', async () => {
+    it('Rejects invalid and unsupported player counts', async () => {
       for (const playerCount of [ 1, 4, 2.5, '3' ]) {
         await players[0].agent
           .post('/api/game')
@@ -206,7 +206,7 @@ describe('Three-player lobby', () => {
         .post('/api/game')
         .send({ gameName: 'Test Game', playerCount: 3, isRanked: true })
         .expect(400);
-      expect(body.message).to.eq('Only two-player games can be ranked');
+      expect(body.message).to.eq('lobby.error.rankedRequiresTwoPlayers');
       expect(await Game.count()).to.eq(0);
     });
 
@@ -216,7 +216,7 @@ describe('Three-player lobby', () => {
         .patch(`/api/game/${game.id}/is-ranked`)
         .send({ isRanked: true })
         .expect(400);
-      expect(body.message).to.eq('Only two-player games can be ranked');
+      expect(body.message).to.eq('lobby.error.rankedRequiresTwoPlayers');
 
       const updatedGame = await Game.findOne({ id: game.id });
       expect(updatedGame.isRanked).to.eq(false);
@@ -241,7 +241,7 @@ describe('Three-player lobby', () => {
     it('Rejects a ranked three-player game created outside the controller', async () => {
       const gameAPI = sails.hooks['customgamehook'];
       await expect(gameAPI.createGame('Test Game', true, 3)).rejects.toEqual({
-        message: 'Only two-player games can be ranked',
+        message: 'lobby.error.rankedRequiresTwoPlayers',
       });
     });
   });

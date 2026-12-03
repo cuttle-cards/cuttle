@@ -6,9 +6,13 @@ const STANDARD = require('./standard');
  */
 const MAX_PLAYER_COUNT = 3;
 
-// Whether a game may be created with this many seats
-const isValidPlayerCount = (playerCount) =>
-  Number.isInteger(playerCount) && playerCount >= STANDARD.playerCount && playerCount <= MAX_PLAYER_COUNT;
+// The numbers of seats a game may be created with
+const PLAYER_COUNTS = Array.from(
+  { length: MAX_PLAYER_COUNT - STANDARD.playerCount + 1 },
+  (_, i) => STANDARD.playerCount + i,
+);
+
+const isValidPlayerCount = (playerCount) => PLAYER_COUNTS.includes(playerCount);
 
 /**
  * The pNums of a game's seats, from Game.playerCount. The lobby fills seats before any rule set is
@@ -77,6 +81,7 @@ const stackTopOwner = (state) => state.twos.at(-1)?.owner ?? whoseTurn(state);
 module.exports = {
   STANDARD,
   MAX_PLAYER_COUNT,
+  PLAYER_COUNTS,
   isValidPlayerCount,
   seatsOf,
   canBeRanked,

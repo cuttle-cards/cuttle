@@ -6,6 +6,7 @@
  */
 
 const { CURRENT_RULES_VERSION } = require('../../utils/rulesVersion');
+const { STANDARD, PLAYER_COUNTS } = require('../../utils/variants');
 
 module.exports = {
   attributes: {
@@ -55,8 +56,8 @@ module.exports = {
     // How many seats the game has (see seatsOf in utils/variants). Three-player games are never ranked
     playerCount: {
       type: 'number',
-      defaultsTo: 2,
-      isIn: [ 2, 3 ],
+      defaultsTo: STANDARD.playerCount,
+      isIn: PLAYER_COUNTS,
       columnType: 'int4',
     },
     rematchGame: {

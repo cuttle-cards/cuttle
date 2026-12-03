@@ -9,7 +9,7 @@ module.exports = function (req, res) {
     });
   }
   if (isRanked === true && !canBeRanked({ playerCount })) {
-    return res.badRequest({ message: 'Only two-player games can be ranked' });
+    return res.badRequest({ message: 'lobby.error.rankedRequiresTwoPlayers' });
   }
   if (req.body.gameName) {
     gameAPI

@@ -102,7 +102,7 @@ module.exports = {
 
       // Refuse to drop a seat silently
       if (players.length > MAX_PLAYER_COUNT) {
-        throw new Error(`Cannot save ${players.length} players: GameStateRow has columns for ${MAX_PLAYER_COUNT}`);
+        throw new Error(`Cannot save ${players.length} players: GameStateRow only has columns for ${MAX_PLAYER_COUNT} players`);
       }
 
       // Correspondance of attribute name in GameStateRow to attribute name in GameState + player.

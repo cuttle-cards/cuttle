@@ -13,7 +13,7 @@ module.exports = async function (req, res) {
     }
 
     if (isRanked === true && !canBeRanked(game)) {
-      return res.badRequest({ message: 'Only two-player games can be ranked' });
+      return res.badRequest({ message: 'lobby.error.rankedRequiresTwoPlayers' });
     }
 
     const gameUpdates = { isRanked };

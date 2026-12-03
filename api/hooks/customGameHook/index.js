@@ -12,7 +12,7 @@ module.exports = function gameHook() {
     createGame: function (gameName, isRanked = false, playerCount = STANDARD.playerCount, status = GameStatus.CREATED) {
       return new Promise(function (resolve, reject) {
         if (isRanked === true && !canBeRanked({ playerCount })) {
-          return reject({ message: 'Only two-player games can be ranked' });
+          return reject({ message: 'lobby.error.rankedRequiresTwoPlayers' });
         }
         Game.create({
           name: gameName,

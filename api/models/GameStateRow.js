@@ -1,4 +1,8 @@
 const GamePhase = require('../../utils/GamePhase.json');
+const { MAX_PLAYER_COUNT, seatsOf } = require('../../utils/variants');
+
+// Every pNum a row can name: one per seat of the largest game
+const ALL_PNUMS = seatsOf({ playerCount: MAX_PLAYER_COUNT });
 /**
  * GameState.js
  *
@@ -28,7 +32,7 @@ module.exports = {
     // Which player made the move (0 if p0, 1 if p1, 2 if p2)
     playedBy: {
       type: 'number',
-      isIn: [ 0, 1, 2 ],
+      isIn: ALL_PNUMS,
       required: true,
     },
     moveType: {
@@ -193,7 +197,7 @@ module.exports = {
     oneOffTargetPNum: {
       type: 'number',
       allowNull: true,
-      isIn: [ 0, 1, 2 ],
+      isIn: ALL_PNUMS,
       columnType: 'int4',
     },
     // Twos
