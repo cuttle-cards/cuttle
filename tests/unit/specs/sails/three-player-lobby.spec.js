@@ -337,7 +337,10 @@ describe('Storing a three-player game state', () => {
 
     const row = await sails.helpers.gameStates.saveGamestate(state);
     const storedRow = await GameStateRow.findOne({ id: row.id });
-    expect(storedRow.p2Hand ?? null).to.eq(null);
+    // Every third-seat column is null, which is how unpack tells a two-player row apart
+    [ 'p2Hand', 'p2Points', 'p2FaceCards', 'p2SeenCards' ].forEach((column) => {
+      expect(storedRow[column] ?? null, column).to.eq(null);
+    });
     // A row written before the seenCards columns existed has none
     delete storedRow.p0SeenCards;
     delete storedRow.p1SeenCards;

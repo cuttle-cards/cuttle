@@ -144,8 +144,8 @@ module.exports = {
     },
     // Cards in another player's hand, or the deck, that only this player has seen (glasses are
     // private to their controller). Always empty at two players, where every glasses reveal is seen
-    // by everyone else and so goes in revealedCards. Prod/staging add these with DEFAULT '[]', which
-    // backfills rows saved before the columns existed
+    // by everyone else and so goes in revealedCards. Prod/staging add p0's and p1's with DEFAULT '[]',
+    // which backfills rows saved before the columns existed
     p0SeenCards: {
       type: 'json',
       defaultsTo: [],
@@ -156,9 +156,9 @@ module.exports = {
       defaultsTo: [],
       columnType: 'jsonb',
     },
+    // Null in two-player games, like every p2 column
     p2SeenCards: {
       type: 'json',
-      defaultsTo: [],
       columnType: 'jsonb',
     },
     // Cards in the deck, in order

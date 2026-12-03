@@ -331,8 +331,9 @@ cards now sit, never from the move's output, so a client cannot mark a card as s
 other player, so every glasses reveal is promoted on the spot: `seenCards` is always empty and
 `revealedCards` is exactly what 5.0.0 computes.
 
-**Storage.** One `jsonb` column per seat, `p0SeenCards` / `p1SeenCards` / `p2SeenCards`, default
-`[]`, following the `pXHand` pattern so unpack maps each straight onto `players[i].seenCards`. The
+**Storage.** One `jsonb` column per seat, `p0SeenCards` / `p1SeenCards` / `p2SeenCards`, following
+the `pXHand` pattern: `[]` by default for p0 and p1, and null in two-player rows for p2, like every
+other `p2*` column, so unpack maps each straight onto `players[i].seenCards`. The
 legacy read rule is *empty*, which is exact, since promotion keeps the sets empty at two players.
 The columns land in **2a** with the other `p2*` columns, because nothing can fill them before a
 third seat exists, and adding a column needs a manual `ALTER TABLE` at deploy (production runs
@@ -1126,10 +1127,12 @@ ranked three-player game would corrupt season scoring. Create and `set-is-ranked
 `isRanked` on a game with more than two seats, enforced server-side rather than by hiding the
 toggle. Rematch copies `isRanked` from a game that already passed the check, so needs nothing.
 
-**Storage.** Two-player rows store the `p2*` card columns as null, not `[]`, and unpack reads the
-seat count from whether `p2Hand` is null. Also adds the `p0SeenCards` / `p1SeenCards` /
-`p2SeenCards` columns for [private glasses](#private-glasses) (`jsonb`, default `[]`), threads
-them through unpack and pack, and removes pack's guard against a non-empty `seenCards`. Deploy runs
+**Storage.** Two-player rows store **every** `p2*` column as null, not `[]`, and unpack reads the
+seat count from whether `p2Hand` is null. `[]` would mean a third seat with an empty hand, which a
+three-player game can have, and a `DEFAULT '[]'` would make every existing row look like one. Also
+adds the `p0SeenCards` / `p1SeenCards` / `p2SeenCards` columns for
+[private glasses](#private-glasses) (`jsonb`; p0's and p1's default `[]`, p2's has no default),
+threads them through unpack and pack, and removes pack's guard against a non-empty `seenCards`. Deploy runs
 the `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` for each before merge.
 
 **Acceptance:** a save-and-reload of a three-player state keeps every player's `seenCards`; a legacy
@@ -1385,6 +1388,7 @@ legacy game across the deploy:
 | owners in snapshot slots | none — never reconstructed (1a) |
 | `oneOffTargetPNum` | the non-caster, when `oneOff` is a Two, Four or Nine (1c) |
 | `pXSeenCards` | empty — exact, since promotion keeps the sets empty at two players (2a) |
+| `p2*` | null, meaning no third seat — exact, since every row before 2a is two-player (2a) |
 
 ### Found along the way
 
