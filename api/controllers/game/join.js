@@ -1,7 +1,7 @@
 const ForbiddenError = require('../../errors/forbiddenError');
 const NotFoundError = require('../../errors/notFoundError');
 const CustomErrorType = require('../../errors/customErrorType.js');
-const { resolveRuleSet } = require('../../../utils/variants');
+const { seatsOf } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   let { gameId } = req.params;
@@ -23,7 +23,7 @@ module.exports = async function (req, res) {
       throw new NotFoundError(`Can't find user ${ userId }`);
     }
 
-    const seats = Array.from({ length: resolveRuleSet(game).playerCount }, (_, pNum) => pNum);
+    const seats = seatsOf(game);
     game.players = seats
       .filter((pNum) => game[`p${pNum}`])
       .map((pNum) => ({ username: game[`p${pNum}`].username, pNum }));

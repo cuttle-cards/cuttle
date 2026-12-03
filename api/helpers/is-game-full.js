@@ -1,4 +1,5 @@
 const GameStatus = require('../../utils/GameStatus.json');
+const { seatsOf } = require('../../utils/variants');
 
 module.exports = {
   friendlyName: 'Is Game Full?',
@@ -19,7 +20,7 @@ module.exports = {
 
     const gameIsFull =
       game.status !== GameStatus.CREATED ||
-      (game.p0 && game.p1) ||
+      seatsOf(game).every((pNum) => game[`p${pNum}`]) ||
       game.gameStates?.length;
 
     return exits.success(gameIsFull);

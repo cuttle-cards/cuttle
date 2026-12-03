@@ -34,11 +34,18 @@ const gameStateRow = {
   targetCard: null,
 };
 
-// gameStateRow is in the legacy format, which is still read but no longer written.
-// Packing gameState writes the same stack with explicit owners
+// gameStateRow is in the legacy format, which is still read but no longer written, and predates the
+// seenCards and third-seat columns. Packing gameState writes the same stack with explicit owners,
+// empty seenCards, and null in every third-seat column
 const packedGameStateRow = {
   ...gameStateRow,
   p0Points: [ 'TS', '8D-p0(JS-p1,JC)' ],
+  p0SeenCards: [],
+  p1SeenCards: [],
+  p2Hand: null,
+  p2Points: null,
+  p2FaceCards: null,
+  p2SeenCards: null,
 };
 
 export const points = {

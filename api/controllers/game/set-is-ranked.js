@@ -1,3 +1,5 @@
+const { canBeRanked } = require('../../../utils/variants');
+
 module.exports = async function (req, res) {
   try {
     const { isRanked } = req.body;
@@ -9,16 +11,19 @@ module.exports = async function (req, res) {
     if (!playerIds.includes(req.session.usr)) {
       return res.forbidden({ message: 'You are not a player in this game!' });
     }
-  
+
+    if (isRanked === true && !canBeRanked(game)) {
+      return res.badRequest({ message: 'lobby.error.rankedRequiresTwoPlayers' });
+    }
+
     const gameUpdates = { isRanked };
 
     await Game.updateOne({ id: game.id }).set(gameUpdates);
 
     sails.sockets.blast('setIsRanked', { gameId: game.id, isRanked: isRanked });
-    
+
     return res.ok();
   } catch (err) {
     return res.badRequest(err);
   }
 };
-

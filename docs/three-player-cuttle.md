@@ -43,12 +43,12 @@ nothing for two-player games. The first user-facing release needs everything bel
 
 ### Phase 2 issues
 
-- [**2a** — schema and lobby for N seats](#2a-schema-and-lobby-for-n-seats) ([#1500](https://github.com/cuttle-cards/cuttle/issues/1500)): add the third-seat columns, and let games be
-  created, joined and readied with three players.
+- [**2a** — schema and lobby for N seats](#2a-schema-and-lobby-for-n-seats) ([#1500](https://github.com/cuttle-cards/cuttle/issues/1500)): add the third-seat columns, let games be
+  created, joined and readied with three players, and reject ranked mode for them.
 - [**2b** — seat lookup and fail-open seat checks](#2b-seat-lookup-and-the-fail-open-seat-checks) ([#1501](https://github.com/cuttle-cards/cuttle/issues/1501)): map users to seats through one
   helper, closing two checks that would put a third player in the spectator room.
 - [**2c** — the remaining seat lists](#2c-the-remaining-seat-lists) ([#1502](https://github.com/cuttle-cards/cuttle/issues/1502)): add the third seat everywhere else seats are
-  listed, and reject ranked mode for three-player games.
+  listed.
 - [**2d** — rematch under seat rotation](#2d-rematch-under-seat-rotation) ([#1503](https://github.com/cuttle-cards/cuttle/issues/1503)): rematch by rotating seats, with unanimous
   agreement. Lands after the first release.
 
@@ -331,8 +331,9 @@ cards now sit, never from the move's output, so a client cannot mark a card as s
 other player, so every glasses reveal is promoted on the spot: `seenCards` is always empty and
 `revealedCards` is exactly what 5.0.0 computes.
 
-**Storage.** One `jsonb` column per seat, `p0SeenCards` / `p1SeenCards` / `p2SeenCards`, default
-`[]`, following the `pXHand` pattern so unpack maps each straight onto `players[i].seenCards`. The
+**Storage.** One `jsonb` column per seat, `p0SeenCards` / `p1SeenCards` / `p2SeenCards`, following
+the `pXHand` pattern: `[]` by default for p0 and p1, and null in two-player rows for p2, like every
+other `p2*` column, so unpack maps each straight onto `players[i].seenCards`. The
 legacy read rule is *empty*, which is exact, since promotion keeps the sets empty at two players.
 The columns land in **2a** with the other `p2*` columns, because nothing can fill them before a
 third seat exists, and adding a column needs a manual `ALTER TABLE` at deploy (production runs
@@ -1107,14 +1108,38 @@ and per-perspective visibility, passes unchanged. That spec is the natural regre
 #### 2a. Schema and lobby for N seats
 
 `Game.playerCount` / `ruleVariants` / `p2` / `p2Ready` /
-`p2Rematch`; `GameStateRow.p2*` nullable, `playedBy` relaxed. Create / join / `isGameFull`
-(currently `game.p0 && game.p1`) / ready-up for N seats. Both migrations additive.
+`p2Rematch`; `GameStateRow.p2*` nullable, `playedBy` and `oneOffTargetPNum` relaxed to
+`[0, 1, 2]`. Both migrations additive.
 
-Also adds the `p0SeenCards` / `p1SeenCards` / `p2SeenCards` columns for
-[private glasses](#private-glasses) (`jsonb`, default `[]`), threads them through unpack and pack,
-and removes pack's guard against a non-empty `seenCards`. Deploy runs the `ALTER TABLE ... ADD
-COLUMN IF NOT EXISTS` for each before merge. Acceptance includes a save-and-reload of a
-three-player state that keeps every player's `seenCards`.
+**Lobby.** Create accepts `playerCount` (2 or 3). The seats come from `Game.playerCount` through
+one `seatsOf(game)` helper in `utils/variants`, which 2b's `seatOf` builds on. Join, `isGameFull`
+(currently `game.p0 && game.p1`), ready-up, leaving the lobby and `lock-game.js:46-47` (populate)
+all go through it; `lock-game` is here rather than in 2c because join reads the populated p2.
+A three-player game fills and readies, but **does not start**: dealing is 3a's, so ready refuses to
+start it with a 4xx, and `resolveRuleSet` throws for a player count no rule set seats yet. That
+lets create accept a three-player game before Phase 4 without anything playing it under standard
+rules.
+
+**Ranked is rejected here, not in 2c.** This item makes a ranked three-player game expressible, so
+it forbids it in the same change (see [the recurring pattern](#a-recurring-pattern-worth-carrying-into-the-issues)).
+`add-game-to-match.js` builds a Match from p0 and p1 and counts any other winner as player2, so a
+ranked three-player game would corrupt season scoring. Create and `set-is-ranked` reject
+`isRanked` on a game with more than two seats, enforced server-side rather than by hiding the
+toggle. Rematch copies `isRanked` from a game that already passed the check, so needs nothing.
+
+**Storage.** Two-player rows store **every** `p2*` column as null, not `[]`, and unpack reads the
+seat count from whether `p2Hand` is null. `[]` would mean a third seat with an empty hand, which a
+three-player game can have, and a `DEFAULT '[]'` would make every existing row look like one. Also
+adds the `p0SeenCards` / `p1SeenCards` / `p2SeenCards` columns for
+[private glasses](#private-glasses) (`jsonb`; p0's and p1's default `[]`, p2's has no default),
+threads them through unpack and pack, and removes pack's guard against a non-empty `seenCards`. Deploy runs
+the `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` for each before merge.
+
+**Acceptance:** a save-and-reload of a three-player state keeps every player's `seenCards`; a legacy
+two-player row reads as two players with empty `seenCards`; three users join a three-player game in
+seat order and a fourth is refused; all three ready and the start is refused; p2 can leave the
+lobby; creating a ranked three-player game, and setting ranked on one, are rejected, while
+two-player ranked is unchanged.
 
 #### 2b. Seat lookup, and the fail-open seat checks
 
@@ -1141,13 +1166,11 @@ three-player live game, each seated player's game load joins their own perspecti
 `archive.js:26-28` checks membership against `[p0, p1]` only — p2 must be added, or the third
 player cannot dismiss their own abandoned game.
 
-The fail-closed sites still need p2: `ready.js:13-31`, `leave-lobby.js:16-22`, `lock-game.js:46-47`
-(populate), `find-open-games.js:19-35` (lobby list), `get-history.js:15-47` (p2's games would be
-absent from their own history), `StatsController.js:13-14` (unique-player counts), and
-`load-fixture-gamestate.js`, which must accept p2 fields before any three-player e2e test can be
-staged. `set-is-ranked.js:8` checks membership too — but since cutthroat is casual-only, it should
-**reject** `isRanked` on three-player games outright, enforced server-side rather than by hiding
-the toggle.
+The fail-closed sites still need p2: `find-open-games.js:19-35` (lobby list), `get-history.js:15-47`
+(p2's games would be absent from their own history), `StatsController.js:13-14` (unique-player
+counts), `set-is-ranked.js:8` (membership; rejecting ranked on three-player games shipped in 2a),
+and `load-fixture-gamestate.js`, which must accept p2 fields before any three-player e2e test can be
+staged. `ready.js`, `leave-lobby.js` and `lock-game.js` moved to 2a with the rest of the lobby.
 
 #### 2d. Rematch under seat rotation
 
@@ -1365,6 +1388,7 @@ legacy game across the deploy:
 | owners in snapshot slots | none — never reconstructed (1a) |
 | `oneOffTargetPNum` | the non-caster, when `oneOff` is a Two, Four or Nine (1c) |
 | `pXSeenCards` | empty — exact, since promotion keeps the sets empty at two players (2a) |
+| `p2*` | null, meaning no third seat — exact, since every row before 2a is two-player (2a) |
 
 ### Found along the way
 

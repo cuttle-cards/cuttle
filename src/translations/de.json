@@ -86,7 +86,8 @@
       "forbidden": "Du bist kein Spieler in diesem Spiel!",
       "gameStatus": "Das Spiel hat noch nicht begonnen oder ist bereits beendet.",
       "noGameStates":"Das Spiel wurde nicht mit der .gameStates-Sammlung gefüllt.",
-      "alreadyDealt":"Die Karten sind bereits verteilt."
+      "alreadyDealt":"Die Karten sind bereits verteilt.",
+      "rankedRequiresTwoPlayers": "Nur Spiele mit zwei Spielern können im Modus Rangliste gespielt werden."
     }
   },
   "game": {
