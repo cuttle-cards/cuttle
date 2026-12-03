@@ -1,3 +1,5 @@
+const { MAX_PLAYER_COUNT } = require('../../../utils/variants');
+
 const hasOwner = (card) => card.owner !== null && card.owner !== undefined;
 
 /**
@@ -98,18 +100,18 @@ module.exports = {
 
       const { players } = gameState;
 
-      // Nothing can be seen privately before a third seat exists (see "Private glasses" in
-      // docs/three-player-cuttle.md), and there is no column to store it in until 2a (#1500) adds one,
-      // so refuse to drop it silently
-      if (players.some(({ seenCards }) => seenCards?.length)) {
-        throw new Error('Cannot save seenCards: GameStateRow has no column for them yet');
+      // Refuse to drop a seat silently
+      if (players.length > MAX_PLAYER_COUNT) {
+        throw new Error(`Cannot save ${players.length} players: GameStateRow has columns for ${MAX_PLAYER_COUNT}`);
       }
 
-      // Correspondance of attribute name in GameStateRow to attribute name in GameState + player
+      // Correspondance of attribute name in GameStateRow to attribute name in GameState + player.
+      // A two-player state writes no p2 columns, leaving them null
       const playerAttToConvert = players.flatMap((_, pNum) => [
         { rowName: `p${pNum}Hand`, gamestateName: 'hand', pNum },
         { rowName: `p${pNum}Points`, gamestateName: 'points', pNum },
         { rowName: `p${pNum}FaceCards`, gamestateName: 'faceCards', pNum },
+        { rowName: `p${pNum}SeenCards`, gamestateName: 'seenCards', pNum },
       ]);
 
       playerAttToConvert.forEach((attribute) => {

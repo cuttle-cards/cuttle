@@ -2,17 +2,22 @@ const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 const GameStatus = require('../../../utils/GameStatus.json');
+const { STANDARD, canBeRanked } = require('../../../utils/variants');
 
 module.exports = function gameHook() {
   //////////////
   // Game API //
   //////////////
   return {
-    createGame: function (gameName, isRanked = false, status = GameStatus.CREATED) {
+    createGame: function (gameName, isRanked = false, playerCount = STANDARD.playerCount, status = GameStatus.CREATED) {
       return new Promise(function (resolve, reject) {
+        if (isRanked === true && !canBeRanked({ playerCount })) {
+          return reject({ message: 'Only two-player games can be ranked' });
+        }
         Game.create({
           name: gameName,
           isRanked: isRanked === true,
+          playerCount,
           status,
         })
           .fetch()

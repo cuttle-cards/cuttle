@@ -13,8 +13,8 @@
  *  - patch: a clarification or enforcement fix that doesn't change legal play.
  *
  * Orthogonal, opt-in rule mods that aren't expressible on a single linear version (e.g. whether
- * jokers are shuffled in and what they do) are intentionally NOT encoded here — they will be
- * tracked in a separate `ruleVariants` column on Game when the first such variant ships.
+ * jokers are shuffled in and what they do) are intentionally NOT encoded here — they are tracked
+ * in the separate `ruleVariants` column on Game.
  * 
  * VERSION HISTORY
  * 0.0.0 => First ruleset online

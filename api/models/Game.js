@@ -36,6 +36,10 @@ module.exports = {
       type: 'boolean',
       defaultsTo: false,
     },
+    p2Ready: {
+      type: 'boolean',
+      defaultsTo: false,
+    },
     p0Rematch: {
       type: 'boolean',
       allowNull: true,
@@ -43,6 +47,17 @@ module.exports = {
     p1Rematch: {
       type: 'boolean',
       allowNull: true,
+    },
+    p2Rematch: {
+      type: 'boolean',
+      allowNull: true,
+    },
+    // How many seats the game has (see seatsOf in utils/variants). Three-player games are never ranked
+    playerCount: {
+      type: 'number',
+      defaultsTo: 2,
+      isIn: [ 2, 3 ],
+      columnType: 'int4',
     },
     rematchGame: {
       model: 'game',
@@ -64,16 +79,26 @@ module.exports = {
     /**
      * Semver of the core rule set this game was played under (see utils/rulesVersion.js).
      * Defaults to the current version at creation time so every game records its rules.
-     * Future orthogonal rule mods (e.g. jokers) will be tracked in a separate ruleVariants column.
+     * Orthogonal rule mods (e.g. jokers) are tracked separately, in ruleVariants.
      */
     rulesVersion: {
       type: 'string',
       defaultsTo: CURRENT_RULES_VERSION,
     },
+    // Orthogonal rule mods this game is played with on top of its rulesVersion, e.g. { jokers: true }.
+    // Frozen at creation. None exist yet: 3a (#1504) resolves them into the rule set
+    ruleVariants: {
+      type: 'json',
+      defaultsTo: {},
+      columnType: 'jsonb',
+    },
     p0: {
       model: 'user',
     },
     p1: {
+      model: 'user',
+    },
+    p2: {
       model: 'user',
     },
     gameStates: {

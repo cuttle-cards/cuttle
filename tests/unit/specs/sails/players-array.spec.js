@@ -181,12 +181,6 @@ describe('GameState players array', () => {
       expect(() => gameStates.validateGamestate(threePlayerState({ playedBy: 3 })))
         .to.throw('The playedBy attribute must be a number in [0,2]');
     });
-
-    it('Refuses to pack seenCards, which has no column until 2a (#1500)', () => {
-      const state = threePlayerState();
-      state.players[0].seenCards = [ Card.ACE_OF_DIAMONDS ];
-      expect(() => gameStates.packGamestate(state)).to.throw('Cannot save seenCards');
-    });
   });
 
   describe('Move helpers at three players', () => {

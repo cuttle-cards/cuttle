@@ -6,14 +6,37 @@ const STANDARD = require('./standard');
  */
 const MAX_PLAYER_COUNT = 3;
 
+// Whether a game may be created with this many seats
+const isValidPlayerCount = (playerCount) =>
+  Number.isInteger(playerCount) && playerCount >= STANDARD.playerCount && playerCount <= MAX_PLAYER_COUNT;
+
+/**
+ * The pNums of a game's seats, from Game.playerCount. The lobby fills seats before any rule set is
+ * resolved, so this reads the game rather than its rule set. Games without the column are two-player
+ */
+const seatsOf = (game) =>
+  Array.from({ length: game?.playerCount ?? STANDARD.playerCount }, (_, pNum) => pNum);
+
+/**
+ * Whether a game may be ranked. A Match pairs exactly two players for season scoring, so ranked play
+ * is two-player only; cutthroat ships casual-only
+ */
+const canBeRanked = (game) => seatsOf(game).length === 2;
+
 /**
  * Resolves the rule set a game is played under, once per request at the controller boundary. This is
  * the one place a rule set is chosen, so it is where a rule set gets checked against its game: the
- * helpers below it take the rule set as a required argument and read its values directly. Every game
- * is standard until Game.playerCount and Game.ruleVariants exist (2a, #1500), and 3a (#1504) defines
- * the cutthroat rule set and rejects invalid combinations
+ * helpers below it take the rule set as a required argument and read its values directly. Only the
+ * standard rule set exists until 3a (#1504) defines cutthroat's, so a game with any other number of
+ * seats can't be played yet, and throws rather than being played under two-player rules
  */
-const resolveRuleSet = (_game) => STANDARD;
+const resolveRuleSet = (game) => {
+  const playerCount = seatsOf(game).length;
+  if (playerCount !== STANDARD.playerCount) {
+    throw new Error(`No rule set seats ${playerCount} players yet`);
+  }
+  return STANDARD;
+};
 
 /**
  * Points a player with kingCount Kings needs to win. A player with more Kings than the win table
@@ -54,6 +77,9 @@ const stackTopOwner = (state) => state.twos.at(-1)?.owner ?? whoseTurn(state);
 module.exports = {
   STANDARD,
   MAX_PLAYER_COUNT,
+  isValidPlayerCount,
+  seatsOf,
+  canBeRanked,
   resolveRuleSet,
   pointsToWin,
   whoseTurn,
