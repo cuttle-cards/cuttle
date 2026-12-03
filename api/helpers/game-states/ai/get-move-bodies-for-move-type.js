@@ -1,6 +1,6 @@
 const MoveType = require('../../../../utils/MoveType.json');
 const TargetType = require('../../../../utils/TargetType.json');
-const { defaultOpponentPNum, handLimit } = require('../../../../utils/variants');
+const { defaultOpponentPNum } = require('../../../../utils/variants');
 
 // Every k-sized subset of arr, preserving order
 const getCombinations = (arr, k) => {
@@ -37,7 +37,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
@@ -157,7 +158,7 @@ module.exports = {
         break;
 
       case MoveType.DISCARD_TO_HAND_LIMIT: {
-        const overflowCount = playerHand.length - handLimit(currentState, ruleSet);
+        const overflowCount = playerHand.length - ruleSet.handLimit;
         if (overflowCount <= 0) {break;}
         // Enumerates every set of cards the player could discard: C(hand, overflow) move bodies.
         res = getCombinations(playerHand, overflowCount).map((combo) => ({

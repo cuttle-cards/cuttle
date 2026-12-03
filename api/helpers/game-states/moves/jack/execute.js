@@ -1,5 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { defaultOpponentPNum, handLimit } = require('../../../../../utils/variants');
+const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Play a Jack',
@@ -34,7 +34,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
@@ -62,7 +63,7 @@ module.exports = {
     // Add targetCard to player's points
     player.points.push(targetCard);
 
-    const playerMustDiscard = player.hand.length > handLimit(currentState, ruleSet);
+    const playerMustDiscard = player.hand.length > ruleSet.handLimit;
 
     result = {
       ...result,

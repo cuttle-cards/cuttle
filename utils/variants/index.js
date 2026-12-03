@@ -7,37 +7,20 @@ const STANDARD = require('./standard');
 const MAX_PLAYER_COUNT = 3;
 
 /**
- * Resolves the rule set a game is played under. Every game is standard until Game.playerCount and
- * Game.ruleVariants exist (2a, #1500), and 3a (#1504) defines the cutthroat rule set
+ * Resolves the rule set a game is played under, once per request at the controller boundary. This is
+ * the one place a rule set is chosen, so it is where a rule set gets checked against its game: the
+ * helpers below it take the rule set as a required argument and read its values directly. Every game
+ * is standard until Game.playerCount and Game.ruleVariants exist (2a, #1500), and 3a (#1504) defines
+ * the cutthroat rule set and rejects invalid combinations
  */
 const resolveRuleSet = (_game) => STANDARD;
-
-/**
- * Returns the rule set to read a rule value from, defaulting to the standard rules. Throws when the
- * state has a different number of players than the rule set, so a forgotten argument can't silently
- * apply two-player rules to a three-player game. Every accessor that reads a rule value goes
- * through this
- */
-const checkedRuleSet = (state, ruleSet = STANDARD) => {
-  const playerCount = state.players?.length;
-  if (playerCount !== ruleSet.playerCount) {
-    throw new Error(`Rule set is for ${ruleSet.playerCount} players, but the game state has ${playerCount}`);
-  }
-  return ruleSet;
-};
-
-// Whether every hand is shown once the deck runs out
-const revealsHandsOnEmptyDeck = (state, ruleSet) => checkedRuleSet(state, ruleSet).revealHandsOnEmptyDeck;
-
-// The most cards a player may hold at the end of their turn
-const handLimit = (state, ruleSet) => checkedRuleSet(state, ruleSet).handLimit;
 
 /**
  * Points a player with kingCount Kings needs to win. A player with more Kings than the win table
  * covers needs its last entry
  */
-const pointsToWin = (state, kingCount, ruleSet) => {
-  const { winThresholds } = checkedRuleSet(state, ruleSet);
+const pointsToWin = (ruleSet, kingCount) => {
+  const { winThresholds } = ruleSet;
   return winThresholds[Math.min(kingCount, winThresholds.length - 1)];
 };
 
@@ -72,8 +55,6 @@ module.exports = {
   STANDARD,
   MAX_PLAYER_COUNT,
   resolveRuleSet,
-  revealsHandsOnEmptyDeck,
-  handLimit,
   pointsToWin,
   whoseTurn,
   opponentsOf,

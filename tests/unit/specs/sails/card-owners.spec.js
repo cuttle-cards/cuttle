@@ -3,6 +3,7 @@ import { Card } from '../../fixtures/Card';
 import DeckIds from '../../../../utils/DeckIds.json';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
+import { STANDARD } from '../../../../utils/variants';
 
 const cardIdRegex = /[A2-9TJQKX][CDHSRB]/g;
 
@@ -294,7 +295,7 @@ describe('Card owners', () => {
   describe('Moves', () => {
     it('Plays a hand card to the field with its owner', () => {
       const state = unpackGamestate(makeRow({ p0Hand: [ 'TH' ] }));
-      const result = moves.points.execute(state, { moveType: MoveType.POINTS, cardId: 'TH' }, 0, []);
+      const result = moves.points.execute(state, { moveType: MoveType.POINTS, cardId: 'TH' }, 0, [], STANDARD);
       expect(result.players[0].points[0].owner).toBe(0);
       expect(() => validateGamestate(result)).not.toThrow();
     });
@@ -311,14 +312,14 @@ describe('Card owners', () => {
 
       it('sevenPoints', () => {
         const state = unpackGamestate(sevenRow({ deckTop: [ 'TH', 'AS' ] }));
-        const result = moves.sevenPoints.execute(state, { moveType: MoveType.SEVEN_POINTS, cardId: 'TH' }, 1, []);
+        const result = moves.sevenPoints.execute(state, { moveType: MoveType.SEVEN_POINTS, cardId: 'TH' }, 1, [], STANDARD);
         expect(result.players[1].points[0].owner).toBe(1);
         expect(() => validateGamestate(result)).not.toThrow();
       });
 
       it('sevenFaceCard', () => {
         const state = unpackGamestate(sevenRow({ deckTop: [ 'KH', 'AS' ] }));
-        const result = moves.sevenFaceCard.execute(state, { moveType: MoveType.SEVEN_FACE_CARD, cardId: 'KH' }, 1, []);
+        const result = moves.sevenFaceCard.execute(state, { moveType: MoveType.SEVEN_FACE_CARD, cardId: 'KH' }, 1, [], STANDARD);
         expect(result.players[1].faceCards[0].owner).toBe(1);
         expect(() => validateGamestate(result)).not.toThrow();
       });
@@ -330,6 +331,7 @@ describe('Card owners', () => {
           { moveType: MoveType.SEVEN_JACK, cardId: 'JH', targetId: 'TH' },
           1,
           [],
+          STANDARD,
         );
         expect(ownersOf(result.players[1].points[0])).toEqual({ owner: 0, attachments: [ 1 ] });
         expect(() => validateGamestate(result)).not.toThrow();
@@ -467,7 +469,7 @@ describe('Card owners', () => {
       const state = unpackGamestate(makeRow({ p1Points: [ 'TH(JH-p0)' ], p0Hand: [ 'JC' ] }));
       expect(ownersOf(state.players[1].points[0])).toEqual({ owner: 0, attachments: [ 1 ] });
 
-      const result = moves.jack.execute(state, { moveType: MoveType.JACK, cardId: 'JC', targetId: 'TH' }, 0, []);
+      const result = moves.jack.execute(state, { moveType: MoveType.JACK, cardId: 'JC', targetId: 'TH' }, 0, [], STANDARD);
       expect(ownersOf(result.players[0].points[0])).toEqual({ owner: 0, attachments: [ 1, 0 ] });
 
       const row = await saveGamestate(result);

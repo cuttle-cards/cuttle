@@ -20,7 +20,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
@@ -29,7 +30,7 @@ module.exports = {
       const player = gameState.players[pNum];
       const points = player.points?.reduce((sum, { rank }) => sum + rank, 0) ?? 0;
       const kings = player.faceCards?.filter((faceCard) => faceCard.rank === 13).length ?? 0;
-      return points >= pointsToWin(gameState, kings, ruleSet);
+      return points >= pointsToWin(ruleSet, kings);
     };
 
     const res = {

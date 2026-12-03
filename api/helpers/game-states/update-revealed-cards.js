@@ -1,5 +1,5 @@
 const GamePhase = require('../../../utils/GamePhase.json');
-const { revealsHandsOnEmptyDeck, opponentsOf } = require('../../../utils/variants');
+const { opponentsOf } = require('../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Update revealed cards',
@@ -29,7 +29,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
@@ -70,7 +71,7 @@ module.exports = {
     }
 
     // Every hand is shown once the deck runs out, in variants that reveal them
-    if (revealsHandsOnEmptyDeck(nextState, ruleSet) && !deck.length) {
+    if (ruleSet.revealHandsOnEmptyDeck && !deck.length) {
       reveal(players.flatMap(({ hand }) => hand));
     }
 

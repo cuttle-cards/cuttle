@@ -1,6 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { handLimit } = require('../../../../../utils/variants');
-
 module.exports = {
   friendlyName: 'Play Face Card from seven',
 
@@ -32,7 +30,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true, // synchronous helper
@@ -48,7 +47,7 @@ module.exports = {
     const { oneOff } = result;
     player.faceCards.push(playedCard);
     result.scrap.push(oneOff);
-    const playerMustDiscard = player.hand.length > handLimit(currentState, ruleSet);
+    const playerMustDiscard = player.hand.length > ruleSet.handLimit;
 
     result = {
       ...result,

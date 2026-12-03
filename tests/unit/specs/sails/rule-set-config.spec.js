@@ -3,7 +3,7 @@ import { Card } from '../../fixtures/Card';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
 import STANDARD_JSON from '../../../../utils/variants/standard.json';
-import { STANDARD, handLimit, pointsToWin } from '../../../../utils/variants';
+import { STANDARD, pointsToWin } from '../../../../utils/variants';
 
 // Rule sets that differ from the standard rules, so a test can tell a value read from the rule set
 // apart from a hard-coded one
@@ -89,34 +89,20 @@ describe('Variant-parameterized rule set config', () => {
     });
   });
 
-  describe('Accessors', () => {
-    it('Reads the hand limit from the rule set, defaulting to the standard rules', () => {
-      const state = twoPlayerState();
-      expect(handLimit(state)).to.eq(8);
-      expect(handLimit(state, HAND_LIMIT_SEVEN)).to.eq(7);
-    });
-
+  describe('Points to win', () => {
     it('Reads the points to win by King count from the rule set', () => {
-      const state = twoPlayerState();
-      expect([ 0, 1, 2, 3, 4 ].map((kings) => pointsToWin(state, kings))).to.deep.eq([ 21, 14, 10, 5, 0 ]);
-      expect([ 0, 1, 2, 3 ].map((kings) => pointsToWin(state, kings, SHORT_WIN_TABLE))).to.deep.eq([ 14, 9, 5, 0 ]);
+      expect([ 0, 1, 2, 3, 4 ].map((kings) => pointsToWin(STANDARD, kings))).to.deep.eq([ 21, 14, 10, 5, 0 ]);
+      expect([ 0, 1, 2, 3 ].map((kings) => pointsToWin(SHORT_WIN_TABLE, kings))).to.deep.eq([ 14, 9, 5, 0 ]);
     });
 
     it('Uses the last entry of the win table for more Kings than it covers', () => {
-      expect(pointsToWin(twoPlayerState(), 4, SHORT_WIN_TABLE)).to.eq(0);
-    });
-
-    it('Throws when the rule set is for a different number of players', () => {
-      const state = twoPlayerState();
-      state.players.push({ hand: [], points: [], faceCards: [] });
-      expect(() => handLimit(state)).to.throw('Rule set is for 2 players, but the game state has 3');
-      expect(() => pointsToWin(state, 0)).to.throw('Rule set is for 2 players, but the game state has 3');
+      expect(pointsToWin(SHORT_WIN_TABLE, 4)).to.eq(0);
     });
   });
 
   describe('Hand limit in the move helpers', () => {
     it('Ends the turn when a draw stays within the hand limit', () => {
-      const result = gameStates.moves.draw.execute(twoPlayerState(), { moveType: MoveType.DRAW }, 0, []);
+      const result = gameStates.moves.draw.execute(twoPlayerState(), { moveType: MoveType.DRAW }, 0, [], STANDARD);
       expect(result.players[0].hand).to.have.length(8);
       expect(result.phase).to.eq(GamePhase.MAIN);
       expect(result.turn).to.eq(1);
@@ -138,7 +124,7 @@ describe('Variant-parameterized rule set config', () => {
       expect(() => gameStates.moves.discardToHandLimit.validate(state, discardOne, 0, [], HAND_LIMIT_SEVEN))
         .not.to.throw();
       // Eight cards are within the standard limit, so there is nothing to discard
-      expect(() => gameStates.moves.discardToHandLimit.validate(state, discardOne, 0, [])).to.throw();
+      expect(() => gameStates.moves.discardToHandLimit.validate(state, discardOne, 0, [], STANDARD)).to.throw();
     });
 
     it('Offers the AI discards down to the rule set\'s hand limit', () => {
@@ -153,19 +139,22 @@ describe('Variant-parameterized rule set config', () => {
   });
 
   describe('Win table in checkGameStateForWin', () => {
+    // gameStates is only set once Sails has lifted, in beforeAll
+    const checkGameStateForWin = (...args) => gameStates.checkGameStateForWin(...args);
+
     it('Wins at the standard thresholds', () => {
-      expect(gameStates.checkGameStateForWin(scoredState([ Card.TEN_OF_CLUBS, Card.TEN_OF_DIAMONDS ], 0), 0).gameOver)
+      expect(checkGameStateForWin(scoredState([ Card.TEN_OF_CLUBS, Card.TEN_OF_DIAMONDS ], 0), 0, STANDARD).gameOver)
         .to.eq(false);
-      expect(gameStates.checkGameStateForWin(scoredState([ Card.TEN_OF_CLUBS, Card.FOUR_OF_DIAMONDS ], 1), 0).winner)
+      expect(checkGameStateForWin(scoredState([ Card.TEN_OF_CLUBS, Card.FOUR_OF_DIAMONDS ], 1), 0, STANDARD).winner)
         .to.eq(0);
-      expect(gameStates.checkGameStateForWin(scoredState([], 4), 0).winner).to.eq(0);
+      expect(checkGameStateForWin(scoredState([], 4), 0, STANDARD).winner).to.eq(0);
     });
 
     it('Wins at the rule set\'s thresholds', () => {
       const fourteen = [ Card.TEN_OF_CLUBS, Card.FOUR_OF_DIAMONDS ];
-      expect(gameStates.checkGameStateForWin(scoredState(fourteen, 0), 0).gameOver).to.eq(false);
-      expect(gameStates.checkGameStateForWin(scoredState(fourteen, 0), 0, SHORT_WIN_TABLE).winner).to.eq(0);
-      expect(gameStates.checkGameStateForWin(scoredState([], 3), 0, SHORT_WIN_TABLE).winner).to.eq(0);
+      expect(checkGameStateForWin(scoredState(fourteen, 0), 0, STANDARD).gameOver).to.eq(false);
+      expect(checkGameStateForWin(scoredState(fourteen, 0), 0, SHORT_WIN_TABLE).winner).to.eq(0);
+      expect(checkGameStateForWin(scoredState([], 3), 0, SHORT_WIN_TABLE).winner).to.eq(0);
     });
   });
 });

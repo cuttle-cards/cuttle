@@ -1,5 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { defaultOpponentPNum, handLimit } = require('../../../../../utils/variants');
+const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Seven Scuttle',
@@ -33,7 +33,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
@@ -57,7 +58,7 @@ module.exports = {
     result.scrap.push(oneOff, targetCard, ...targetCard.attachments, playedCard);
     targetCard.attachments = [];
 
-    const playerMustDiscard = player.hand.length > handLimit(currentState, ruleSet);
+    const playerMustDiscard = player.hand.length > ruleSet.handLimit;
 
     result = {
       ...result,

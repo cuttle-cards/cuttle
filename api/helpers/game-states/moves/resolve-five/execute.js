@@ -1,6 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { handLimit } = require('../../../../../utils/variants');
-
 module.exports = {
   friendlyName: 'Resolve Five',
 
@@ -32,7 +30,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
@@ -54,7 +53,7 @@ module.exports = {
 
     const cardsToDraw = Math.min(3, result.deck.length);
     player.hand.push(...result.deck.splice(0, cardsToDraw));
-    const playerMustDiscard = player.hand.length > handLimit(currentState, ruleSet);
+    const playerMustDiscard = player.hand.length > ruleSet.handLimit;
 
     result = {
       ...result,

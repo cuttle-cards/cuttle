@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { whoseTurn, handLimit } = require('../../../../../utils/variants');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to discard to hand limit',
@@ -36,7 +36,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
@@ -53,7 +54,7 @@ module.exports = {
 
 
       const player = currentState.players[playedBy];
-      const overflowCount = player.hand.length - handLimit(currentState, ruleSet);
+      const overflowCount = player.hand.length - ruleSet.handLimit;
 
       if (overflowCount <= 0) {
         throw new BadRequestError('game.snackbar.oneOffs.discardToHandLimit.handNotOverLimit');
