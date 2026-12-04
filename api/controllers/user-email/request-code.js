@@ -4,7 +4,18 @@ const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 
 const CODE_TTL_MINUTES = 10;
-const RESEND_COOLDOWN_SECONDS = 60;
+// Wait before each new code, growing with every code sent since the user last verified. Real users
+// rarely get past the first step, but an account that never verifies slows to one code an hour
+const COOLDOWN_STEPS_SECONDS = [ 60, 120, 300, 900, 3600 ];
+// Total codes the app may send per rolling 24 hours, kept under gmail's limit of ~500
+const DEFAULT_DAILY_SEND_CAP = 400;
+
+const cooldownAfter = (unverifiedSends) => {
+  if (unverifiedSends <= 0) {
+    return 0;
+  }
+  return COOLDOWN_STEPS_SECONDS[Math.min(unverifiedSends, COOLDOWN_STEPS_SECONDS.length) - 1];
+};
 
 module.exports = async function (req, res) {
   try {
@@ -22,19 +33,26 @@ module.exports = async function (req, res) {
 
     const userEmail = await UserEmail.findOne({ user: userId });
 
-    // Limit how often a user can request a code
+    // Limit how often this user can request a code. The response says how long is left so the
+    // client can count it down
     const now = dayjs.utc();
-    const isCoolingDown = (row) => row.codeSentAt
-      && now.diff(dayjs.utc(row.codeSentAt), 'second') < RESEND_COOLDOWN_SECONDS;
-    if (userEmail && isCoolingDown(userEmail)) {
-      return res.status(429).json({ message: 'emailPreference.error.tooManyRequests' });
+    const unverifiedSends = userEmail?.unverifiedSends ?? 0;
+    if (userEmail?.codeSentAt) {
+      const retryAfter = cooldownAfter(unverifiedSends) - now.diff(dayjs.utc(userEmail.codeSentAt), 'second');
+      if (retryAfter > 0) {
+        return res.status(429).json({ message: 'emailPreference.error.tooManyRequests', retryAfter });
+      }
     }
 
-    // Also limit each address across all accounts, so new accounts can't be used to send it more
-    // than one code per cooldown
-    const pendingForAddress = await UserEmail.find({ pendingEmail: email, user: { '!=': userId } });
-    if (pendingForAddress.some(isCoolingDown)) {
-      return res.status(429).json({ message: 'emailPreference.error.tooManyRequests' });
+    // Stop all sends once the daily cap is reached, before the provider cuts us off and before
+    // more unwanted emails go out
+    const dailyCap = Number(process.env.EMAIL_SEND_DAILY_CAP) || DEFAULT_DAILY_SEND_CAP;
+    const windowStart = now.subtract(24, 'hour').toDate();
+    await EmailSend.destroy({ createdAt: { '<': windowStart } });
+    const sentToday = await EmailSend.count({ createdAt: { '>=': windowStart } });
+    if (sentToday >= dailyCap) {
+      sails.log.error(`Verification emails paused: ${sentToday} sent in the last 24 hours (cap ${dailyCap})`);
+      return res.status(503).json({ message: 'emailPreference.error.sendingPaused' });
     }
 
     const code = crypto.randomInt(0, 1_000_000).toString()
@@ -45,6 +63,7 @@ module.exports = async function (req, res) {
       codeExpiresAt: now.add(CODE_TTL_MINUTES, 'minute').toDate(),
       codeSentAt: now.toDate(),
       attempts: 0,
+      unverifiedSends: unverifiedSends + 1,
       // Staged like pendingEmail, so abandoning verification doesn't change the stored opt-in
       pendingPromotional: promotional,
     };
@@ -66,21 +85,26 @@ module.exports = async function (req, res) {
       }
     }
     if (!claimed) {
-      return res.status(429).json({ message: 'emailPreference.error.tooManyRequests' });
+      return res.status(429).json({
+        message: 'emailPreference.error.tooManyRequests',
+        retryAfter: cooldownAfter(unverifiedSends + 1),
+      });
     }
 
+    const sendLog = await EmailSend.create({ user: userId }).fetch();
     try {
       await sails.helpers.email.sendVerificationEmail(email, code);
     } catch (err) {
-      // Don't hold the user in the cooldown for a code they never got. Matching on this request's
-      // code hash means a newer request's cooldown is never cleared, and leaving the hash in place
-      // keeps the claim above guarding parallel requests
+      // Don't hold the user in the cooldown, or count toward the cap, for a code they never got.
+      // Matching on this request's code hash means a newer request's state is never undone, and
+      // leaving the hash in place keeps the claim above guarding parallel requests
       await UserEmail.updateOne({ id: claimed.id, verificationCode: claimed.verificationCode })
-        .set({ codeSentAt: null });
+        .set({ codeSentAt: null, unverifiedSends });
+      await EmailSend.destroyOne({ id: sendLog.id });
       throw err;
     }
 
-    return res.ok();
+    return res.ok({ retryAfter: cooldownAfter(unverifiedSends + 1) });
   } catch (err) {
     sails.log.error(err);
     return res.badRequest({ message: 'emailPreference.error.sendFailed' });

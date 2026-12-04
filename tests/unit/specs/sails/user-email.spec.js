@@ -90,6 +90,9 @@ describe('User preferred email', () => {
     await agent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
     const res = await agent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
     expect(res.statusCode).toBe(429);
+    expect(res.body.message).toBe('emailPreference.error.tooManyRequests');
+    expect(res.body.retryAfter).toBeGreaterThan(55);
+    expect(res.body.retryAfter).toBeLessThanOrEqual(60);
   });
 
   it('Rejects wrong codes and locks after 5 attempts', async () => {
@@ -151,9 +154,6 @@ describe('User preferred email', () => {
     const { agent: firstAgent, userId: firstId } = await signup('firstUser');
     const { agent: secondAgent, userId: secondId } = await signup('secondUser');
     await firstAgent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
-    // Let the address's cooldown pass so the second account can be sent a code too
-    await UserEmail.updateOne({ user: firstId }).set({ codeSentAt: dayjs.utc().subtract(1, 'hour')
-      .toDate() });
     const secondCode = await secondAgent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
     expect(secondCode.statusCode).toBe(200);
 
@@ -198,27 +198,87 @@ describe('User preferred email', () => {
 
     const row = await UserEmail.findOne({ user: userId });
     expect(row.codeSentAt).toBeNull();
+    expect(row.unverifiedSends).toBe(0);
+    expect(await EmailSend.count({})).toBe(0);
     const retry = await agent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
     expect(retry.statusCode).toBe(200);
   });
 
-  it('Limits codes to an address across accounts', async () => {
-    const { agent: firstAgent, userId: firstId } = await signup('firstUser');
+  it('Does not let another account block an address', async () => {
+    const { agent: firstAgent } = await signup('firstUser');
     const { agent: secondAgent } = await signup('secondUser');
     await firstAgent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
 
-    // A different account can't send the same address another code during the cooldown
-    const blocked = await secondAgent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
-    expect(blocked.statusCode).toBe(429);
-    const otherAddress = await secondAgent.post('/api/user/email/request-code').send({ email: 'other@example.com' });
-    expect(otherAddress.statusCode).toBe(200);
+    // Each account has its own cooldown, so one account requesting an address can't lock out
+    // its real owner
+    const res = await secondAgent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
+    expect(res.statusCode).toBe(200);
+  });
 
-    await UserEmail.updateOne({ user: firstId }).set({ codeSentAt: dayjs.utc().subtract(1, 'hour')
-      .toDate() });
-    await UserEmail.updateOne({ user: { '!=': firstId } }).set({ codeSentAt: dayjs.utc().subtract(1, 'hour')
-      .toDate() });
-    const afterCooldown = await secondAgent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
-    expect(afterCooldown.statusCode).toBe(200);
+  it('Waits longer after each unverified code', async () => {
+    const { agent, userId } = await signup('myUser');
+    const sendCode = () => agent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
+    // Pretend the last code went out this many seconds ago
+    const lastSentAgo = (seconds) => UserEmail.updateOne({ user: userId })
+      .set({ codeSentAt: dayjs.utc().subtract(seconds, 'second')
+        .toDate() });
+
+    const first = await sendCode();
+    expect(first.body.retryAfter).toBe(60);
+
+    // Each unverified send lengthens the wait: 60s, 2m, 5m, 15m, then 1h from then on
+    for (const [ waited, nextWait ] of [ [ 61, 120 ], [ 121, 300 ], [ 301, 900 ], [ 901, 3600 ], [ 3601, 3600 ] ]) {
+      await lastSentAgo(waited - 2);
+      const tooSoon = await sendCode();
+      expect(tooSoon.statusCode).toBe(429);
+      await lastSentAgo(waited);
+      const res = await sendCode();
+      expect(res.statusCode).toBe(200);
+      expect(res.body.retryAfter).toBe(nextWait);
+    }
+  });
+
+  it('Resets the wait after a successful verification', async () => {
+    const { agent, userId } = await signup('myUser');
+    await agent.post('/api/user/email/request-code').send({ email: 'first@example.com' });
+    await UserEmail.updateOne({ user: userId }).set({ unverifiedSends: 4 });
+    await agent.post('/api/user/email/verify').send({ code: await setKnownCode(userId) });
+
+    const row = await UserEmail.findOne({ user: userId });
+    expect(row.unverifiedSends).toBe(0);
+    const res = await agent.post('/api/user/email/request-code').send({ email: 'second@example.com' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.retryAfter).toBe(60);
+  });
+
+  it('Stops sending once the daily cap is reached', async () => {
+    const { agent: firstAgent } = await signup('firstUser');
+    const { agent: secondAgent } = await signup('secondUser');
+    const { agent: thirdAgent } = await signup('thirdUser');
+    const previousCap = process.env.EMAIL_SEND_DAILY_CAP;
+    process.env.EMAIL_SEND_DAILY_CAP = '2';
+    try {
+      expect((await firstAgent.post('/api/user/email/request-code').send({ email: 'a@example.com' })).statusCode)
+        .toBe(200);
+      expect((await secondAgent.post('/api/user/email/request-code').send({ email: 'b@example.com' })).statusCode)
+        .toBe(200);
+      const capped = await thirdAgent.post('/api/user/email/request-code').send({ email: 'c@example.com' });
+      expect(capped.statusCode).toBe(503);
+      expect(capped.body.message).toBe('emailPreference.error.sendingPaused');
+
+      // Sends older than 24 hours no longer count
+      await EmailSend.update({}).set({ createdAt: dayjs.utc().subtract(25, 'hour')
+        .toDate() });
+      const afterWindow = await thirdAgent.post('/api/user/email/request-code').send({ email: 'c@example.com' });
+      expect(afterWindow.statusCode).toBe(200);
+      expect(await EmailSend.count({})).toBe(1);
+    } finally {
+      if (previousCap === undefined) {
+        delete process.env.EMAIL_SEND_DAILY_CAP;
+      } else {
+        process.env.EMAIL_SEND_DAILY_CAP = previousCap;
+      }
+    }
   });
 
   it('Sends only one code when requests race', async () => {

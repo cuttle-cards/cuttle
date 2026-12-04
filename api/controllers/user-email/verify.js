@@ -55,6 +55,7 @@ module.exports = async function (req, res) {
         verificationCode: null,
         codeExpiresAt: null,
         attempts: 0,
+        unverifiedSends: 0,
       });
     } catch (err) {
       // Postgres unique index caught a concurrent verification of the same email
@@ -69,6 +70,7 @@ module.exports = async function (req, res) {
 
     return res.ok({ email: saved.email, promotional: saved.promotional });
   } catch (err) {
-    return res.badRequest(err);
+    sails.log.error(err);
+    return res.badRequest({ message: 'emailPreference.error.verifyFailed' });
   }
 };

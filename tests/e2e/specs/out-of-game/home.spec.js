@@ -956,6 +956,21 @@ describe('Email Preference Dialog', () => {
     cy.get('[data-cy=email-preference-dialog]').should('contain', 'sent@example.com');
   });
 
+  it('Keeps Send Code disabled during the cooldown after going back', () => {
+    cy.intercept('POST', '/api/user/email/request-code', { statusCode: 200, body: { retryAfter: 120 } });
+    cy.vueRoute('/');
+
+    cy.get('[data-cy=email-preference-input] input').type('typo@example.com');
+    cy.get('[data-cy=email-preference-send-code]').click();
+    cy.get('[data-cy=email-preference-resend]').should('be.disabled')
+      .and('contain', '1:5');
+
+    // Going back to fix the address shows the same countdown on Send Code
+    cy.get('[data-cy=email-preference-back]').click();
+    cy.get('[data-cy=email-preference-send-code]').should('be.disabled')
+      .and('contain', '1:5');
+  });
+
   it('Shows an error when the email is already in use', () => {
     // A taken address only fails at verify, so requesting the code can't reveal it
     cy.intercept('POST', '/api/user/email/request-code', { statusCode: 200, body: {} });

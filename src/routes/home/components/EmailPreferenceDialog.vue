@@ -93,10 +93,10 @@
         color="primary"
         variant="flat"
         :loading="loading"
-        :disabled="!isEmailFormValid"
+        :disabled="!isEmailFormValid || resendCooldown > 0"
         data-cy="email-preference-send-code"
       >
-        {{ t('emailPreference.sendCode') }}
+        {{ sendCodeText }}
       </v-btn>
       <v-btn
         v-else
@@ -179,13 +179,26 @@ function errorText(err, fallbackKey) {
   return te(key) ? t(key) : t(fallbackKey);
 }
 
+// Cooldowns can last up to an hour, so show them as m:ss
+const cooldownTime = computed(() => {
+  const minutes = Math.floor(resendCooldown.value / 60);
+  const seconds = String(resendCooldown.value % 60).padStart(2, '0');
+  return `${minutes}:${seconds}`;
+});
+
 const resendText = computed(() => (resendCooldown.value > 0
-  ? t('emailPreference.resendIn', { seconds: resendCooldown.value })
+  ? t('emailPreference.resendIn', { time: cooldownTime.value })
   : t('emailPreference.resend')));
 
-function startCooldown() {
+// The cooldown also applies to sending a code for a different address after going back
+const sendCodeText = computed(() => (resendCooldown.value > 0
+  ? t('emailPreference.sendCodeIn', { time: cooldownTime.value })
+  : t('emailPreference.sendCode')));
+
+// Counts down the seconds the server says are left before another code can be requested
+function startCooldown(seconds = RESEND_COOLDOWN_SECONDS) {
   clearInterval(cooldownTimer);
-  resendCooldown.value = RESEND_COOLDOWN_SECONDS;
+  resendCooldown.value = seconds;
   cooldownTimer = setInterval(() => {
     resendCooldown.value--;
     if (resendCooldown.value <= 0) {
@@ -202,13 +215,16 @@ async function sendCode() {
   errorMessage.value = '';
   const request = { email: email.value.trim(), promotional: promotional.value };
   try {
-    await authStore.requestEmailCode(request.email, request.promotional);
+    const { retryAfter } = await authStore.requestEmailCode(request.email, request.promotional);
     submitted.value = request;
     code.value = '';
     step.value = STEPS.CODE;
-    startCooldown();
+    startCooldown(retryAfter);
   } catch (err) {
     errorMessage.value = errorText(err, 'emailPreference.error.sendFailed');
+    if (err.retryAfter) {
+      startCooldown(err.retryAfter);
+    }
   } finally {
     loading.value = false;
   }
@@ -219,10 +235,15 @@ async function resendCode() {
   loading.value = true;
   errorMessage.value = '';
   try {
-    await authStore.requestEmailCode(submitted.value.email, submitted.value.promotional);
-    startCooldown();
+    const { retryAfter } = await authStore.requestEmailCode(submitted.value.email, submitted.value.promotional);
+    // The old code no longer works, so don't let it be submitted
+    code.value = '';
+    startCooldown(retryAfter);
   } catch (err) {
     errorMessage.value = errorText(err, 'emailPreference.error.sendFailed');
+    if (err.retryAfter) {
+      startCooldown(err.retryAfter);
+    }
   } finally {
     loading.value = false;
     resending.value = false;
@@ -233,9 +254,12 @@ async function verifyCode() {
   loading.value = true;
   errorMessage.value = '';
   try {
-    await authStore.verifyEmailCode(code.value);
+    const applied = await authStore.verifyEmailCode(code.value);
     show.value = false;
-    snackbarStore.alert(t('emailPreference.verified'), 'success');
+    // Not applied if the user switched accounts while verifying, so don't claim success
+    if (applied) {
+      snackbarStore.alert(t('emailPreference.verified'), 'success');
+    }
   } catch (err) {
     errorMessage.value = errorText(err, 'emailPreference.error.verifyFailed');
   } finally {

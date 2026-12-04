@@ -51,6 +51,15 @@ module.exports = {
       columnType: 'integer',
       defaultsTo: 0,
     },
+    /**
+     * Codes sent since this user last verified an email. Each one lengthens the wait before the
+     * next send, and verifying resets it
+     */
+    unverifiedSends: {
+      type: 'number',
+      columnType: 'integer',
+      defaultsTo: 0,
+    },
     promotional: {
       type: 'boolean',
       defaultsTo: false,

@@ -184,10 +184,15 @@ export const useAuthStore = defineStore('auth', {
         body: JSON.stringify({ email, promotional }),
         credentials: 'include',
       });
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.message ?? 'emailPreference.error.sendFailed');
+        const error = new Error(data.message ?? 'emailPreference.error.sendFailed');
+        // Seconds left in the cooldown when the server rejects the request for it
+        error.retryAfter = data.retryAfter;
+        throw error;
       }
+      // Seconds until another code can be requested
+      return { retryAfter: data.retryAfter };
     },
     async verifyEmailCode(code) {
       const { authVersion } = this;
@@ -204,12 +209,13 @@ export const useAuthStore = defineStore('auth', {
         throw new Error(data.message ?? 'emailPreference.error.verifyFailed');
       }
       // Don't apply the result to a different account if the user logged out or switched
-      // accounts while this was pending
+      // accounts while this was pending. Returns whether the result was applied
       if (authVersion !== this.authVersion) {
-        return;
+        return false;
       }
       this.email = data.email;
       this.promotional = data.promotional;
+      return true;
     },
     async oAuth(provider) {
       const url = `${import.meta.env.VITE_API_URL}/api/user/${provider}/redirect`;
