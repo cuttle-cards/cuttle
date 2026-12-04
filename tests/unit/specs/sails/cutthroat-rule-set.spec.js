@@ -6,7 +6,15 @@ import GamePhase from '../../../../utils/GamePhase.json';
 import GameStatus from '../../../../utils/GameStatus.json';
 import MoveType from '../../../../utils/MoveType.json';
 import CUTTHROAT_JSON from '../../../../utils/variants/cutthroat.json';
-import { STANDARD, CUTTHROAT, resolveRuleSet, pointsToWin } from '../../../../utils/variants';
+import {
+  STANDARD,
+  CUTTHROAT,
+  PLAYER_COUNTS,
+  VARIANT_FLAGS,
+  resolveRuleSet,
+  resolveRuleVariants,
+  pointsToWin,
+} from '../../../../utils/variants';
 
 const PASSWORD = 'myPassword1';
 
@@ -130,8 +138,44 @@ describe('Resolving a rule set', () => {
       .to.throw('Unknown rule variant wildcards');
   });
 
+  it('Rejects a flag that isn\'t a boolean', () => {
+    [ 'true', 1, 0, {} ].forEach((jokers) => {
+      expect(() => resolveRuleSet({ playerCount: 3, ruleVariants: { jokers } }), String(jokers))
+        .to.throw('Rule variant jokers must be true or false');
+    });
+  });
+
   it('Rejects a player count no rule set seats', () => {
     expect(() => resolveRuleSet({ playerCount: 4 })).to.throw('No rule set seats 4 players');
+  });
+});
+
+describe('Rule variant flags', () => {
+  it('Fills in every flag, from ruleVariants or its default', () => {
+    expect(resolveRuleVariants(2, {})).to.deep.eq({ jokers: false });
+    expect(resolveRuleVariants(3, undefined)).to.deep.eq({ jokers: true });
+    expect(resolveRuleVariants(3, { jokers: true })).to.deep.eq({ jokers: true });
+  });
+
+  it('Has a policy for every flag at every player count', () => {
+    Object.entries(VARIANT_FLAGS).forEach(([ flag, policies ]) => {
+      expect(Object.keys(policies).map(Number), flag).to.deep.eq(PLAYER_COUNTS);
+      Object.values(policies).forEach((policy) => {
+        expect(typeof policy.default, flag).to.eq('boolean');
+        expect(typeof policy.toggleable, flag).to.eq('boolean');
+      });
+    });
+  });
+
+  // Until the resolver composes a flag's effects, each base rule set must already hold its player
+  // count's defaults, or a game would be played with a flag its rule set doesn't reflect
+  it('Builds each rule set with its player count\'s flag defaults', () => {
+    [ STANDARD, CUTTHROAT ].forEach((ruleSet) => {
+      Object.entries(VARIANT_FLAGS).forEach(([ flag, policies ]) => {
+        expect(ruleSet[flag], `${flag} at ${ruleSet.playerCount} players`)
+          .to.eq(policies[ruleSet.playerCount].default);
+      });
+    });
   });
 });
 
@@ -240,6 +284,18 @@ describe('Freezing a game\'s rule variants', () => {
     expect(resolveRuleSet(standard)).to.eq(STANDARD);
   });
 
+  it('Stores every flag\'s value, so a game doesn\'t depend on today\'s defaults', async () => {
+    const cutthroat = await Game.create({ name: 'Test Game', playerCount: 3 }).fetch();
+    expect((await Game.findOne({ id: cutthroat.id })).ruleVariants).to.deep.eq({ jokers: true });
+    const standard = await Game.create({ name: 'Test Game' }).fetch();
+    expect((await Game.findOne({ id: standard.id })).ruleVariants).to.deep.eq({ jokers: false });
+  });
+
+  it('Reads a game created before a flag existed with the flag\'s default', () => {
+    expect(resolveRuleSet({ playerCount: 2, ruleVariants: {} })).to.eq(STANDARD);
+    expect(resolveRuleSet({ playerCount: 3, ruleVariants: {} })).to.eq(CUTTHROAT);
+  });
+
   it('Refuses to change a game\'s rule variants or player count once created', async () => {
     const game = await Game.create({ name: 'Test Game', playerCount: 3 }).fetch();
     await expect(Game.updateOne({ id: game.id }).set({ ruleVariants: { jokers: false } }))
@@ -249,6 +305,6 @@ describe('Freezing a game\'s rule variants', () => {
 
     const unchanged = await Game.findOne({ id: game.id });
     expect(unchanged.playerCount).to.eq(3);
-    expect(unchanged.ruleVariants).to.deep.eq({});
+    expect(unchanged.ruleVariants).to.deep.eq({ jokers: true });
   });
 });

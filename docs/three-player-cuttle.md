@@ -223,6 +223,15 @@ effective rule set**. `Game.playerCount` and `Game.ruleVariants` (e.g. `{ jokers
 single place composition and interaction rules live -- jokers change deck size, which in turn
 affects stalemate dynamics.
 
+**Flags have a policy per player count.** Each `ruleVariants` flag is a boolean with, per player
+count, a `default` and whether it is `toggleable` (`VARIANT_FLAGS` in `utils/variants`). A flag that
+isn't toggleable at a player count only ever takes its default, so it is fixed there; jokers are
+fixed off at two players and on at three. Creation fills in every flag, so a stored game says what it
+was played with and never depends on a later default. A game created before a flag existed lacks it,
+and reads its default: that is each flag's legacy read rule, so a new flag's default must be what
+those games were played with. Each base rule set is built with its player count's defaults; a flag
+that becomes toggleable needs the resolver to compose its effects (for jokers, the deck) first.
+
 **Not every rule value is a flag.** Some are derived by the resolver rather than chosen.
 `revealHandsOnEmptyDeck` is `playerCount === 2`: the reveal is a convenience for information a
 player could already deduce, and the deduction only holds when exactly one opponent's hand is
@@ -1394,6 +1403,7 @@ legacy game across the deploy:
 | `oneOffTargetPNum` | the non-caster, when `oneOff` is a Two, Four or Nine (1c) |
 | `pXSeenCards` | empty — exact, since promotion keeps the sets empty at two players (2a) |
 | `p2*` | null, meaning no third seat — exact, since every row before 2a is two-player (2a) |
+| a `ruleVariants` flag on `Game` | the flag's default for the game's player count (3a) |
 
 ### Found along the way
 
