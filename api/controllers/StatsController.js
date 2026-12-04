@@ -1,6 +1,7 @@
 const dayjs = require('dayjs');
 const Result = require('../../types/Result.es5');
 const GameStatus = require('../../utils/GameStatus.json');
+const { seatsOf } = require('../../utils/variants');
 
 /////////////
 // Helpers //
@@ -10,8 +11,7 @@ function computeUsageStats(games, season) {
   games.forEach((game) => {
     const weekNum = dayjs(game.updatedAt).diff(season.startTime, 'week');
     season.gameCounts[weekNum]++;
-    season.uniquePlayersPerWeek[weekNum].add(game.p0);
-    season.uniquePlayersPerWeek[weekNum].add(game.p1);
+    seatsOf(game).forEach((pNum) => season.uniquePlayersPerWeek[weekNum].add(game[`p${pNum}`]));
   });
 }
 
@@ -164,7 +164,7 @@ module.exports = {
         endTime: { '<': currentSeason.endTime },
       });
       const currentSeasonGames = Game.find({
-        select: [ 'updatedAt', 'p0', 'p1' ],
+        select: [ 'updatedAt', 'playerCount', 'p0', 'p1', 'p2' ],
         where: {
           status: GameStatus.FINISHED,
           updatedAt: {
@@ -194,7 +194,7 @@ module.exports = {
         endTime: { '<': requestedSeason.endTime },
       });
       const requestedSeasonGames = Game.find({
-        select: [ 'updatedAt', 'p0', 'p1' ],
+        select: [ 'updatedAt', 'playerCount', 'p0', 'p1', 'p2' ],
         where: {
           status: GameStatus.FINISHED,
           updatedAt: {

@@ -2,6 +2,7 @@ const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 const GameStatus = require('../../utils/GameStatus.json');
+const { seatsOf } = require('../../utils/variants');
 
 module.exports = {
   friendlyName: 'Find Open Games',
@@ -17,22 +18,19 @@ module.exports = {
         createdAt: { '>=': recentUpdateThreshhold },
       })
         .populate('p0')
-        .populate('p1');
+        .populate('p1')
+        .populate('p2');
 
       games = games.map((game) => {
-        const players = [];
-        if (game.p0) {
-          players.push({ username: game.p0.username });
-        }
-        if (game.p1) {
-          players.push({ username: game.p1.username });
-        }
+        const seats = seatsOf(game);
+        const players = seats
+          .filter((pNum) => game[`p${pNum}`])
+          .map((pNum) => ({ username: game[`p${pNum}`].username }));
         const formattedGame = {
           ...game,
           players,
         };
-        delete game.p0;
-        delete game.p1;
+        seats.forEach((pNum) => delete game[`p${pNum}`]);
         return formattedGame;
       });
 

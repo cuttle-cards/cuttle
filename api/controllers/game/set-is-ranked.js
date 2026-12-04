@@ -1,4 +1,4 @@
-const { canBeRanked } = require('../../../utils/variants');
+const { canBeRanked, seatOf } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   try {
@@ -7,8 +7,7 @@ module.exports = async function (req, res) {
     const game = await Game.findOne({ id: req.params.gameId });
 
     // Must be in this game
-    const playerIds = [ game.p0, game.p1 ].filter((val) => !!val);
-    if (!playerIds.includes(req.session.usr)) {
+    if (seatOf(game, req.session.usr) === null) {
       return res.forbidden({ message: 'You are not a player in this game!' });
     }
 
