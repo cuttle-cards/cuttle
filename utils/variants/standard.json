@@ -2,5 +2,8 @@
   "playerCount": 2,
   "handLimit": 8,
   "winThresholds": [ 21, 14, 10, 5, 0 ],
+  "deal": [ 5, 6 ],
+  "jokers": false,
+  "disallowedMoveTypes": [],
   "revealHandsOnEmptyDeck": true
 }

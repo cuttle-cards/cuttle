@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { Card } from '../../fixtures/Card';
 import GameStatus from '../../../../utils/GameStatus.json';
+import { CUTTHROAT } from '../../../../utils/variants';
 
 dayjs.extend(utc);
 
@@ -184,19 +185,18 @@ describe('Three-player seat lists', () => {
       expect(await latestRow(game.id)).to.eq(undefined);
     });
 
-    // No rule set seats three players until 3a (#1504), so publishing the staged state still fails
-    it('Stages the third player\'s cards, then is stopped only by the missing rule set', async () => {
+    it('Stages the third player\'s cards, dealing the rest of the cutthroat deck', async () => {
       const game = await createGame();
-      const { body } = await request(globalThis.sailsApp).post(`/api/game/${game.id}/game-state`)
+      await request(globalThis.sailsApp).post(`/api/game/${game.id}/game-state`)
         .send({ ...fixture, p2Hand: [ Card.ACE_OF_HEARTS ], p2SeenCards: [ Card.TWO_OF_CLUBS ] })
-        .expect(400);
-      expect(body.message).to.include('No rule set seats 3 players yet');
+        .expect(200);
 
-      const { players: staged, deck } = sails.helpers.gameStates.unpackGamestate(await latestRow(game.id));
+      const { players: staged, deck } = sails.helpers.gameStates.unpackGamestate(await latestRow(game.id), CUTTHROAT);
       expect(staged.map(({ hand }) => hand.map(({ id }) => id))).to.deep.eq([ [ 'AC' ], [ 'AD' ], [ 'AH' ] ]);
       expect(staged[2].seenCards.map(({ id }) => id)).to.deep.eq([ '2C' ]);
       // A seen card stays where it is rather than being taken out of the deal
       expect(deck.some(({ id }) => id === '2C')).to.eq(true);
+      expect(deck.filter(({ id }) => [ 'XR', 'XB' ].includes(id))).to.have.length(2);
     });
   });
 });

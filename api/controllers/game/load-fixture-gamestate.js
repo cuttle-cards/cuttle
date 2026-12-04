@@ -1,7 +1,6 @@
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
-const DeckIds = require('../../../utils/DeckIds.json');
-const { seatsOf, targetsPlayer, defaultOpponentPNum } = require('../../../utils/variants');
+const { seatsOf, targetsPlayer, defaultOpponentPNum, resolveRuleSet } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   try {
@@ -45,8 +44,9 @@ module.exports = async function (req, res) {
       .flatMap(([ , cards ]) => cards)
       .map(({ id }) => id));
 
+    const ruleSet = resolveRuleSet(game);
     const unusedCards = _.shuffle(
-      DeckIds.filter((id) => !allFixtureCards.has(id)).map((id) =>
+      ruleSet.deckIds.filter((id) => !allFixtureCards.has(id)).map((id) =>
         convertStrToCard(id),
       )
     );
@@ -91,11 +91,11 @@ module.exports = async function (req, res) {
       targetCard: null,
     };
 
-    const gameStateRow = await saveGamestate(gameState);
-    gameState = unpackGamestate(gameStateRow);
+    const gameStateRow = await saveGamestate(gameState, ruleSet);
+    gameState = unpackGamestate(gameStateRow, ruleSet);
     // add newest GameStateRow to game in memory instead of re-querying
     game.gameStates.push(gameStateRow);
-    await publishGameState(game, gameState);
+    await publishGameState(game, gameState, ruleSet);
 
     return res.ok(gameState);
   } catch (err) {

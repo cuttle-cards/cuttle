@@ -282,7 +282,7 @@ those ids. Same self-describing principle as the encoding discriminator and the 
 | Layer | Variant-aware? |
 |---|---|
 | `convertStrToCard` / `convertCardToStr` | **No** -- accepts the full possible alphabet |
-| `deal-cards.js`, `validate-all-cards.js` | **Yes** -- which cards exist. `validate-all-cards.js` currently builds its expected set from the static `DeckIds` import, a hardcoded 52 |
+| `deal-cards.js`, `validate-all-cards.js` | **Yes** -- which cards exist, from the rule set's `deckIds` (3a). Save and unpack take the rule set so `validate-all-cards.js` can check against it |
 | Rules helpers | **Yes** -- how cards behave |
 
 **Two properties to enforce.** `ruleVariants` is frozen at creation, like `rulesVersion` --
@@ -1214,6 +1214,11 @@ game is created, and `ruleVariants` is frozen from then on. `deal-cards.js` deal
 and `move.js` enforces `disallowedMoveTypes`. The winner write in `finish-game.js:28-32` maps the winning pNum to `game.p0.id`/`game.p1.id`, so a p2
 win needs a seat lookup (sweep C8).
 
+Dealing the jokers means the deck check moves here from 3d: `validate-all-cards.js` runs inside
+`validateGamestate` on every save and unpack, so `saveGamestate`, `unpackGamestate`,
+`validateGamestate` and `validateAllCards` all take the rule set as a required argument, and the
+expected set is the rule set's `deckIds`. Until 3d the jokers are dealt but cannot be played.
+
 #### 3b. Cross-board targeting
 
 Cross-board targeting is where `targetPNum` enters the move request bodies for `jack`, `scuttle`,
@@ -1281,9 +1286,9 @@ Settled in [Stacks and jokers](#stacks-and-jokers); the engine work:
   to the target's base and move the base to the joker player's array.
 - `seven-discard`: "both jacks are unplayable" becomes "neither revealed card can legally be
   played", which also supersedes the sweep's C4 note.
-- `validate-all-cards.js`: a 54-card expected set from the rule set's `deckIds` rather than the
-  static `DeckIds`, and attachments allowed on face-card bases (it currently throws on any
-  non-point card with attachments).
+- `validate-all-cards.js`: attachments allowed on face-card bases (it currently throws on any
+  non-point card with attachments). Its expected set already comes from the rule set's `deckIds`
+  (3a).
 - `find-target-card.js` and `is-top-jack.js` search face-card stacks too; today both look only at
   `player.points`.
 - `oneOffTargetType` (`GameStateRow.js:156`, `isIn: ['point', 'jack', 'faceCard']`) gains

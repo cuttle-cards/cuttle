@@ -3,7 +3,7 @@ import { Card } from '../../fixtures/Card';
 import { points } from '../../fixtures/gameStates/points';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
-import { STANDARD } from '../../../../utils/variants';
+import { STANDARD, CUTTHROAT } from '../../../../utils/variants';
 
 // A main-phase state on turn 0 (p0's turn) with nothing revealed yet. p0 and p1 override each player
 function baseState({ p0, p1, ...overrides } = {}) {
@@ -45,7 +45,8 @@ function threePlayerState(overrides = {}) {
   });
 }
 
-// Three-player rules for synthetic states; the cutthroat rule set itself arrives in 3a (#1504)
+// Three players under otherwise standard rules, so these tests isolate the player count from
+// cutthroat's other rule changes
 const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
 
 const ids = (cards) => cards.map(({ id }) => id);
@@ -262,9 +263,9 @@ describe('Revealed cards', () => {
       expect(seenBy(result)).to.deep.eq([ [ 'AH' ], [ 'AC' ], [] ]);
     });
 
-    it('Keeps hands hidden on an empty deck when the rule set doesn\'t reveal them', () => {
+    it('Keeps hands hidden on an empty deck in cutthroat', () => {
       const state = threePlayerState({ deck: [ Card.TWO_OF_CLUBS ], turn: 1 });
-      const result = play(state, { moveType: MoveType.DRAW }, 1, { ...THREE_PLAYERS, revealHandsOnEmptyDeck: false });
+      const result = play(state, { moveType: MoveType.DRAW }, 1, CUTTHROAT);
       expect(result.deck).to.deep.eq([]);
       expect(result.revealedCards).to.deep.eq([]);
     });

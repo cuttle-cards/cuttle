@@ -3,6 +3,7 @@ import { Card } from '../../fixtures/Card';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
 import STANDARD_JSON from '../../../../utils/variants/standard.json';
+import DeckIds from '../../../../utils/DeckIds.json';
 import { STANDARD, pointsToWin } from '../../../../utils/variants';
 
 // Rule sets that differ from the standard rules, so a test can tell a value read from the rule set
@@ -79,13 +80,17 @@ describe('Variant-parameterized rule set config', () => {
       expect(STANDARD.winThresholds).to.deep.eq([ 21, 14, 10, 5, 0 ]);
     });
 
-    it('Matches the JSON the client imports', () => {
-      expect(STANDARD).to.deep.eq(STANDARD_JSON);
+    it('Matches the JSON the client imports, plus the 52-card deck', () => {
+      const { deckIds, ...rest } = STANDARD;
+      expect(rest).to.deep.eq(STANDARD_JSON);
+      expect(deckIds).to.deep.eq(DeckIds);
     });
 
-    it('Is frozen, including the win table', () => {
+    it('Is frozen, including its lists', () => {
       expect(Object.isFrozen(STANDARD)).to.eq(true);
-      expect(Object.isFrozen(STANDARD.winThresholds)).to.eq(true);
+      [ 'winThresholds', 'deal', 'disallowedMoveTypes', 'deckIds' ].forEach((field) => {
+        expect(Object.isFrozen(STANDARD[field]), field).to.eq(true);
+      });
     });
   });
 

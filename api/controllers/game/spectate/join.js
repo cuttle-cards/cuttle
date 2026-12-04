@@ -1,5 +1,5 @@
 const GameStatus = require('../../../../utils/GameStatus.json');
-const { seatsOf, seatOf } = require('../../../../utils/variants');
+const { seatsOf, seatOf, resolveRuleSet } = require('../../../../utils/variants');
 
 module.exports = async function (req, res) {
   let { gameId } = req.params;
@@ -67,8 +67,9 @@ module.exports = async function (req, res) {
           message: `Could not find game state ${gameStateIndex} for game ${game.id}`
         });
     }
-    const gameState = unpackGamestate(game.gameStates.at(gameStateIndex));
-    const socketEvents = await createSocketEvents(game, gameState);
+    const ruleSet = resolveRuleSet(game);
+    const gameState = unpackGamestate(game.gameStates.at(gameStateIndex), ruleSet);
+    const socketEvents = await createSocketEvents(game, gameState, ruleSet);
 
     // Spectators of a finished game can jump between the games of its match; live
     // games skip this so the per-move path stays a single lookup

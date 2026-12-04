@@ -2,11 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import request from 'supertest';
 import { createRequire } from 'node:module';
 import { Card } from '../../fixtures/Card';
-import DeckIds from '../../../../utils/DeckIds.json';
 import GamePhase from '../../../../utils/GamePhase.json';
 import GameStatus from '../../../../utils/GameStatus.json';
 import MoveType from '../../../../utils/MoveType.json';
-import { seatsOf, seatOf, canBeRanked, resolveRuleSet, STANDARD } from '../../../../utils/variants';
+import { seatsOf, seatOf, canBeRanked, resolveRuleSet, STANDARD, CUTTHROAT } from '../../../../utils/variants';
 
 const require = createRequire(import.meta.url);
 const leaveLobby = require('../../../../api/controllers/game/leave-lobby');
@@ -68,9 +67,10 @@ describe('Seats and rule sets', () => {
     expect(canBeRanked({ playerCount: 3 })).to.eq(false);
   });
 
-  it('Refuses to resolve a rule set for three players until one exists', () => {
+  it('Resolves the rule set from the number of seats', () => {
     expect(resolveRuleSet({ playerCount: 2 })).to.eq(STANDARD);
-    expect(() => resolveRuleSet({ playerCount: 3 })).to.throw('No rule set seats 3 players yet');
+    expect(resolveRuleSet({ playerCount: 3 })).to.eq(CUTTHROAT);
+    expect(() => resolveRuleSet({ playerCount: 4 })).to.throw('No rule set seats 4 players');
   });
 });
 
@@ -156,20 +156,28 @@ describe('Three-player lobby', () => {
   });
 
   describe('Readying', () => {
-    it('Lets every seat ready, but refuses to start until a rule set seats three players', async () => {
+    it('Starts once every seat is ready, dealing five cards each from the cutthroat deck', async () => {
       const game = await fillGame();
-      const dealCards = vi.spyOn(sails.helpers.gameStates, 'dealCards');
 
       await players[2].agent.post(`/api/game/${game.id}/ready`).expect(200);
       await players[0].agent.post(`/api/game/${game.id}/ready`).expect(200);
-      const { body } = await players[1].agent.post(`/api/game/${game.id}/ready`).expect(400);
-      expect(body.message).to.eq('3-player games can\'t be started yet');
+      expect((await Game.findOne({ id: game.id })).status).to.eq(GameStatus.CREATED);
+      await players[1].agent.post(`/api/game/${game.id}/ready`).expect(200);
 
-      const readiedGame = await Game.findOne({ id: game.id });
-      expect(readiedGame.status).to.eq(GameStatus.CREATED);
-      expect([ readiedGame.p0Ready, readiedGame.p1Ready, readiedGame.p2Ready ]).to.deep.eq([ true, false, true ]);
-      expect(dealCards).not.toHaveBeenCalled();
-      expect(readiedGame.lock).to.eq(null);
+      const startedGame = await Game.findOne({ id: game.id }).populate('gameStates');
+      expect(startedGame.status).to.eq(GameStatus.STARTED);
+      expect([ startedGame.p0Ready, startedGame.p1Ready, startedGame.p2Ready ]).to.deep.eq([ true, true, true ]);
+      expect(startedGame.lock).to.eq(null);
+      expect(startedGame.gameStates).to.have.length(1);
+
+      const dealt = sails.helpers.gameStates.unpackGamestate(startedGame.gameStates[0], CUTTHROAT);
+      expect(dealt.players.map(({ hand }) => hand.length)).to.deep.eq([ 5, 5, 5 ]);
+      expect(dealt.deck).to.have.length(54 - 15);
+      const dealtIds = [ ...dealt.players.flatMap(({ hand }) => hand), ...dealt.deck ].map(({ id }) => id);
+      expect(dealtIds.toSorted()).to.deep.eq(CUTTHROAT.deckIds.toSorted());
+      // The last seat deals, so p0, on the dealer's left, plays first
+      expect(dealt.playedBy).to.eq(2);
+      expect(dealt.turn).to.eq(0);
     });
 
     it('Lets the third player unready', async () => {
@@ -186,7 +194,7 @@ describe('Three-player lobby', () => {
       await players[3].agent.post(`/api/game/${game.id}/ready`).expect(403);
     });
 
-    it('Still starts a two-player game once both players are ready', async () => {
+    it('Still starts a two-player game once both players are ready, dealing 5 and 6', async () => {
       const game = await fillGame(2);
       await players[0].agent.post(`/api/game/${game.id}/ready`).expect(200);
       await players[1].agent.post(`/api/game/${game.id}/ready`).expect(200);
@@ -194,6 +202,11 @@ describe('Three-player lobby', () => {
       const startedGame = await Game.findOne({ id: game.id }).populate('gameStates');
       expect(startedGame.status).to.eq(GameStatus.STARTED);
       expect(startedGame.gameStates).to.have.length(1);
+
+      const dealt = sails.helpers.gameStates.unpackGamestate(startedGame.gameStates[0], STANDARD);
+      expect(dealt.players.map(({ hand }) => hand.length)).to.deep.eq([ 5, 6 ]);
+      expect(dealt.deck).to.have.length(52 - 11);
+      expect(dealt.playedBy).to.eq(1);
     });
   });
 
@@ -278,9 +291,10 @@ describe('Storing a three-player game state', () => {
     await sails.helpers.wipeDatabase();
   });
 
-  // A whole deck dealt to three players, since saving checks every card is accounted for
-  function threePlayerState(gameId) {
-    const deck = DeckIds.map((id) => sails.helpers.gameStates.convertStrToCard(id));
+  // A whole deck dealt to three players, since saving checks every card in the rule set's deck is
+  // accounted for
+  function threePlayerState(gameId, ruleSet = CUTTHROAT) {
+    const deck = ruleSet.deckIds.map((id) => sails.helpers.gameStates.convertStrToCard(id));
     const players = [ 0, 1, 2 ].map(() => ({ hand: deck.splice(0, 5), points: [], faceCards: [] }));
     return {
       gameId,
@@ -315,8 +329,8 @@ describe('Storing a three-player game state', () => {
     state.players[2].seenCards = [ state.deck[0] ];
     state.players[2].points = [ state.players[2].hand.pop() ];
 
-    const row = await sails.helpers.gameStates.saveGamestate(state);
-    const reloaded = sails.helpers.gameStates.unpackGamestate(await GameStateRow.findOne({ id: row.id }));
+    const row = await sails.helpers.gameStates.saveGamestate(state, CUTTHROAT);
+    const reloaded = sails.helpers.gameStates.unpackGamestate(await GameStateRow.findOne({ id: row.id }), CUTTHROAT);
 
     expect(reloaded.players).to.have.length(3);
     expect(reloaded.playedBy).to.eq(2);
@@ -349,19 +363,19 @@ describe('Storing a three-player game state', () => {
       oneOffTargetPNum: 2,
     });
 
-    const row = await sails.helpers.gameStates.saveGamestate(state);
+    const row = await sails.helpers.gameStates.saveGamestate(state, CUTTHROAT);
     expect(row.oneOffTargetPNum).to.eq(2);
   });
 
   it('Reads a two-player row as two players with no seenCards', async () => {
     const game = await Game.create({ name: 'Test Game', status: GameStatus.STARTED }).fetch();
-    const state = threePlayerState(game.id);
+    const state = threePlayerState(game.id, STANDARD);
     const [ p0, p1, p2 ] = state.players;
     state.players = [ p0, p1 ];
     state.deck = [ ...p2.hand, ...state.deck ];
     state.playedBy = 1;
 
-    const row = await sails.helpers.gameStates.saveGamestate(state);
+    const row = await sails.helpers.gameStates.saveGamestate(state, STANDARD);
     const storedRow = await GameStateRow.findOne({ id: row.id });
     // Every third-seat column is null, which is how unpack tells a two-player row apart
     [ 'p2Hand', 'p2Points', 'p2FaceCards', 'p2SeenCards' ].forEach((column) => {
@@ -372,7 +386,7 @@ describe('Storing a three-player game state', () => {
     delete storedRow.p1SeenCards;
     delete storedRow.p2SeenCards;
 
-    const reloaded = sails.helpers.gameStates.unpackGamestate(storedRow);
+    const reloaded = sails.helpers.gameStates.unpackGamestate(storedRow, STANDARD);
     expect(reloaded.players).to.have.length(2);
     expect(reloaded.players.map(({ seenCards }) => seenCards)).to.deep.eq([ [], [] ]);
   });

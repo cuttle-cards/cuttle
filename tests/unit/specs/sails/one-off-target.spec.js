@@ -6,7 +6,8 @@ import MoveType from '../../../../utils/MoveType.json';
 import TargetType from '../../../../utils/TargetType.json';
 import { STANDARD, stackTopOwner } from '../../../../utils/variants';
 
-// Three-player rules for synthetic states; the cutthroat rule set itself arrives in 3a (#1504)
+// Three players under otherwise standard rules, so these synthetic states are dealt from the
+// standard deck and needn't place cutthroat's jokers
 const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
 
 // A card on the field with its owner and stealers, bottom to top
@@ -100,7 +101,11 @@ const idsOf = (cards) => cards.map(({ id }) => id);
 describe('One-off target player', () => {
   let moves, validateGamestate, unpackGamestate, getActivePlayerPNum;
   beforeAll(() => {
-    ({ moves, validateGamestate, unpackGamestate, getActivePlayerPNum } = sails.helpers.gameStates);
+    ({ moves, getActivePlayerPNum } = sails.helpers.gameStates);
+    // Every state here is dealt from the standard 52-card deck, whatever its player count
+    const { gameStates } = sails.helpers;
+    validateGamestate = (state) => gameStates.validateGamestate(state, STANDARD);
+    unpackGamestate = (row) => gameStates.unpackGamestate(row, STANDARD);
   });
 
   describe('Casting', () => {

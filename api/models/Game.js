@@ -6,7 +6,7 @@
  */
 
 const { CURRENT_RULES_VERSION } = require('../../utils/rulesVersion');
-const { STANDARD, PLAYER_COUNTS } = require('../../utils/variants');
+const { STANDARD, PLAYER_COUNTS, validateRuleVariants } = require('../../utils/variants');
 
 module.exports = {
   attributes: {
@@ -87,7 +87,8 @@ module.exports = {
       defaultsTo: CURRENT_RULES_VERSION,
     },
     // Orthogonal rule mods this game is played with on top of its rulesVersion, e.g. { jokers: true }.
-    // Frozen at creation. None exist yet: 3a (#1504) resolves them into the rule set
+    // resolveRuleSet (utils/variants) composes them with playerCount into the game's rule set. Checked
+    // and frozen at creation, since toggling one mid-game would make stored rows uninterpretable
     ruleVariants: {
       type: 'json',
       defaultsTo: {},
@@ -125,5 +126,26 @@ module.exports = {
       type: 'ref',
       columnType: 'timestamptz',
     },
+  },
+
+  // Refuse a playerCount and ruleVariants that don't combine into a rule set, whichever path creates
+  // the game
+  beforeCreate: function (values, proceed) {
+    try {
+      validateRuleVariants(values);
+    } catch (err) {
+      return proceed(err);
+    }
+    return proceed();
+  },
+
+  // A game's rule set is fixed once it exists, so its rows always replay under the rules they were
+  // played with
+  beforeUpdate: function (valuesToSet, proceed) {
+    const frozen = [ 'playerCount', 'ruleVariants' ].find((attribute) => attribute in valuesToSet);
+    if (frozen) {
+      return proceed(new Error(`A game's ${frozen} can't change after it is created`));
+    }
+    return proceed();
   },
 }; // end exports

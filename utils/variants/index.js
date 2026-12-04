@@ -1,4 +1,5 @@
 const STANDARD = require('./standard');
+const CUTTHROAT = require('./cutthroat');
 
 /**
  * The most players any rule set seats. Pass-through socket events go to this many seat rooms, since
@@ -39,20 +40,52 @@ const seatOf = (game, userId) => {
  */
 const canBeRanked = (game) => seatsOf(game).length === 2;
 
+// Each rule set, by the number of players it seats
+const RULE_SETS = Object.freeze({
+  [STANDARD.playerCount]: STANDARD,
+  [CUTTHROAT.playerCount]: CUTTHROAT,
+});
+
+// The ruleVariants flags a game may set, each naming the rule set field it controls
+const VARIANT_FLAGS = Object.freeze([ 'jokers' ]);
+
+/**
+ * The rule set for playerCount seats and the given ruleVariants, or throws if they don't combine.
+ * Each flag has the one value its player count's rule set already holds: the rules define jokers
+ * for three players and more but not for 1v1, and cutthroat doesn't offer them as a toggle. The flag
+ * is kept for a future variant, such as 2v2, that makes jokers a choice
+ */
+const ruleSetFor = (playerCount, ruleVariants) => {
+  const ruleSet = RULE_SETS[playerCount];
+  if (!ruleSet) {
+    throw new Error(`No rule set seats ${playerCount} players`);
+  }
+  Object.entries(ruleVariants ?? {}).forEach(([ flag, value ]) => {
+    if (!VARIANT_FLAGS.includes(flag)) {
+      throw new Error(`Unknown rule variant ${flag}`);
+    }
+    if (value !== ruleSet[flag]) {
+      throw new Error(`${playerCount}-player games can't be played with ${flag} ${value ? 'on' : 'off'}`);
+    }
+  });
+  return ruleSet;
+};
+
+/**
+ * Checks a game's playerCount and ruleVariants combine into a rule set, so an invalid combination is
+ * refused when the game is created rather than at its first move
+ */
+const validateRuleVariants = (game) => {
+  ruleSetFor(game?.playerCount ?? STANDARD.playerCount, game?.ruleVariants);
+};
+
 /**
  * Resolves the rule set a game is played under, once per request at the controller boundary. This is
  * the one place a rule set is chosen, so it is where a rule set gets checked against its game: the
- * helpers below it take the rule set as a required argument and read its values directly. Only the
- * standard rule set exists until 3a (#1504) defines cutthroat's, so a game with any other number of
- * seats can't be played yet, and throws rather than being played under two-player rules
+ * helpers below it take the rule set as a required argument and read its values directly. Composes
+ * the game's seats with its ruleVariants, which are frozen at creation
  */
-const resolveRuleSet = (game) => {
-  const playerCount = seatsOf(game).length;
-  if (playerCount !== STANDARD.playerCount) {
-    throw new Error(`No rule set seats ${playerCount} players yet`);
-  }
-  return STANDARD;
-};
+const resolveRuleSet = (game) => ruleSetFor(seatsOf(game).length, game?.ruleVariants);
 
 /**
  * Points a player with kingCount Kings needs to win. A player with more Kings than the win table
@@ -92,12 +125,14 @@ const stackTopOwner = (state) => state.twos.at(-1)?.owner ?? whoseTurn(state);
 
 module.exports = {
   STANDARD,
+  CUTTHROAT,
   MAX_PLAYER_COUNT,
   PLAYER_COUNTS,
   isValidPlayerCount,
   seatsOf,
   seatOf,
   canBeRanked,
+  validateRuleVariants,
   resolveRuleSet,
   pointsToWin,
   whoseTurn,

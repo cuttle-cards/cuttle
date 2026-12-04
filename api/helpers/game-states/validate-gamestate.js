@@ -127,10 +127,15 @@ module.exports = {
       description: 'gamestate',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
 
-  fn: ({ gameState }, exits) => {
+  fn: ({ gameState, ruleSet }, exits) => {
     try {
       const players = validatePlayers(gameState.players);
       const gameStateUpdated = {
@@ -159,7 +164,7 @@ module.exports = {
         resolved: gameState.resolved ?? null,
       };
 
-      sails.helpers.gameStates.validateAllCards(gameStateUpdated);
+      sails.helpers.gameStates.validateAllCards(gameStateUpdated, ruleSet);
       gameStateUpdated.players.forEach(validateFieldOwners);
       validateOneOffTargetPNum(gameStateUpdated);
 

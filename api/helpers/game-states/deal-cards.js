@@ -1,13 +1,13 @@
 const GameStatus = require('../../../utils/GameStatus.json');
-const DeckIds = require('../../../utils/DeckIds.json');
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
+const { resolveRuleSet } = require('../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Deal Cards',
 
   description:
-    'Creates initial GameStateRow for specified game, with cards dealt to both players (5 for p0 and 6 for p1). Errors if Game has previous game or incorrect status.',
+    'Creates initial GameStateRow for specified game, dealing from the rule set\'s deck as its deal says (5 for p0 and 6 for p1 in standard, 5 each in cutthroat). Errors if Game has previous game or incorrect status.',
 
   inputs: {
     game: {
@@ -32,9 +32,10 @@ module.exports = {
         return exits.error({ message: 'lobby.error.alreadyDealt' });
       }
 
-      const deck = _.shuffle(DeckIds.map((cardId) => sails.helpers.gameStates.convertStrToCard(cardId)));
+      const ruleSet = resolveRuleSet(game);
+      const deck = _.shuffle(ruleSet.deckIds.map((cardId) => sails.helpers.gameStates.convertStrToCard(cardId)));
 
-      const players = [ 5, 6 ].map((handSize) => ({
+      const players = ruleSet.deal.map((handSize) => ({
         hand: deck.splice(0, handSize),
         points: [],
         faceCards: [],
@@ -49,7 +50,8 @@ module.exports = {
         deck,
         scrap: [],
         twos: [],
-        playedBy: 1, // p1 "deals"
+        // The last seat "deals", so play starts to the dealer's left, with p0
+        playedBy: players.length - 1,
         playedCard: null,
         targetCard: null,
         discardedCards: [],
@@ -62,9 +64,9 @@ module.exports = {
       };
 
       const { saveGamestate, publishGameState } = sails.helpers.gameStates;
-      const gameStateRow = await saveGamestate(newGameState);
+      const gameStateRow = await saveGamestate(newGameState, ruleSet);
       game.gameStates.push(gameStateRow);
-      await publishGameState(game, newGameState);
+      await publishGameState(game, newGameState, ruleSet);
 
       return exits.success(newGameState);
     } catch (err) {

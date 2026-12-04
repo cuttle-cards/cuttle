@@ -32,7 +32,8 @@ module.exports = {
     // RESOLVE_FOUR is retained in the enum so stored games still render, but its move helper is
     // gone -- fours now complete through revealFour and discardFour -- so it must not be looked up here.
     const disallowedMoveTypes = [ 'DEAL', 'CONCEDE', 'STALEMATE_REQUEST', 'STALEMATE_ACCEPT', 'FIZZLE', 'LOADFIXTURE', 'RESOLVE_FOUR' ];
-    const moveTypes = Object.values(_.omit(MoveType, disallowedMoveTypes));
+    const moveTypes = Object.values(_.omit(MoveType, disallowedMoveTypes))
+      .filter((moveType) => !ruleSet.disallowedMoveTypes.includes(moveType));
     const res = [];
     for (let moveType of moveTypes) {
       const { execute, validate } = sails.helpers.gameStates.moves[moveType];
