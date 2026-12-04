@@ -31,8 +31,9 @@ module.exports = {
           ...game,
           players,
         };
-        delete game.p0;
-        delete game.p1;
+        // players carries the usernames; the populated users must not be sent
+        delete formattedGame.p0;
+        delete formattedGame.p1;
         return formattedGame;
       });
 
