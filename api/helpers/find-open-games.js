@@ -2,6 +2,7 @@ const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 const GameStatus = require('../../utils/GameStatus.json');
+const { MAX_PLAYER_COUNT, seatsOf } = require('../../utils/variants');
 
 module.exports = {
   friendlyName: 'Find Open Games',
@@ -17,23 +18,21 @@ module.exports = {
         createdAt: { '>=': recentUpdateThreshhold },
       })
         .populate('p0')
-        .populate('p1');
+        .populate('p1')
+        .populate('p2');
 
       games = games.map((game) => {
-        const players = [];
-        if (game.p0) {
-          players.push({ username: game.p0.username });
-        }
-        if (game.p1) {
-          players.push({ username: game.p1.username });
-        }
+        const seats = seatsOf(game);
+        const players = seats
+          .filter((pNum) => game[`p${pNum}`])
+          .map((pNum) => ({ username: game[`p${pNum}`].username }));
         const formattedGame = {
           ...game,
           players,
         };
-        // players carries the usernames; the populated users must not be sent
-        delete formattedGame.p0;
-        delete formattedGame.p1;
+        // players carries the usernames; the populated users must not be sent. Every seat column
+        // goes, including a two-player game's unused p2
+        seatsOf({ playerCount: MAX_PLAYER_COUNT }).forEach((pNum) => delete formattedGame[`p${pNum}`]);
         return formattedGame;
       });
 

@@ -1,24 +1,30 @@
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
 const DeckIds = require('../../../utils/DeckIds.json');
-const { targetsPlayer } = require('../../../utils/variants');
+const { seatsOf, targetsPlayer, defaultOpponentPNum } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   try {
     const game = await Game.findOne({ id: req.params.gameId })
       .populate('gameStates')
       .populate('p0')
-      .populate('p1');
+      .populate('p1')
+      .populate('p2');
 
     const { publishGameState, saveGamestate, unpackGamestate, convertStrToCard } = sails.helpers.gameStates;
 
+    // Each seat's cards come as p<n>Hand, p<n>Points, p<n>FaceCards and p<n>SeenCards. Cards for a
+    // seat the game doesn't have would silently drop out of the deal, so they are refused
+    const seats = seatsOf(game);
+    const unseatedField = Object.keys(req.body).find((key) => {
+      const match = key.match(/^p(\d+)[A-Z]/);
+      return match && !seats.includes(Number(match[1]));
+    });
+    if (unseatedField) {
+      return res.badRequest({ message: `${unseatedField} is for a seat this ${seats.length}-player game doesn't have` });
+    }
+
     const {
-      p0Hand,
-      p0Points,
-      p0FaceCards,
-      p1Hand,
-      p1Points,
-      p1FaceCards,
       topCard = null,
       secondCard = null,
       scrap = [],
@@ -33,7 +39,10 @@ module.exports = async function (req, res) {
       revealedCards = [],
     } = req.body;
 
-    const allFixtureCards = new Set(Object.values(req.body).flat()
+    // Seen cards name cards that are somewhere else, so they don't take a card out of the deck
+    const allFixtureCards = new Set(Object.entries(req.body)
+      .filter(([ key ]) => !key.endsWith('SeenCards'))
+      .flatMap(([ , cards ]) => cards)
       .map(({ id }) => id));
 
     const unusedCards = _.shuffle(
@@ -52,19 +61,15 @@ module.exports = async function (req, res) {
       populatedDeck.unshift(topCard);
     }
 
+    const players = seats.map((pNum) => ({
+      hand: req.body[`p${pNum}Hand`],
+      points: req.body[`p${pNum}Points`],
+      faceCards: req.body[`p${pNum}FaceCards`],
+      seenCards: req.body[`p${pNum}SeenCards`],
+    }));
+
     let gameState = {
-      players: [
-        {
-          hand: p0Hand,
-          points: p0Points,
-          faceCards: p0FaceCards,
-        },
-        {
-          hand: p1Hand,
-          points: p1Points,
-          faceCards: p1FaceCards,
-        },
-      ],
+      players,
       deck: populatedDeck,
       scrap: populatedScrap,
       twos: [],
@@ -74,7 +79,8 @@ module.exports = async function (req, res) {
       oneOff,
       oneOffTarget: null,
       // A staged Two, Four or Nine targets the opponent of the player whose turn it is
-      oneOffTargetPNum: oneOff && targetsPlayer(oneOff) ? (turn + 1) % 2 : null,
+      oneOffTargetPNum:
+        oneOff && targetsPlayer(oneOff) ? defaultOpponentPNum({ players }, turn % players.length) : null,
       resolved,
       playedCard: null,
       gameId: game.id,
@@ -93,6 +99,8 @@ module.exports = async function (req, res) {
 
     return res.ok(gameState);
   } catch (err) {
-    return res.badRequest(err);
+    // Helper errors serialize without their message, so send it explicitly
+    const message = err?.raw?.message ?? err?.message ?? err;
+    return res.badRequest({ message });
   }
 };
