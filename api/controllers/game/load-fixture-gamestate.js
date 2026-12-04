@@ -99,6 +99,8 @@ module.exports = async function (req, res) {
 
     return res.ok(gameState);
   } catch (err) {
-    return res.badRequest(err);
+    // Helper errors serialize without their message, so send it explicitly
+    const message = err?.raw?.message ?? err?.message ?? err;
+    return res.badRequest({ message });
   }
 };

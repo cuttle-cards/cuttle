@@ -187,9 +187,10 @@ describe('Three-player seat lists', () => {
     // No rule set seats three players until 3a (#1504), so publishing the staged state still fails
     it('Stages the third player\'s cards, then is stopped only by the missing rule set', async () => {
       const game = await createGame();
-      await request(globalThis.sailsApp).post(`/api/game/${game.id}/game-state`)
+      const { body } = await request(globalThis.sailsApp).post(`/api/game/${game.id}/game-state`)
         .send({ ...fixture, p2Hand: [ Card.ACE_OF_HEARTS ], p2SeenCards: [ Card.TWO_OF_CLUBS ] })
         .expect(400);
+      expect(body.message).to.include('No rule set seats 3 players yet');
 
       const { players: staged, deck } = sails.helpers.gameStates.unpackGamestate(await latestRow(game.id));
       expect(staged.map(({ hand }) => hand.map(({ id }) => id))).to.deep.eq([ [ 'AC' ], [ 'AD' ], [ 'AH' ] ]);
