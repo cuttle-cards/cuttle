@@ -260,6 +260,11 @@ the way `priorStates` already does — `move.js:52` and `:57` pass `game.gameSta
 `checkGameStateForWin` take it as an argument too, and every other caller of the move helpers,
 including the AI's search for legal moves, must pass it.
 
+Saving and unpacking are the same kind of layer: `saveGamestate` and `unpackGamestate` receive a
+state or a row, not the game, yet both run `validateGamestate`, whose `validateAllCards` checks the
+state against the rule set's `deckIds`. So all four take the rule set as a required argument (3a),
+and their callers resolve it from the game.
+
 It is **not** attached to the state. The state passes through two fixed field lists, in
 `validateGamestate` and in pack, and config riding on it can be silently dropped by either: review
 caught exactly that, since unpack's last step is `validateGamestate`, which rebuilds the state from
@@ -297,7 +302,10 @@ those ids. Same self-describing principle as the encoding discriminator and the 
 **Two properties to enforce.** `ruleVariants` is frozen at creation, like `rulesVersion` --
 toggling jokers mid-game would make already-stored rows uninterpretable. And the resolver must
 **reject invalid combinations** at creation rather than producing nonsense at move time: the rules
-text defines jokers for 3- and 4-player, not for 1v1.
+text defines jokers for 3- and 4-player, not for 1v1. Both are enforced on the `Game` model, so they
+hold on every path that creates or updates a game: `beforeCreate` resolves the flags, refusing an
+invalid combination and storing every flag's value, and `beforeUpdate` refuses any change to
+`playerCount` or `ruleVariants` (3a).
 
 Rationale for sharing over forking:
 
@@ -1127,7 +1135,7 @@ all go through it; `lock-game` is here rather than in 2c because join reads the 
 A three-player game fills and readies, but **does not start**: dealing is 3a's, so ready refuses to
 start it with a 4xx, and `resolveRuleSet` throws for a player count no rule set seats yet. That
 lets create accept a three-player game before Phase 4 without anything playing it under standard
-rules.
+rules. Both stops lasted until 3a, which defined cutthroat's rule set and dealing and removed them.
 
 **Ranked is rejected here, not in 2c.** This item makes a ranked three-player game expressible, so
 it forbids it in the same change (see [the recurring pattern](#a-recurring-pattern-worth-carrying-into-the-issues)).
