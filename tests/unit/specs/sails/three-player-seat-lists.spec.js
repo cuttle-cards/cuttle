@@ -88,6 +88,8 @@ describe('Three-player seat lists', () => {
         { username: 'player1' },
         { username: 'player2' },
       ]);
+      expect(body.openGames[0]).not.to.have.any.keys('p0', 'p1', 'p2');
+      expect(JSON.stringify(body)).not.to.include('encryptedPassword');
     });
 
     it('Lists only the filled seats', async () => {

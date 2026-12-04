@@ -30,6 +30,12 @@ module.exports = async function (req, res) {
 
     // Player already in game; re-subscribe and early return
     const existingPNum = seats.find((pNum) => game[`p${pNum}`]?.id === userId);
+
+    // players carries the usernames, so reduce every seat to its username rather than send the
+    // populated user records
+    for (const pNum of seats) {
+      game[`p${pNum}`] = game[`p${pNum}`]?.username ?? null;
+    }
     if (existingPNum !== undefined) {
       // Join socket room for the correct player perspective for this game
       const roomName = `game_${gameId}_p${existingPNum}`;
