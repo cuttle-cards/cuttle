@@ -774,6 +774,8 @@ Cypress.Commands.add('vueRoute', (route) => {
  *   p1Hand: {suit: number, rank: number}[],
  *   p1Points: {suit: number, rank: number}[],
  *   p1FaceCards: {suit: number, rank: number}[],
+ *   p2Hand?, p2Points?, p2FaceCards?: as above, only for a three-player game
+ *   p<n>SeenCards?: {suit: number, rank: number}[] cards elsewhere that only player n has seen
  *   topCard?: {suit: number, rank: number}
  *   secondCard?: {suit: number, rank: number}
  *   deck?: {suit: number, rank: number}[] deletes all cards except these from the deck

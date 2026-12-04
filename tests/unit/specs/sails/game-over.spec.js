@@ -7,6 +7,7 @@ import DeckIds from '../../../../utils/DeckIds.json';
 import GamePhase from '../../../../utils/GamePhase.json';
 import GameStatus from '../../../../utils/GameStatus.json';
 import MoveType from '../../../../utils/MoveType.json';
+import { STANDARD } from '../../../../utils/variants';
 import getGame from '../../../../api/controllers/game/get-game.js';
 
 dayjs.extend(utc);
@@ -92,17 +93,17 @@ describe('Checking a game state for a win', () => {
   it('Declares the player with enough points the winner', () => {
     const gameState = nearlyWonGameState(1);
     gameState.players[0].points = [ ...gameState.players[0].points, Card.TEN_OF_SPADES ];
-    const victory = sails.helpers.gameStates.checkGameStateForWin(gameState, 0);
+    const victory = sails.helpers.gameStates.checkGameStateForWin(gameState, 0, STANDARD);
     expect(victory).toEqual({ gameOver: true, winner: 0, conceded: false, currentMatch: null });
   });
 
   it('Ends the game in a stalemate after three passes', () => {
-    const victory = sails.helpers.gameStates.checkGameStateForWin(nearlyWonGameState(1), 3);
+    const victory = sails.helpers.gameStates.checkGameStateForWin(nearlyWonGameState(1), 3, STANDARD);
     expect(victory).toEqual({ gameOver: true, winner: null, conceded: false, currentMatch: null });
   });
 
   it('Does not end a game that is still in progress', () => {
-    const victory = sails.helpers.gameStates.checkGameStateForWin(nearlyWonGameState(1), 2);
+    const victory = sails.helpers.gameStates.checkGameStateForWin(nearlyWonGameState(1), 2, STANDARD);
     expect(victory.gameOver).toBe(false);
   });
 });

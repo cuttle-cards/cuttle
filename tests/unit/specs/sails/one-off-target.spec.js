@@ -4,7 +4,10 @@ import DeckIds from '../../../../utils/DeckIds.json';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
 import TargetType from '../../../../utils/TargetType.json';
-import { stackTopOwner } from '../../../../utils/variants';
+import { STANDARD, stackTopOwner } from '../../../../utils/variants';
+
+// Three-player rules for synthetic states; the cutthroat rule set itself arrives in 3a (#1504)
+const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
 
 // A card on the field with its owner and stealers, bottom to top
 const owned = (card, owner, ...attachments) => ({ ...card, owner, attachments });
@@ -114,7 +117,7 @@ describe('One-off target player', () => {
       [ 'Nine', Card.NINE_OF_CLUBS, { targetId: 'TS', targetType: TargetType.point } ],
     ])('Records the opponent as the target of a %s', (_name, card, target) => {
       const move = { moveType: MoveType.ONE_OFF, cardId: card.id, ...target };
-      const result = moves.oneOff.execute(casterWith(card), move, 0, []);
+      const result = moves.oneOff.execute(casterWith(card), move, 0, [], STANDARD);
       expect(result.oneOffTargetPNum).to.eq(1);
       expect(() => validateGamestate(result)).not.toThrow();
     });
@@ -126,7 +129,8 @@ describe('One-off target player', () => {
       [ 'Six', Card.SIX_OF_CLUBS ],
       [ 'Seven', Card.SEVEN_OF_CLUBS ],
     ])('Records no target for a %s, which targets no player', (_name, card) => {
-      const result = moves.oneOff.execute(casterWith(card), { moveType: MoveType.ONE_OFF, cardId: card.id }, 0, []);
+      const move = { moveType: MoveType.ONE_OFF, cardId: card.id };
+      const result = moves.oneOff.execute(casterWith(card), move, 0, [], STANDARD);
       expect(result.oneOffTargetPNum).to.eq(null);
       expect(() => validateGamestate(result)).not.toThrow();
     });
@@ -134,7 +138,7 @@ describe('One-off target player', () => {
     it('Records the target of a one-off played from the top of the deck with a seven', () => {
       const state = makeState({ oneOff: Card.SEVEN_OF_CLUBS, phase: GamePhase.RESOLVING_SEVEN });
       const move = { moveType: MoveType.SEVEN_ONE_OFF, cardId: Card.FOUR_OF_HEARTS.id };
-      const result = moves.sevenOneOff.execute(state, move, 0, []);
+      const result = moves.sevenOneOff.execute(state, move, 0, [], STANDARD);
       expect(result.oneOff.id).to.eq('4H');
       expect(result.oneOffTargetPNum).to.eq(1);
       expect(() => validateGamestate(result)).not.toThrow();
@@ -142,7 +146,8 @@ describe('One-off target player', () => {
   });
 
   describe('Resolving against the target, not the resolver', () => {
-    const resolveBy = (state, playedBy) => moves.resolve.execute(state, { moveType: MoveType.RESOLVE }, playedBy, []);
+    const resolveBy = (state, playedBy) =>
+      moves.resolve.execute(state, { moveType: MoveType.RESOLVE }, playedBy, [], THREE_PLAYERS);
 
     it('Discards a short hand from the four\'s target', () => {
       const state = threePlayerPending(Card.FOUR_OF_CLUBS, [
@@ -174,13 +179,14 @@ describe('One-off target player', () => {
 
       const reveal = { moveType: MoveType.REVEAL_FOUR, fourRevealedCards: [ 'AH', 'TH', 'KH' ] };
       const revealFromP1 = { ...reveal, fourRevealedCards: [ 'AD', 'TD', 'KD' ] };
-      expect(() => moves.revealFour.validate(revealing, revealFromP1, 1, [])).to.throw('game.snackbar.global.notYourTurn');
-      expect(() => moves.revealFour.validate(revealing, reveal, 2, [])).not.toThrow();
+      expect(() => moves.revealFour.validate(revealing, revealFromP1, 1, [], THREE_PLAYERS))
+        .to.throw('game.snackbar.global.notYourTurn');
+      expect(() => moves.revealFour.validate(revealing, reveal, 2, [], THREE_PLAYERS)).not.toThrow();
 
-      const choosing = moves.revealFour.execute(revealing, reveal, 2, []);
+      const choosing = moves.revealFour.execute(revealing, reveal, 2, [], THREE_PLAYERS);
       const discard = { moveType: MoveType.DISCARD_FOUR, discardedCards: [ 'AH', 'KH' ] };
-      expect(() => moves.discardFour.validate(choosing, discard, 0, [])).not.toThrow();
-      const result = moves.discardFour.execute(choosing, discard, 0, []);
+      expect(() => moves.discardFour.validate(choosing, discard, 0, [], THREE_PLAYERS)).not.toThrow();
+      const result = moves.discardFour.execute(choosing, discard, 0, [], THREE_PLAYERS);
 
       expect(idsOf(result.players[2].hand)).to.deep.eq([ 'TH', 'QH' ]);
       expect(result.players[1].hand).to.have.length(4);
@@ -291,12 +297,13 @@ describe('One-off target player', () => {
 
     it('Is blocked by a queen belonging to whoever played the top of the stack', () => {
       const state = counterBack([], [ owned(Card.QUEEN_OF_HEARTS, 2) ]);
-      expect(() => moves.counter.validate(state, counter, 0, [])).to.throw('game.snackbar.global.blockedByQueen');
+      expect(() => moves.counter.validate(state, counter, 0, [], THREE_PLAYERS))
+        .to.throw('game.snackbar.global.blockedByQueen');
     });
 
     it('Ignores a queen belonging to a player who did not play the top of the stack', () => {
       const state = counterBack([ owned(Card.QUEEN_OF_HEARTS, 1) ], []);
-      expect(() => moves.counter.validate(state, counter, 0, [])).not.toThrow();
+      expect(() => moves.counter.validate(state, counter, 0, [], THREE_PLAYERS)).not.toThrow();
     });
   });
 
@@ -323,7 +330,7 @@ describe('One-off target player', () => {
         p0Hand: [ 'AH', 'TH' ],
         p1Hand: [ '3C' ],
       }));
-      const result = moves.resolve.execute(state, { moveType: MoveType.RESOLVE }, 0, []);
+      const result = moves.resolve.execute(state, { moveType: MoveType.RESOLVE }, 0, [], STANDARD);
 
       expect(idsOf(result.discardedCards)).to.deep.eq([ 'AH', 'TH' ]);
       expect(idsOf(result.players[1].hand)).to.deep.eq([ '3C' ]);
@@ -343,12 +350,13 @@ describe('One-off target player', () => {
       expect(getActivePlayerPNum(state)).to.eq(1);
 
       const reveal = { moveType: MoveType.REVEAL_FOUR, fourRevealedCards: [ 'AH', 'TH', 'KH' ] };
-      expect(() => moves.revealFour.validate(state, { ...reveal, fourRevealedCards: [ '3C' ] }, 0, []))
+      expect(() => moves.revealFour.validate(state, { ...reveal, fourRevealedCards: [ '3C' ] }, 0, [], STANDARD))
         .to.throw('game.snackbar.global.notYourTurn');
-      expect(() => moves.revealFour.validate(state, reveal, 1, [])).not.toThrow();
+      expect(() => moves.revealFour.validate(state, reveal, 1, [], STANDARD)).not.toThrow();
 
-      const choosing = moves.revealFour.execute(state, reveal, 1, []);
-      const result = moves.discardFour.execute(choosing, { moveType: MoveType.DISCARD_FOUR, discardedCards: [ 'AH', 'KH' ] }, 0, []);
+      const choosing = moves.revealFour.execute(state, reveal, 1, [], STANDARD);
+      const discard = { moveType: MoveType.DISCARD_FOUR, discardedCards: [ 'AH', 'KH' ] };
+      const result = moves.discardFour.execute(choosing, discard, 0, [], STANDARD);
 
       expect(idsOf(result.players[1].hand)).to.deep.eq([ 'TH', 'QH' ]);
       expect(idsOf(result.players[0].hand)).to.deep.eq([ '3C' ]);

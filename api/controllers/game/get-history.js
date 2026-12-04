@@ -1,4 +1,5 @@
 const GameStatus = require('../../../utils/GameStatus.json');
+const { MAX_PLAYER_COUNT, seatsOf, seatOf } = require('../../../utils/variants');
 
 module.exports = async function getHistory(req, res) {
   const userId = req.session.usr;
@@ -10,14 +11,17 @@ module.exports = async function getHistory(req, res) {
   const limit = parseInt(req.query.limit) || 20;
   const skip = parseInt(req.query.skip) || 0;
 
+  // Any seat a game may have, since the query runs before any game's player count is known
+  const inAnySeat = seatsOf({ playerCount: MAX_PLAYER_COUNT }).map((pNum) => ({ [`p${pNum}`]: userId }));
+
   const totalCount = await Game.count({
     status: GameStatus.FINISHED,
-    or: [ { p0: userId }, { p1: userId } ],
+    or: inAnySeat,
   });
 
   const finishedGames = await Game.find({
     status: GameStatus.FINISHED,
-    or: [ { p0: userId }, { p1: userId } ],
+    or: inAnySeat,
   })
     .sort(`${sortBy} ${sortDirection}`)
     .limit(limit)
@@ -25,8 +29,7 @@ module.exports = async function getHistory(req, res) {
 
   const playerIdsSet = new Set();
   finishedGames.forEach((game) => {
-    playerIdsSet.add(game.p0);
-    playerIdsSet.add(game.p1);
+    seatsOf(game).forEach((pNum) => playerIdsSet.add(game[`p${pNum}`]));
   });
   const playerIds = Array.from(playerIdsSet);
 
@@ -34,7 +37,11 @@ module.exports = async function getHistory(req, res) {
   const playerMap = Object.fromEntries(players.map((u) => [ u.id, u.username ]));
 
   const composedGames = finishedGames.map((game) => {
-    const isP0 = game.p0 === userId;
+    const userPNum = seatOf(game, userId);
+    const seats = Object.fromEntries(seatsOf(game).map((pNum) => {
+      const id = game[`p${pNum}`];
+      return [ `p${pNum}`, { id, username: playerMap[id] || 'Unknown', isOpponent: pNum !== userPNum } ];
+    }));
 
     return {
       id: game.id,
@@ -43,8 +50,7 @@ module.exports = async function getHistory(req, res) {
       createdAt: game.createdAt,
       match: game.match,
       winnerId: game.winner,
-      p0: { id: game.p0, username: playerMap[game.p0] || 'Unknown', isOpponent: !isP0 },
-      p1: { id: game.p1, username: playerMap[game.p1] || 'Unknown', isOpponent: isP0 },
+      ...seats,
     };
   });
 

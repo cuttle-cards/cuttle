@@ -59,7 +59,7 @@ describe('Revealed cards', () => {
   });
 
   // Runs a move's execute() and the reveal tracking on its result, as the move controller does
-  const play = (state, move, playedBy, ruleSet) =>
+  const play = (state, move, playedBy, ruleSet = STANDARD) =>
     updateRevealedCards(state, moves[move.moveType].execute(state, move, playedBy, [], ruleSet), ruleSet);
 
   describe('Revealing cards', () => {
@@ -195,7 +195,7 @@ describe('Revealed cards', () => {
       const [ p0, p1 ] = drawn.players;
       expect(seenBy(drawn)).to.deep.eq([ [], [] ]);
       const withoutGlasses = { ...drawn, players: [ { ...p0, faceCards: [] }, p1 ], turn: 2 };
-      const result = updateRevealedCards(withoutGlasses, withoutGlasses);
+      const result = updateRevealedCards(withoutGlasses, withoutGlasses, STANDARD);
       expect(ids(result.revealedCards)).to.deep.eq([ 'AH', '2C' ]);
     });
 

@@ -6,28 +6,62 @@ const STANDARD = require('./standard');
  */
 const MAX_PLAYER_COUNT = 3;
 
-/**
- * Resolves the rule set a game is played under. Every game is standard until Game.playerCount and
- * Game.ruleVariants exist (2a, #1500), and 3a (#1504) defines the cutthroat rule set
- */
-const resolveRuleSet = (_game) => STANDARD;
+// The numbers of seats a game may be created with
+const PLAYER_COUNTS = Array.from(
+  { length: MAX_PLAYER_COUNT - STANDARD.playerCount + 1 },
+  (_, i) => STANDARD.playerCount + i,
+);
+
+const isValidPlayerCount = (playerCount) => PLAYER_COUNTS.includes(playerCount);
 
 /**
- * Returns the rule set to read a rule value from, defaulting to the standard rules. Throws when the
- * state has a different number of players than the rule set, so a forgotten argument can't silently
- * apply two-player rules to a three-player game. Every accessor that reads a rule value goes
- * through this
+ * The pNums of a game's seats, from Game.playerCount. The lobby fills seats before any rule set is
+ * resolved, so this reads the game rather than its rule set. Games without the column are two-player
  */
-const checkedRuleSet = (state, ruleSet = STANDARD) => {
-  const playerCount = state.players?.length;
-  if (playerCount !== ruleSet.playerCount) {
-    throw new Error(`Rule set is for ${ruleSet.playerCount} players, but the game state has ${playerCount}`);
+const seatsOf = (game) =>
+  Array.from({ length: game?.playerCount ?? STANDARD.playerCount }, (_, pNum) => pNum);
+
+/**
+ * The pNum of userId's seat in game, or null if they have none. Every request that maps a session
+ * user to a seat goes through here. Seats may hold a populated user or just its id. User ids are
+ * positive integers, so a missing one is never seated, even in an empty seat
+ */
+const seatOf = (game, userId) => {
+  if (!userId) {
+    return null;
   }
-  return ruleSet;
+  return seatsOf(game).find((pNum) => (game[`p${pNum}`]?.id ?? game[`p${pNum}`]) === userId) ?? null;
 };
 
-// Whether every hand is shown once the deck runs out
-const revealsHandsOnEmptyDeck = (state, ruleSet) => checkedRuleSet(state, ruleSet).revealHandsOnEmptyDeck;
+/**
+ * Whether a game may be ranked. A Match pairs exactly two players for season scoring, so ranked play
+ * is two-player only; cutthroat ships casual-only
+ */
+const canBeRanked = (game) => seatsOf(game).length === 2;
+
+/**
+ * Resolves the rule set a game is played under, once per request at the controller boundary. This is
+ * the one place a rule set is chosen, so it is where a rule set gets checked against its game: the
+ * helpers below it take the rule set as a required argument and read its values directly. Only the
+ * standard rule set exists until 3a (#1504) defines cutthroat's, so a game with any other number of
+ * seats can't be played yet, and throws rather than being played under two-player rules
+ */
+const resolveRuleSet = (game) => {
+  const playerCount = seatsOf(game).length;
+  if (playerCount !== STANDARD.playerCount) {
+    throw new Error(`No rule set seats ${playerCount} players yet`);
+  }
+  return STANDARD;
+};
+
+/**
+ * Points a player with kingCount Kings needs to win. A player with more Kings than the win table
+ * covers needs its last entry
+ */
+const pointsToWin = (ruleSet, kingCount) => {
+  const { winThresholds } = ruleSet;
+  return winThresholds[Math.min(kingCount, winThresholds.length - 1)];
+};
 
 // The pNum of the player whose turn it is. Seat rotation means p0 always starts, so this needs no rule set
 const whoseTurn = (state) => state.turn % state.players.length;
@@ -59,8 +93,13 @@ const stackTopOwner = (state) => state.twos.at(-1)?.owner ?? whoseTurn(state);
 module.exports = {
   STANDARD,
   MAX_PLAYER_COUNT,
+  PLAYER_COUNTS,
+  isValidPlayerCount,
+  seatsOf,
+  seatOf,
+  canBeRanked,
   resolveRuleSet,
-  revealsHandsOnEmptyDeck,
+  pointsToWin,
   whoseTurn,
   opponentsOf,
   defaultOpponentPNum,

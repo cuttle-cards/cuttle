@@ -1,4 +1,8 @@
 const GamePhase = require('../../utils/GamePhase.json');
+const { MAX_PLAYER_COUNT, seatsOf } = require('../../utils/variants');
+
+// Every pNum a row can name: one per seat of the largest game
+const ALL_PNUMS = seatsOf({ playerCount: MAX_PLAYER_COUNT });
 /**
  * GameState.js
  *
@@ -25,10 +29,10 @@ module.exports = {
       model: 'game',
       required: true,
     },
-    // Which player made the move (0 if p0, 1 if p1)
+    // Which player made the move (0 if p0, 1 if p1, 2 if p2)
     playedBy: {
       type: 'number',
-      isIn: [ 0, 1 ],
+      isIn: ALL_PNUMS,
       required: true,
     },
     moveType: {
@@ -103,6 +107,11 @@ module.exports = {
       columnType: 'jsonb',
       required: true,
     },
+    // Cards in p2’s hand. Null in two-player games, which is how unpack tells them apart
+    p2Hand: {
+      type: 'json',
+      columnType: 'jsonb',
+    },
     // Cards in p0’s points
     p0Points: {
       type: 'json',
@@ -115,6 +124,11 @@ module.exports = {
       columnType: 'jsonb',
       required: true,
     },
+    // Cards in p2’s points. Null in two-player games
+    p2Points: {
+      type: 'json',
+      columnType: 'jsonb',
+    },
     // Cards in p0’s face cards
     p0FaceCards: {
       type: 'json',
@@ -126,6 +140,30 @@ module.exports = {
       type: 'json',
       columnType: 'jsonb',
       required: true,
+    },
+    // Cards in p2’s face cards. Null in two-player games
+    p2FaceCards: {
+      type: 'json',
+      columnType: 'jsonb',
+    },
+    // Cards in another player's hand, or the deck, that only this player has seen (glasses are
+    // private to their controller). Always empty at two players, where every glasses reveal is seen
+    // by everyone else and so goes in revealedCards. Prod/staging add p0's and p1's with DEFAULT '[]',
+    // which backfills rows saved before the columns existed
+    p0SeenCards: {
+      type: 'json',
+      defaultsTo: [],
+      columnType: 'jsonb',
+    },
+    p1SeenCards: {
+      type: 'json',
+      defaultsTo: [],
+      columnType: 'jsonb',
+    },
+    // Null in two-player games, like every p2 column
+    p2SeenCards: {
+      type: 'json',
+      columnType: 'jsonb',
     },
     // Cards in the deck, in order
     deck: {
@@ -159,7 +197,7 @@ module.exports = {
     oneOffTargetPNum: {
       type: 'number',
       allowNull: true,
-      isIn: [ 0, 1 ],
+      isIn: ALL_PNUMS,
       columnType: 'int4',
     },
     // Twos

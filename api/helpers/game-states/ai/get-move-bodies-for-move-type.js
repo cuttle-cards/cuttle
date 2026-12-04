@@ -1,6 +1,5 @@
 const MoveType = require('../../../../utils/MoveType.json');
 const TargetType = require('../../../../utils/TargetType.json');
-const { HAND_LIMIT } = require('../../../../utils/GameConstants.json');
 const { defaultOpponentPNum } = require('../../../../utils/variants');
 
 // Every k-sized subset of arr, preserving order
@@ -36,9 +35,14 @@ module.exports = {
       description: 'Type of move made (should be value of MoveType enum)',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
-  fn: ({ currentState, playedBy, moveType }, exits) => {
+  fn: ({ currentState, playedBy, moveType, ruleSet }, exits) => {
     const player = currentState.players[playedBy];
     const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
     const playerHand = player.hand;
@@ -154,7 +158,7 @@ module.exports = {
         break;
 
       case MoveType.DISCARD_TO_HAND_LIMIT: {
-        const overflowCount = playerHand.length - HAND_LIMIT;
+        const overflowCount = playerHand.length - ruleSet.handLimit;
         if (overflowCount <= 0) {break;}
         // Enumerates every set of cards the player could discard: C(hand, overflow) move bodies.
         res = getCombinations(playerHand, overflowCount).map((combo) => ({

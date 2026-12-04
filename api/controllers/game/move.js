@@ -5,7 +5,7 @@ const ForbiddenError = require('../../errors/forbiddenError');
 const BadRequestError = require('../../errors/badRequestError');
 const ConflictError = require('../../errors/conflictError');
 const GameStatus = require('../../../utils/GameStatus.json');
-const { resolveRuleSet } = require('../../../utils/variants');
+const { resolveRuleSet, seatOf } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   let game;
@@ -41,16 +41,9 @@ module.exports = async function (req, res) {
     }
 
     // Requesting user must be in this game
-    let playedBy;
-    switch (req.session.usr) {
-      case game.p0.id:
-        playedBy = 0;
-        break;
-      case game.p1.id:
-        playedBy = 1;
-        break;
-      default:
-        throw new ForbiddenError('You are not a player in this game!');
+    const playedBy = seatOf(game, req.session.usr);
+    if (playedBy === null) {
+      throw new ForbiddenError('You are not a player in this game!');
     }
 
     if ([ GameStatus.FINISHED, GameStatus.ARCHIVED ].includes(game.status)) {

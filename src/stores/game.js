@@ -8,12 +8,10 @@ import { io } from '@/plugins/sails.js';
 import MoveType from '../../utils/MoveType.json';
 import GameStatus from '../../utils/GameStatus.json';
 import GamePhase from '../../utils/GamePhase.json';
-import GameConstants from '../../utils/GameConstants.json';
+import STANDARD_RULES from '../../utils/variants/standard.json';
 import { sleep } from '../util/sleep';
 import { handleInGameEvents } from '@/plugins/sockets/inGameEvents';
 import { ROUTE_NAME_VS_AI } from '@/router';
-
-export const { HAND_LIMIT } = GameConstants;
 
 /**
  * @returns number of queens a given player has
@@ -140,6 +138,19 @@ export const useGameStore = defineStore('game', () => {
 
   // Computed (getters)
   const isVsAi = computed(() => route.name === ROUTE_NAME_VS_AI);
+
+  // The rule set this game is played under. Every game is standard until 3a (#1504) defines cutthroat
+  const ruleSet = computed(() => STANDARD_RULES);
+  const handLimit = computed(() => ruleSet.value.handLimit);
+
+  /**
+   * Points a player with kingCount Kings needs to win. A player with more Kings than the win table
+   * covers needs its last entry. Mirrors pointsToWin in utils/variants
+   */
+  function pointsToWin(kingCount) {
+    const { winThresholds } = ruleSet.value;
+    return winThresholds[Math.min(kingCount, winThresholds.length - 1)];
+  }
 
   const myPNum = computed(() => {
     const userPNum = players.value.findIndex(({ username }) => username === authStore.username);
@@ -1001,6 +1012,9 @@ export const useGameStore = defineStore('game', () => {
     status,
     // Getters
     isVsAi,
+    ruleSet,
+    handLimit,
+    pointsToWin,
     myPNum,
     player,
     playerPointTotal,

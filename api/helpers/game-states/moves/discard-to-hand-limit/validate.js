@@ -1,5 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
 const BadRequestError = require('../../../../errors/badRequestError');
 const { whoseTurn } = require('../../../../../utils/variants');
 
@@ -37,11 +36,12 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
-  fn: ({ requestedMove, currentState, playedBy }, exits) => {
+  fn: ({ requestedMove, currentState, playedBy, ruleSet }, exits) => {
     try {
       const activePlayerPNum = whoseTurn(currentState);
       if (playedBy !== activePlayerPNum) {
@@ -54,7 +54,7 @@ module.exports = {
 
 
       const player = currentState.players[playedBy];
-      const overflowCount = player.hand.length - HAND_LIMIT;
+      const overflowCount = player.hand.length - ruleSet.handLimit;
 
       if (overflowCount <= 0) {
         throw new BadRequestError('game.snackbar.oneOffs.discardToHandLimit.handNotOverLimit');

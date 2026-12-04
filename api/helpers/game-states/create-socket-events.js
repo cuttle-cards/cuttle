@@ -1,6 +1,6 @@
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
-const { resolveRuleSet, revealsHandsOnEmptyDeck } = require('../../../utils/variants');
+const { resolveRuleSet } = require('../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Create Socket Events',
@@ -116,7 +116,7 @@ module.exports = {
       // Helper function to create hidden card placeholder
       const createHiddenCard = () => ({ isHidden: true });
       const deckIsEmpty = gameState.deck.length === 0;
-      const showHandsOnEmptyDeck = deckIsEmpty && revealsHandsOnEmptyDeck(gameState, ruleSet);
+      const showHandsOnEmptyDeck = deckIsEmpty && ruleSet.revealHandsOnEmptyDeck;
       // Whether a hand or deck card is face up for viewerPNum: everyone has seen it, or they have privately
       const isVisibleTo = (card, viewerPNum) =>
         revealedIds.has(card.id) || seenBy.get(card.id)?.includes(viewerPNum);

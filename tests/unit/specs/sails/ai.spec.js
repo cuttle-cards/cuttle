@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
 import { orderBy } from 'lodash';
+import { STANDARD } from '../../../../utils/variants';
 import { mainPhase } from '../../fixtures/gameStates/ai/mainPhase';
 import { mainPhase2MinimaxPenalties } from '../../fixtures/gameStates/ai/minimax/mainPhase2MinimaxPenalties';
 import { mainPhase3AdditionalPenalties } from '../../fixtures/gameStates/ai/minimax/mainPhase3AdditionalPenalties';
@@ -64,7 +65,7 @@ describe('AI Move Validation', () => {
       describe.each(fixturesForMinimax)('Scoring GameStates for $name', (fixture) => {
         it.each(fixture.movesAndScores)('$description', ({ move, score }) => {
           const { execute } = sails.helpers.gameStates.moves[move.moveType];
-          const resultingState = execute(fixture.gameState, move, fixture.playedBy, [ fixture.gameState ]);
+          const resultingState = execute(fixture.gameState, move, fixture.playedBy, [ fixture.gameState ], STANDARD);
           const resultingScore = scoreGameState(resultingState, fixture.playedBy);
           expect(resultingScore).to.eq(score);
         });
@@ -73,7 +74,7 @@ describe('AI Move Validation', () => {
 
     describe('getMinimaxScore()', () => {
       it('Gets minimax score at depth 0 for main phase state for p0', () => {
-        const score = getMinimaxScore(mainPhase.gameState, 0, 0, []);
+        const score = getMinimaxScore(mainPhase.gameState, 0, 0, [], STANDARD);
         expect(score).to.eq(mainPhase.minimaxScore);
       });
 
@@ -83,7 +84,7 @@ describe('AI Move Validation', () => {
   describe.each(fixturesForLegalMoves)('AI moves in $name', (fixture) => {
     describe(`getMoveBodiesForMoveType() for ${fixture.name}`, () => {
       it.each(fixture.moveBodiesByType)('creates move bodies for $moveType', (testCase) => {
-        const moveBodies = getMoveBodiesForMoveType(fixture.gameState, fixture.playedBy, testCase.moveType);
+        const moveBodies = getMoveBodiesForMoveType(fixture.gameState, fixture.playedBy, testCase.moveType, STANDARD);
         expect(moveBodies).to.deep.eq(testCase.moves);
       });
     });
@@ -91,12 +92,12 @@ describe('AI Move Validation', () => {
     describe(`getLegalMoves() for ${fixture.name}`, () => {
       it(`getLegalMoves() for ${fixture.name}`, () => {
         const legalMoves = orderBy(
-          getLegalMoves(fixture.gameState, fixture.playedBy, [ fixture.gameState ]), [ 'moveType', 'cardId', 'targetId' ]
+          getLegalMoves(fixture.gameState, fixture.playedBy, [ fixture.gameState ], STANDARD), [ 'moveType', 'cardId', 'targetId' ]
         );
 
         const expectedLegalMoves = orderBy(fixture.validMoveBodies.map((moveBody) => {
           const { execute } = sails.helpers.gameStates.moves[moveBody.moveType];
-          return execute(fixture.gameState, moveBody, fixture.playedBy, [ fixture.gameState ]);
+          return execute(fixture.gameState, moveBody, fixture.playedBy, [ fixture.gameState ], STANDARD);
         }), [ 'moveType', 'cardId', 'targetId' ]);
 
         expect(legalMoves).to.deep.eq(expectedLegalMoves);

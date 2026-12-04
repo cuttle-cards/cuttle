@@ -49,4 +49,13 @@ module.exports = {
       defaultsTo: false,
     },
   }, // end attributes
+
+  /**
+   * Never serialize the password hash. Waterline attaches this as toJSON on every fetched record,
+   * populated ones included, so it covers any user record sent in a response or socket event. A
+   * copy made by spreading a record does not keep it: send only the fields the client needs
+   */
+  customToJSON: function () {
+    return _.omit(this, [ 'encryptedPassword' ]);
+  },
 }; // end exports

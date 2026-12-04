@@ -5,7 +5,6 @@ import MoveType from '../../../../utils/MoveType.json';
 import DeckIds from '../../../../utils/DeckIds.json';
 import {
   STANDARD,
-  revealsHandsOnEmptyDeck,
   whoseTurn,
   opponentsOf,
   defaultOpponentPNum,
@@ -163,18 +162,6 @@ describe('GameState players array', () => {
       const state = threePlayerState();
       expect([ 0, 1, 2 ].map((pNum) => defaultOpponentPNum(state, pNum))).to.deep.eq([ 1, 2, 0 ]);
     });
-
-    it('Reads a rule value from the rule set, defaulting to the standard rules', () => {
-      expect(revealsHandsOnEmptyDeck(threePlayerState(), { ...THREE_PLAYERS, revealHandsOnEmptyDeck: false }))
-        .to.eq(false);
-      const { players } = threePlayerState();
-      expect(revealsHandsOnEmptyDeck(threePlayerState({ players: players.slice(0, 2) }))).to.eq(true);
-    });
-
-    it('Throws when reading a rule value from a rule set for a different number of players', () => {
-      expect(() => revealsHandsOnEmptyDeck(threePlayerState()))
-        .to.throw('Rule set is for 2 players, but the game state has 3');
-    });
   });
 
   describe('Validating a GameState', () => {
@@ -194,18 +181,13 @@ describe('GameState players array', () => {
       expect(() => gameStates.validateGamestate(threePlayerState({ playedBy: 3 })))
         .to.throw('The playedBy attribute must be a number in [0,2]');
     });
-
-    it('Refuses to pack seenCards, which has no column until 2a (#1500)', () => {
-      const state = threePlayerState();
-      state.players[0].seenCards = [ Card.ACE_OF_DIAMONDS ];
-      expect(() => gameStates.packGamestate(state)).to.throw('Cannot save seenCards');
-    });
   });
 
   describe('Move helpers at three players', () => {
-    it('Throws when a rule value is read from a three-player state without a rule set', () => {
+    it('Rejects a call without a rule set, rather than assuming two-player rules', () => {
       const state = threePlayerState();
-      expect(() => gameStates.updateRevealedCards(state, state)).to.throw('Rule set is for 2 players');
+      expect(() => gameStates.updateRevealedCards(state, state)).to.throw(/ruleSet/);
+      expect(() => gameStates.moves.draw.execute(state, { moveType: MoveType.DRAW }, 0, [])).to.throw(/ruleSet/);
     });
 
     it('Validates and executes every move type without misreading the players', () => {
@@ -216,7 +198,7 @@ describe('GameState players array', () => {
           for (const moveType of playerMoveTypes) {
             const { validate, execute } = gameStates.moves[moveType];
             const bodies = AI_MOVE_TYPES.includes(moveType)
-              ? gameStates.ai.getMoveBodiesForMoveType(state, playedBy, moveType)
+              ? gameStates.ai.getMoveBodiesForMoveType(state, playedBy, moveType, THREE_PLAYERS)
               : [ { moveType, playedBy } ];
 
             for (const body of bodies) {

@@ -29,9 +29,14 @@ module.exports = {
 
   fn: ({ gameStateRow }, exits) => {
     try {
-      // 2a (#1500) adds a third seat
-      const pNums = [ 0, 1 ];
-      const playerAttributes = pNums.flatMap((pNum) => [ `p${pNum}Hand`, `p${pNum}Points`, `p${pNum}FaceCards` ]);
+      // Two-player rows leave the third seat's columns null, including every row written before they existed
+      const pNums = gameStateRow.p2Hand == null ? [ 0, 1 ] : [ 0, 1, 2 ];
+      const playerAttributes = pNums.flatMap((pNum) => [
+        `p${pNum}Hand`,
+        `p${pNum}Points`,
+        `p${pNum}FaceCards`,
+        `p${pNum}SeenCards`,
+      ]);
 
       const attributesToConvert = [
         'deck',
@@ -63,6 +68,8 @@ module.exports = {
         hand: convertedData[`p${pNum}Hand`],
         faceCards: convertedData[`p${pNum}FaceCards`],
         points: convertedData[`p${pNum}Points`],
+        // Empty for rows written before the column existed, which is exact: they are all two-player
+        seenCards: convertedData[`p${pNum}SeenCards`] ?? [],
       }));
 
       const data = {

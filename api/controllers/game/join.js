@@ -1,7 +1,7 @@
 const ForbiddenError = require('../../errors/forbiddenError');
 const NotFoundError = require('../../errors/notFoundError');
 const CustomErrorType = require('../../errors/customErrorType.js');
-const { resolveRuleSet } = require('../../../utils/variants');
+const { seatsOf } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   let { gameId } = req.params;
@@ -23,13 +23,19 @@ module.exports = async function (req, res) {
       throw new NotFoundError(`Can't find user ${ userId }`);
     }
 
-    const seats = Array.from({ length: resolveRuleSet(game).playerCount }, (_, pNum) => pNum);
+    const seats = seatsOf(game);
     game.players = seats
       .filter((pNum) => game[`p${pNum}`])
       .map((pNum) => ({ username: game[`p${pNum}`].username, pNum }));
 
     // Player already in game; re-subscribe and early return
     const existingPNum = seats.find((pNum) => game[`p${pNum}`]?.id === userId);
+
+    // players carries the usernames, so reduce every seat to its username rather than send the
+    // populated user records
+    for (const pNum of seats) {
+      game[`p${pNum}`] = game[`p${pNum}`]?.username ?? null;
+    }
     if (existingPNum !== undefined) {
       // Join socket room for the correct player perspective for this game
       const roomName = `game_${gameId}_p${existingPNum}`;
