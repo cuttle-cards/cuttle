@@ -1,5 +1,7 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { handleInGameEvents } from '@/plugins/sockets/inGameEvents';
+import GameStatus from '../../../utils/GameStatus.json';
 
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ username: 'me' }) }));
 const gameHistory = vi.hoisted(() => ({ isSpectating: false, gameStates: [] }));
@@ -151,6 +153,21 @@ describe('Opponent hand slot keys', () => {
 
     store.updateGame(kingAndAce('someoneElse', [ card(1, 13, 2), card(2, 1, 2), card(5, 2, 0) ]));
     expect(handIds()).toEqual([ [ 4, 3 ], [ 2, 5, 1 ] ]);
+  });
+
+  it('Sorts both hands when I open my own replay before the route commits', async () => {
+    socket.request.mockImplementationOnce((_request, respond) =>
+      respond(null, { statusCode: 200, body: { change: 'points', game: { ...kingAndAce('me'), status: GameStatus.FINISHED } } }),
+    );
+    vi.mocked(handleInGameEvents).mockImplementationOnce(async ({ change, game }) => {
+      expect(change).toBe('points');
+      expect(gameHistory.isSpectating).toBe(false);
+      await Promise.resolve();
+      store.updateGame(game);
+    });
+    await store.requestSpectate(7, -1);
+
+    expect(handIds()).toEqual([ [ 4, 3 ], [ 2, 1 ] ]);
   });
 
   it('Sorts both hands when I replay my own game, like any other spectator', () => {
