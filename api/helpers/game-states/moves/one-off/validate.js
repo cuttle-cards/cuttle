@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { whoseTurn, targetsPlayer } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to play one-off',
@@ -19,6 +19,8 @@ module.exports = {
      * @param { String } requestedMove.cardId - Card Played for points
      * @param { String } [ requestedMove.targetId ] - OPTIONAL target of one-off used for 2's and 9's
      * @param { 'point' | 'faceCard' | 'jack' } [ requestedMove.targetType ] - OPTIONAL where one-off target is located
+     * @param { Number } [ requestedMove.targetPNum ] - OPTIONAL opponent targeted by 2's, 4's and 9's.
+     * Defaults to the sole opponent (see resolveTargetPNum)
      */
     requestedMove: {
       type: 'ref',
@@ -45,7 +47,6 @@ module.exports = {
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
       const player = currentState.players[playedBy];
-      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
 
       const playedCard = player.hand.find(({ id }) => id === requestedMove.cardId);
 
@@ -69,6 +70,10 @@ module.exports = {
         throw new BadRequestError('game.snackbar.global.cardFrozen');
       }
 
+      if (!targetsPlayer(playedCard) && requestedMove.targetPNum != null) {
+        throw new BadRequestError('That one-off doesn\'t target a player');
+      }
+
       switch (playedCard.rank) {
         // Ace and Six are always allowed
         case 1:
@@ -78,6 +83,8 @@ module.exports = {
         // 2 and 9 require legal target
         case 2:
         case 9: {
+          const opponent =
+            currentState.players[sails.helpers.gameStates.resolveTargetPNum(currentState, requestedMove, playedBy)];
           const targetCard = sails.helpers.gameStates.findTargetCard(
             requestedMove.targetId,
             requestedMove.targetType,
@@ -132,7 +139,9 @@ module.exports = {
 
         // Fours discard at random, so an empty hand just discards nothing. The arm has to
         // stay: the default below rejects any rank that isn't explicitly allowed here.
+        // The victim must still be an opponent
         case 4:
+          sails.helpers.gameStates.resolveTargetPNum(currentState, requestedMove, playedBy);
           return exits.success();
 
         // Five and sevens require cards in deck

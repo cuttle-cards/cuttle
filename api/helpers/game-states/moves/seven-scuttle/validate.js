@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to seven-scuttle',
@@ -17,6 +17,8 @@ module.exports = {
      * @param { Object } requestedMove - Object describing the request to scuttle from the top of the deck
      * @param { String } requestedMove.cardId - Card Played for scuttle
      * @param { String } requestedMove.targetId - Card Targeted for scuttle
+     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose points hold the target. Defaults
+     * to the sole opponent (see resolveTargetPNum)
      * @param { MoveType.SEVEN_SCUTTLE } requestedMove.moveType - Specifies that this a sevenScuttle
      */
     requestedMove: {
@@ -45,8 +47,8 @@ module.exports = {
 
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      // Determine opponent (opponent is the other player)
-      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
+      const opponent =
+        currentState.players[sails.helpers.gameStates.resolveTargetPNum(currentState, requestedMove, playedBy)];
 
       // Get the top two cards from the deck
       const topTwoCards = currentState.deck.slice(0, 2);

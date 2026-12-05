@@ -1,4 +1,4 @@
-const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { whoseTurn, soleOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Score GameState',
@@ -57,8 +57,13 @@ module.exports = {
         return res;
       }
 
+      // The AI only plays two-player games, scored against the sole opponent
+      const opponentPNum = soleOpponentPNum(currentState, pNum);
+      if (opponentPNum === null) {
+        throw new Error('The AI only plays two-player games');
+      }
       const player = currentState.players[pNum];
-      const opponent = currentState.players[defaultOpponentPNum(currentState, pNum)];
+      const opponent = currentState.players[opponentPNum];
 
       const playerScore = getPlayerScore(player);
       const opponentScore = getPlayerScore(opponent);

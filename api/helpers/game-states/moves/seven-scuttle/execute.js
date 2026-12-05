@@ -1,5 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Seven Scuttle',
@@ -16,6 +15,7 @@ module.exports = {
      * @param { Object } requestedMove - Object describing the request to scuttle from the top of the deck
      * @param { String } requestedMove.cardId - Card Played 
      * @param { String } requestedMove.targetId - Card Targeted
+     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose points hold the target
      * @param { MoveType.SEVEN_SCUTTLE } requestedMove.moveType - Specifies that this a sevenScuttle
      */
     requestedMove: {
@@ -43,7 +43,7 @@ module.exports = {
     let result = _.cloneDeep(currentState);
 
     const player = result.players[playedBy];
-    const opponent = result.players[defaultOpponentPNum(result, playedBy)];
+    const opponent = result.players[sails.helpers.gameStates.resolveTargetPNum(result, requestedMove, playedBy)];
 
     // Remove playedCard from the top of the deck
     const cardIndex = result.deck.findIndex(({ id }) => id === cardId);

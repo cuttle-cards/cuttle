@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { whoseTurn, opponentsOf } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to seven-discard',
@@ -44,10 +44,6 @@ module.exports = {
 
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      // Determine opponent (opponent is the other player). At three players the jacks must be
-      // unplayable against every opponent, which 3d (#1507) generalizes
-      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
-
       // Get the top two cards from the deck
       const topTwoCards = currentState.deck.slice(0, 2);
       const playedCard = topTwoCards.find(({ id }) => id === requestedMove.cardId);
@@ -72,10 +68,13 @@ module.exports = {
         throw new BadRequestError('game.snackbar.jack.mustBeDoubleJacks');
       }
 
-      // Jacks must be unplayable due to queen or lack of points
-      const queenCount = opponent.faceCards.filter(({ rank }) => rank === 12).length;
-      const pointCount = opponent.points.length;
-      if (queenCount === 0 && pointCount > 0) {
+      // Jacks must be unplayable against every opponent, due to a queen or a lack of points. With
+      // jokers, 3d (#1507) widens this to "neither revealed card can legally be played"
+      const jacksArePlayable = opponentsOf(currentState, playedBy).some((pNum) => {
+        const opponent = currentState.players[pNum];
+        return !opponent.faceCards.some(({ rank }) => rank === 12) && opponent.points.length > 0;
+      });
+      if (jacksArePlayable) {
         throw new BadRequestError('game.snackbar.jack.jacksMustBeUnplayable');
       }
 

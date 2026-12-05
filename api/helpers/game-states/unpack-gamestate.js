@@ -3,7 +3,7 @@ const { targetsPlayer } = require('../../../utils/variants');
 /**
  * Rows written before oneOffTargetPNum existed leave it null even while a Two, Four or Nine is pending.
  * Every such row is from a two-player game, where the target is always the caster's opponent: the
- * player whose turn it isn't. Kept as `% 2` rather than defaultOpponentPNum, which 3b (#1505) deletes
+ * player whose turn it isn't. Kept as `% 2`, since it describes those rows, not the game's seats
  */
 function readOneOffTargetPNum(gameStateRow, oneOff) {
   if (gameStateRow.oneOffTargetPNum != null) {

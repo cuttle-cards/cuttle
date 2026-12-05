@@ -345,6 +345,8 @@ module.exports \= async function (req, res) {
 The `validate` helper functions (e.g. `sails.helpers.gameStates.moves.draw.validate()`) will be MoveType-specific utilities that throw errors if the move is illegal e.g. because it is not your turn or because another move e.g. countering is ongoing.  
 
 Every `validate` and `execute` helper takes the same arguments: `currentState`, `requestedMove`, `playedBy`, `priorStates` and a required `ruleSet`, the plain-data rule set from `utils/variants` (resolved from the game with `resolveRuleSet(game)`). There is no default, so a forgotten rule set fails at the call rather than silently applying two-player rules. Read rule values straight off the rule set (e.g. `ruleSet.handLimit`), or through the few lookups in `utils/variants` that carry logic of their own (e.g. `pointsToWin(ruleSet, kingCount)`). Turn order needs no rule set: use `whoseTurn(state)` rather than `turn % 2`, and index players directly with `players[playedBy]`.  
+
+Moves that act on another player's board or hand name that player with an optional `targetPNum` on the request body: `jack`, `scuttle`, `oneOff` (for a Two, Four or Nine) and their `seven*` equivalents. Leaving it out means the sole opponent, so two-player clients need not send it; with several opponents it is required. Its validate and execute helpers both read it through `sails.helpers.gameStates.resolveTargetPNum()`, the one place that rejects a missing target among several opponents, a pNum that isn't a seat, and targeting yourself. A one-off that targets no player rejects a `targetPNum`. The one-off helpers store the result as `oneOffTargetPNum`.  
 ```javascript
 // api/helpers/game-states/moves/draw/validate.js  
 const GameStatus \= require('../../utils/GameStatus.json');  

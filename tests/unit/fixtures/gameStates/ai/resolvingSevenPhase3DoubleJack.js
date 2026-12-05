@@ -77,12 +77,12 @@ const faceCardMoveBodies = [
 ];
 
 const scuttleMoveBodies = [
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: 'AS', targetId: 'TH', isValid: false },
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: 'AS', targetId: 'AC', isValid: false },
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '3H', targetId: 'TH', isValid: false },
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '3H', targetId: 'AC', isValid: false },
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '7D', targetId: 'TH', isValid: false },
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '7D', targetId: 'AC', isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: 'AS', targetId: 'TH', targetPNum: 1, isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: 'AS', targetId: 'AC', targetPNum: 1, isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '3H', targetId: 'TH', targetPNum: 1, isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '3H', targetId: 'AC', targetPNum: 1, isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '7D', targetId: 'TH', targetPNum: 1, isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '7D', targetId: 'AC', targetPNum: 1, isValid: false },
 ];
 
 const jackMoveBodies = [];
@@ -103,10 +103,10 @@ const sevenScuttleMoveBodies = [];
 const sevenFaceCardMoveBodies = [];
 
 const sevenJackMoveBodies = [
-  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JH', targetId: 'TH', isValid: false },
-  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JH', targetId: 'AC', isValid: false },
-  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JD', targetId: 'TH', isValid: false },
-  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JD', targetId: 'AC', isValid: false },
+  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JH', targetId: 'TH', targetPNum: 1, isValid: false },
+  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JH', targetId: 'AC', targetPNum: 1, isValid: false },
+  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JD', targetId: 'TH', targetPNum: 1, isValid: false },
+  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JD', targetId: 'AC', targetPNum: 1, isValid: false },
 ];
 
 const sevenDiscardMoveBodies = [

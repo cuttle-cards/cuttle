@@ -139,11 +139,13 @@ const whoseTurn = (state) => state.turn % state.players.length;
 const opponentsOf = (state, pNum) => state.players.map((_, i) => i).filter((i) => i !== pNum);
 
 /**
- * Stand-in for "the opponent" until a move request names who it targets: targetPNum (3b, #1505)
- * replaces each call. The sole opponent at two players; at three, the next player clockwise. Use it
- * only where the player is the target of a move; index a known pNum directly
+ * The pNum of pNum's only opponent, or null when there are several. A move that targets an opponent
+ * defaults to this one when its request names none (see resolveTargetPNum)
  */
-const defaultOpponentPNum = (state, pNum) => (pNum + 1) % state.players.length;
+const soleOpponentPNum = (state, pNum) => {
+  const opponents = opponentsOf(state, pNum);
+  return opponents.length === 1 ? opponents[0] : null;
+};
 
 /**
  * Whether a one-off acts on one other player, whose pNum is stored in oneOffTargetPNum: the Two and
@@ -174,7 +176,7 @@ module.exports = {
   pointsToWin,
   whoseTurn,
   opponentsOf,
-  defaultOpponentPNum,
+  soleOpponentPNum,
   targetsPlayer,
   stackTopOwner,
 };
