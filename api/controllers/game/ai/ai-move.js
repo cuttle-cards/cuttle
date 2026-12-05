@@ -35,7 +35,8 @@ module.exports = async function (req, res) {
       throw new BadRequestError('This game is pvp!');
     }
 
-    const gameState = unpackGamestate(game.gameStates.at(-1));
+    const ruleSet = resolveRuleSet(game);
+    const gameState = unpackGamestate(game.gameStates.at(-1), ruleSet);
     // Game must be in progress
     if (!game?.gameStates?.length || !gameState) {
       throw new BadRequestError('Game has not yet started');
@@ -61,13 +62,12 @@ module.exports = async function (req, res) {
     ///////////////////////////////
     // Execute & Publish Changes //
     ///////////////////////////////
-    const ruleSet = resolveRuleSet(game);
     const aiState = sails.helpers.gameStates.ai.chooseAiMove(gameState, playedBy, game.gameStates, ruleSet);
     if (!aiState) {
       throw new BadRequestError('AI has no legal moves!');
     }
     const updatedState = updateRevealedCards(gameState, aiState, ruleSet);
-    const gameStateRow = await saveGamestate(updatedState);
+    const gameStateRow = await saveGamestate(updatedState, ruleSet);
     game.gameStates.push(gameStateRow);
     const newGameState = { ...updatedState, id: gameStateRow.id };
 

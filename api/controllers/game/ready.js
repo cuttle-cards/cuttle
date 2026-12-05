@@ -1,9 +1,8 @@
 const CustomErrorType = require('../../errors/customErrorType');
 const ForbiddenError = require('../../errors/forbiddenError');
 const ConflictError = require('../../errors/conflictError');
-const BadRequestError = require('../../errors/badRequestError');
 const GameStatus = require('../../../utils/GameStatus.json');
-const { STANDARD, seatsOf, seatOf } =require('../../../utils/variants');
+const { seatsOf, seatOf } =require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   // Query for game
@@ -29,11 +28,6 @@ module.exports = async function (req, res) {
 
     // Start game if every player is ready
     if (allReady) {
-      // Only the standard rule set exists until 3a (#1504) defines cutthroat's and how it deals, so
-      // a three-player game can fill and ready, but not start
-      if (seats.length !== STANDARD.playerCount) {
-        throw new BadRequestError(`${seats.length}-player games can't be started yet`);
-      }
       // Inform all clients this game has started
       sails.sockets.blast('gameStarted', { gameId: game.id });
       gameUpdates.status = GameStatus.STARTED;

@@ -1,10 +1,8 @@
-const DeckIds = require('../../../utils/DeckIds.json');
-
 module.exports = {
   friendlyName: 'Validate All Cards',
 
   description:
-    'Validate that all the cards are accounted for and there are no duplicates, and that only point cards can have attachments',
+    'Validate that every card in the rule set\'s deck is accounted for and there are no duplicates, and that only point cards can have attachments',
 
   inputs: {
     gameState: {
@@ -12,10 +10,15 @@ module.exports = {
       description: 'Current GameState',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
 
-  fn: ({ gameState }, exits) => {
+  fn: ({ gameState, ruleSet }, exits) => {
     const { players, deck, scrap, twos, oneOff } = gameState;
 
     // put Cards and Attachments into a one dimensional array
@@ -32,7 +35,7 @@ module.exports = {
     ]);
 
     const cardIds = new Set();
-    const deckIds = new Set(DeckIds);
+    const deckIds = new Set(ruleSet.deckIds);
 
     allCards.forEach((card) => {
       if (card.attachments.length) {

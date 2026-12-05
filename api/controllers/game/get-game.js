@@ -77,8 +77,8 @@ module.exports = async function(req, res) {
       throw new NotFoundError(`Can't find gameState ${gameStateIndex} for game ${gameId}`);
     }
 
-    const gameState = unpackGamestate(packedGameState);
     const ruleSet = resolveRuleSet(game);
+    const gameState = unpackGamestate(packedGameState, ruleSet);
 
     // The move that ends a game records it (finishGame), but can fail part-way, e.g. after
     // marking it finished but before adding it to its match. Moves are rejected once a game is

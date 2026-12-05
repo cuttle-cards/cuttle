@@ -2,15 +2,16 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { Card } from '../../fixtures/Card';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
-import DeckIds from '../../../../utils/DeckIds.json';
 import {
   STANDARD,
+  CUTTHROAT,
   whoseTurn,
   opponentsOf,
   defaultOpponentPNum,
 } from '../../../../utils/variants';
 
-// Three-player rules for synthetic states; the cutthroat rule set itself arrives in 3a (#1504)
+// Three players under otherwise standard rules, so these tests isolate the player count from
+// cutthroat's other rule changes
 const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
 
 const withAttachments = (card, ...attachments) => ({ ...card, attachments });
@@ -167,18 +168,18 @@ describe('GameState players array', () => {
   describe('Validating a GameState', () => {
     it('Keeps every player', () => {
       // validateGamestate checks every card is accounted for, so deal the whole deck
-      const deck = DeckIds.map((id) => gameStates.convertStrToCard(id));
+      const deck = CUTTHROAT.deckIds.map((id) => gameStates.convertStrToCard(id));
       const players = [ 0, 1, 2 ].map(() => ({ hand: deck.splice(0, 5), points: [], faceCards: [] }));
       const state = threePlayerState({ players, deck, scrap: [], playedBy: 2 });
 
-      const validated = gameStates.validateGamestate(state);
+      const validated = gameStates.validateGamestate(state, CUTTHROAT);
       expect(validated.players).to.have.length(3);
       expect(validated.players[2]).to.deep.eq({ ...players[2], seenCards: [] });
       expect(validated.playedBy).to.eq(2);
     });
 
     it('Rejects a playedBy outside the players', () => {
-      expect(() => gameStates.validateGamestate(threePlayerState({ playedBy: 3 })))
+      expect(() => gameStates.validateGamestate(threePlayerState({ playedBy: 3 }), STANDARD))
         .to.throw('The playedBy attribute must be a number in [0,2]');
     });
   });

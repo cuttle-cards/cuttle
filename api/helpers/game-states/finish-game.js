@@ -25,10 +25,8 @@ module.exports = {
         status: GameStatus.FINISHED,
       };
 
-      if (victory.winner === 0) {
-        gameUpdates.winner = game.p0.id;
-      } else if (victory.winner === 1) {
-        gameUpdates.winner = game.p1.id;
+      if (victory.winner != null) {
+        gameUpdates.winner = game[`p${victory.winner}`].id;
       }
 
       if (game.status === GameStatus.STARTED) {

@@ -223,6 +223,15 @@ effective rule set**. `Game.playerCount` and `Game.ruleVariants` (e.g. `{ jokers
 single place composition and interaction rules live -- jokers change deck size, which in turn
 affects stalemate dynamics.
 
+**Flags have a policy per player count.** Each `ruleVariants` flag is a boolean with, per player
+count, a `default` and whether it is `toggleable` (`VARIANT_FLAGS` in `utils/variants`). A flag that
+isn't toggleable at a player count only ever takes its default, so it is fixed there; jokers are
+fixed off at two players and on at three. Creation fills in every flag, so a stored game says what it
+was played with and never depends on a later default. A game created before a flag existed lacks it,
+and reads its default: that is each flag's legacy read rule, so a new flag's default must be what
+those games were played with. Each base rule set is built with its player count's defaults; a flag
+that becomes toggleable needs the resolver to compose its effects (for jokers, the deck) first.
+
 **Not every rule value is a flag.** Some are derived by the resolver rather than chosen.
 `revealHandsOnEmptyDeck` is `playerCount === 2`: the reveal is a convenience for information a
 player could already deduce, and the deduction only holds when exactly one opponent's hand is
@@ -250,6 +259,11 @@ the way `priorStates` already does — `move.js:52` and `:57` pass `game.gameSta
 `validate` and `execute` — as one more argument resolved from the game. `updateRevealedCards` and
 `checkGameStateForWin` take it as an argument too, and every other caller of the move helpers,
 including the AI's search for legal moves, must pass it.
+
+Saving and unpacking are the same kind of layer: `saveGamestate` and `unpackGamestate` receive a
+state or a row, not the game, yet both run `validateGamestate`, whose `validateAllCards` checks the
+state against the rule set's `deckIds`. So all four take the rule set as a required argument (3a),
+and their callers resolve it from the game.
 
 It is **not** attached to the state. The state passes through two fixed field lists, in
 `validateGamestate` and in pack, and config riding on it can be silently dropped by either: review
@@ -282,13 +296,16 @@ those ids. Same self-describing principle as the encoding discriminator and the 
 | Layer | Variant-aware? |
 |---|---|
 | `convertStrToCard` / `convertCardToStr` | **No** -- accepts the full possible alphabet |
-| `deal-cards.js`, `validate-all-cards.js` | **Yes** -- which cards exist. `validate-all-cards.js` currently builds its expected set from the static `DeckIds` import, a hardcoded 52 |
+| `deal-cards.js`, `validate-all-cards.js` | **Yes** -- which cards exist, from the rule set's `deckIds` (3a). Save and unpack take the rule set so `validate-all-cards.js` can check against it |
 | Rules helpers | **Yes** -- how cards behave |
 
 **Two properties to enforce.** `ruleVariants` is frozen at creation, like `rulesVersion` --
 toggling jokers mid-game would make already-stored rows uninterpretable. And the resolver must
 **reject invalid combinations** at creation rather than producing nonsense at move time: the rules
-text defines jokers for 3- and 4-player, not for 1v1.
+text defines jokers for 3- and 4-player, not for 1v1. Both are enforced on the `Game` model, so they
+hold on every path that creates or updates a game: `beforeCreate` resolves the flags, refusing an
+invalid combination and storing every flag's value, and `beforeUpdate` refuses any change to
+`playerCount` or `ruleVariants` (3a).
 
 Rationale for sharing over forking:
 
@@ -1118,7 +1135,7 @@ all go through it; `lock-game` is here rather than in 2c because join reads the 
 A three-player game fills and readies, but **does not start**: dealing is 3a's, so ready refuses to
 start it with a 4xx, and `resolveRuleSet` throws for a player count no rule set seats yet. That
 lets create accept a three-player game before Phase 4 without anything playing it under standard
-rules.
+rules. Both stops lasted until 3a, which defined cutthroat's rule set and dealing and removed them.
 
 **Ranked is rejected here, not in 2c.** This item makes a ranked three-player game expressible, so
 it forbids it in the same change (see [the recurring pattern](#a-recurring-pattern-worth-carrying-into-the-issues)).
@@ -1214,6 +1231,11 @@ game is created, and `ruleVariants` is frozen from then on. `deal-cards.js` deal
 and `move.js` enforces `disallowedMoveTypes`. The winner write in `finish-game.js:28-32` maps the winning pNum to `game.p0.id`/`game.p1.id`, so a p2
 win needs a seat lookup (sweep C8).
 
+Dealing the jokers means the deck check moves here from 3d: `validate-all-cards.js` runs inside
+`validateGamestate` on every save and unpack, so `saveGamestate`, `unpackGamestate`,
+`validateGamestate` and `validateAllCards` all take the rule set as a required argument, and the
+expected set is the rule set's `deckIds`. Until 3d the jokers are dealt but cannot be played.
+
 #### 3b. Cross-board targeting
 
 Cross-board targeting is where `targetPNum` enters the move request bodies for `jack`, `scuttle`,
@@ -1281,9 +1303,9 @@ Settled in [Stacks and jokers](#stacks-and-jokers); the engine work:
   to the target's base and move the base to the joker player's array.
 - `seven-discard`: "both jacks are unplayable" becomes "neither revealed card can legally be
   played", which also supersedes the sweep's C4 note.
-- `validate-all-cards.js`: a 54-card expected set from the rule set's `deckIds` rather than the
-  static `DeckIds`, and attachments allowed on face-card bases (it currently throws on any
-  non-point card with attachments).
+- `validate-all-cards.js`: attachments allowed on face-card bases (it currently throws on any
+  non-point card with attachments). Its expected set already comes from the rule set's `deckIds`
+  (3a).
 - `find-target-card.js` and `is-top-jack.js` search face-card stacks too; today both look only at
   `player.points`.
 - `oneOffTargetType` (`GameStateRow.js:156`, `isIn: ['point', 'jack', 'faceCard']`) gains
@@ -1389,6 +1411,7 @@ legacy game across the deploy:
 | `oneOffTargetPNum` | the non-caster, when `oneOff` is a Two, Four or Nine (1c) |
 | `pXSeenCards` | empty — exact, since promotion keeps the sets empty at two players (2a) |
 | `p2*` | null, meaning no third seat — exact, since every row before 2a is two-player (2a) |
+| a `ruleVariants` flag on `Game` | the flag's default for the game's player count (3a) |
 
 ### Found along the way
 
