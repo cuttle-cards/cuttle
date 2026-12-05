@@ -426,6 +426,15 @@ describe('Home - Game List', () => {
   });
 
   describe('Spectating games', () => {
+    it('Switches tabs when navigating between / and /spectate-list', () => {
+      cy.get('[data-cy=text-if-no-game]').should('be.visible');
+      cy.vueRoute('/spectate-list');
+      cy.get('[data-cy=no-spectate-game-text]').should('be.visible');
+      cy.vueRoute('/');
+      cy.location('pathname').should('eq', '/');
+      cy.get('[data-cy=text-if-no-game]').should('be.visible');
+    });
+
     it('Spectates a game', () => {
       cy.createGamePlayer({ gameName: 'Test Game', isRanked: false }).then(({ gameId }) => {
         // Test that JOIN button starts enabled

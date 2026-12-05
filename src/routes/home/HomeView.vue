@@ -193,7 +193,8 @@ export default {
       TABS,
       GAME_LIST_ITEM_MODE,
       announcementData,
-      tab: TABS.PLAY,
+      // Read the tab from the url up front, so the user can switch tabs while the list loads
+      tab: this.$route.path,
       loadingData: true,
       oAuthSignup: false,
     };
@@ -220,6 +221,10 @@ export default {
     $route: {
       immediate: true,
       handler() {
+        // `/` and `/spectate-list` reuse this component, so keep the tab in sync when moving between them
+        if (Object.values(TABS).includes(this.$route.path)) {
+          this.tab = this.$route.path;
+        }
         if (this.$route.query?.error) {
           this.handleSubscribeError(Number(this.$route.query.gameId), this.t(this.$route.query.error));
           this.$router.replace('/');
@@ -238,7 +243,6 @@ export default {
       this.snackbarStore.alert(this.t('home.failedToLoadGameList'));
     } finally {
       this.loadingData = false;
-      this.tab = this.$route.path;
     }
   },
   methods: {
