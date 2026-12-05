@@ -64,6 +64,9 @@ jobs:
           # Run the suite against the sails server, which serves the built client
           CUTTLE_E2E_TARGET: server
           VITE_API_URL: http://localhost:1337
+          # Record video in CI so failures can be watched in Cypress Cloud (the replay snapshots
+          # don't capture animations, so they can show a page the browser never rendered)
+          CYPRESS_VIDEO: true
           CYPRESS_RECORD_KEY: ${{ secrets.record-key }}
           # pass GitHub token to allow accurately detecting a build vs a re-run build
           GITHUB_TOKEN: ${{ secrets.github-token }}
