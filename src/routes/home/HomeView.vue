@@ -221,6 +221,10 @@ export default {
     $route: {
       immediate: true,
       handler() {
+        // `/` and `/spectate-list` reuse this component, so keep the tab in sync when moving between them
+        if (Object.values(TABS).includes(this.$route.path)) {
+          this.tab = this.$route.path;
+        }
         if (this.$route.query?.error) {
           this.handleSubscribeError(Number(this.$route.query.gameId), this.t(this.$route.query.error));
           this.$router.replace('/');
