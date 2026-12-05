@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to play Jack',
@@ -17,6 +17,8 @@ module.exports = {
      * @param { Object } requestedMove - Object describing the request to play Jack
      * @param { String } requestedMove.cardId - Card Played (Jack)
      * @param { String } [ requestedMove.targetId ] - Card targeted by Jack
+     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose points hold the target. Defaults
+     * to the sole opponent (see resolveTargetPNum)
      */
     requestedMove: {
       type: 'ref',
@@ -44,7 +46,8 @@ module.exports = {
   fn: ({ currentState, requestedMove, playedBy }, exits) => {
     try {
       const player = currentState.players[playedBy];
-      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
+      const opponent =
+        currentState.players[sails.helpers.gameStates.resolveTargetPNum(currentState, requestedMove, playedBy)];
 
       const playedCard = player.hand.find(({ id }) => id === requestedMove.cardId);
       const targetCard = opponent.points.find(({ id }) => id === requestedMove.targetId);

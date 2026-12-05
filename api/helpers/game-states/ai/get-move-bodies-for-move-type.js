@@ -1,6 +1,6 @@
 const MoveType = require('../../../../utils/MoveType.json');
 const TargetType = require('../../../../utils/TargetType.json');
-const { defaultOpponentPNum } = require('../../../../utils/variants');
+const { opponentsOf } = require('../../../../utils/variants');
 
 // Every k-sized subset of arr, preserving order
 const getCombinations = (arr, k) => {
@@ -43,15 +43,61 @@ module.exports = {
   },
   sync: true,
   fn: ({ currentState, playedBy, moveType, ruleSet }, exits) => {
-    const player = currentState.players[playedBy];
-    const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
-    const playerHand = player.hand;
-    const _playerPoints = player.points;
-    const _playerFaceCards = player.faceCards;
-    const _opponentHand = opponent.hand;
-    const opponentPoints = opponent.points;
-    const opponentFaceCards = opponent.faceCards;
+    const playerHand = currentState.players[playedBy].hand;
+    // Targeted moves get one body per opponent, naming it as targetPNum
+    const opponents = opponentsOf(currentState, playedBy).map((targetPNum) => ({
+      targetPNum,
+      ...currentState.players[targetPNum],
+    }));
     const { deck, scrap } = currentState;
+
+    // Every body a Two or Nine (cardId) could be played with, against each opponent
+    const getTargetedOneOffBodies = (card) =>
+      opponents.flatMap(({ targetPNum, faceCards, points }) => [
+        ...faceCards.map((faceCard) => ({
+          moveType,
+          playedBy,
+          cardId: card.id,
+          targetId: faceCard.id,
+          targetType: TargetType.faceCard,
+          targetPNum,
+        })),
+        ...points.flatMap((pointCard) => [
+          // Only nines can target the point card itself
+          ...(card.rank === 9
+            ? [ {
+              moveType,
+              playedBy,
+              cardId: card.id,
+              targetId: pointCard.id,
+              targetType: TargetType.point,
+              targetPNum,
+            } ]
+            : []),
+          ...(pointCard.attachments.length
+            ? [ {
+              moveType,
+              playedBy,
+              cardId: card.id,
+              targetId: pointCard.attachments.at(-1).id,
+              targetType: TargetType.jack,
+              targetPNum,
+            } ]
+            : []),
+        ]),
+      ]);
+
+    // Every body a one-off (card) could be played with: a Four names each opponent as its victim, and
+    // the other untargeted one-offs name nobody
+    const getUntargetedOneOffBodies = (card) =>
+      card.rank === 4
+        ? opponents.map(({ targetPNum }) => ({ moveType, playedBy, cardId: card.id, targetPNum }))
+        : [ { moveType, playedBy, cardId: card.id } ];
+
+    // Every body that plays one of cards onto a point card of each opponent, as a scuttle or a jack does
+    const getPointTargetBodies = (cards) =>
+      cards.flatMap((card) => opponents.flatMap(({ targetPNum, points }) =>
+        points.map((targetCard) => ({ moveType, playedBy, cardId: card.id, targetId: targetCard.id, targetPNum }))));
 
     let res = [];
     switch (moveType) {
@@ -74,69 +120,22 @@ module.exports = {
           .map((card) => ({ moveType, playedBy, cardId: card.id }));
         break;
 
-      case MoveType.SCUTTLE: {
-        const numberCardsInHand = playerHand.filter((card) => card.rank <= 10);
-        for (let scuttlingCard of numberCardsInHand) {
-          for (let targetCard of opponentPoints) {
-            res.push({ moveType, playedBy, cardId: scuttlingCard.id, targetId: targetCard.id });
-          }
-        }
+      case MoveType.SCUTTLE:
+        res = getPointTargetBodies(playerHand.filter((card) => card.rank <= 10));
         break;
-      }
 
-      case MoveType.JACK: {
-        const jacksInHand = playerHand.filter((card) => card.rank === 11);
-        for (let jack of jacksInHand) {
-          for (let targetCard of opponentPoints) {
-            res.push({ moveType, playedBy, cardId: jack.id, targetId: targetCard.id });
-          }
-        }
+      case MoveType.JACK:
+        res = getPointTargetBodies(playerHand.filter((card) => card.rank === 11));
         break;
-      }
 
-      case MoveType.ONE_OFF: {
-        const untargetedOneOffsInHand = playerHand.filter((card) => [ 1, 3, 4, 5, 6, 7 ].includes(card.rank));
-        for (let oneOff of untargetedOneOffsInHand) {
-          res.push({ moveType, playedBy, cardId: oneOff.id });
-        }
-
-        const twosAndNines = playerHand.filter((card) => [ 2, 9 ].includes(card.rank));
-        for (let twoOrNine of twosAndNines) {
-          for (let potentialTarget of opponentFaceCards) {
-            res.push({
-              moveType,
-              playedBy,
-              cardId: twoOrNine.id,
-              targetId: potentialTarget.id,
-              targetType: TargetType.faceCard,
-            });
-          }
-
-          for (let pointCard of opponentPoints) {
-            // Only nines can target the point card itself
-            if (twoOrNine.rank === 9) {
-              res.push({
-                moveType,
-                playedBy,
-                cardId: twoOrNine.id,
-                targetId: pointCard.id,
-                targetType: TargetType.point,
-              });
-            }
-
-            if (pointCard.attachments.length) {
-              res.push({
-                moveType,
-                playedBy,
-                cardId: twoOrNine.id,
-                targetId: pointCard.attachments.at(-1).id,
-                targetType: TargetType.jack,
-              });
-            }
-          }
-        }
+      case MoveType.ONE_OFF:
+        res = [
+          ...playerHand
+            .filter((card) => [ 1, 3, 4, 5, 6, 7 ].includes(card.rank))
+            .flatMap(getUntargetedOneOffBodies),
+          ...playerHand.filter((card) => [ 2, 9 ].includes(card.rank)).flatMap(getTargetedOneOffBodies),
+        ];
         break;
-      }
 
       case MoveType.COUNTER:
         res = playerHand
@@ -197,15 +196,9 @@ module.exports = {
           .map((card) => ({ moveType, playedBy, cardId: card.id }));
         break;
 
-      case MoveType.SEVEN_SCUTTLE: {
-        const numberCardsInTopTwo = deck.slice(0, 2).filter((card) => card.rank <= 10);
-        for (let scuttlingCard of numberCardsInTopTwo) {
-          for (let targetCard of opponentPoints) {
-            res.push({ moveType, playedBy, cardId: scuttlingCard.id, targetId: targetCard.id });
-          }
-        }
+      case MoveType.SEVEN_SCUTTLE:
+        res = getPointTargetBodies(deck.slice(0, 2).filter((card) => card.rank <= 10));
         break;
-      }
 
       case MoveType.SEVEN_FACE_CARD:
         res = deck.slice(0, 2)
@@ -213,15 +206,9 @@ module.exports = {
           .map((card) => ({ moveType, playedBy, cardId: card.id }));
         break;
 
-      case MoveType.SEVEN_JACK: {
-        const jacksInTopTwo = deck.slice(0, 2).filter((card) => card.rank === 11);
-        for (let jack of jacksInTopTwo) {
-          for (let targetCard of opponentPoints) {
-            res.push({ moveType, playedBy, cardId: jack.id, targetId: targetCard.id });
-          }
-        }
+      case MoveType.SEVEN_JACK:
+        res = getPointTargetBodies(deck.slice(0, 2).filter((card) => card.rank === 11));
         break;
-      }
 
       case MoveType.SEVEN_DISCARD:
         res = deck.slice(0, 2)
@@ -231,48 +218,10 @@ module.exports = {
 
       case MoveType.SEVEN_ONE_OFF: {
         const topTwo = deck.slice(0, 2);
-        const untargetedOneOffs = topTwo.filter((card) => [ 1, 3, 4, 5, 6, 7 ].includes(card.rank));
-        const targetedOneOffs = topTwo.filter((card) => [ 2, 9 ].includes(card.rank));
-
-        for (let untargetedOneOff of untargetedOneOffs) {
-          res.push({ moveType, playedBy, cardId: untargetedOneOff.id });
-        }
-
-        for (let targetedOneOff of targetedOneOffs) {
-          for (let opponentFaceCard of opponentFaceCards) {
-            res.push({
-              moveType,
-              playedBy,
-              cardId: targetedOneOff.id,
-              targetId: opponentFaceCard.id,
-              targetType: TargetType.faceCard,
-            });
-          }
-
-          for (let opponentPoint of opponentPoints) {
-            // Only nines can target the point card itself
-            if (targetedOneOff.rank === 9) {
-              res.push({
-                moveType,
-                playedBy,
-                cardId: targetedOneOff.id,
-                targetId: opponentPoint.id,
-                targetType: TargetType.point,
-              });
-            }
-
-            if (opponentPoint.attachments.length) {
-              res.push({
-                moveType,
-                playedBy,
-                cardId: targetedOneOff.id,
-                targetId: opponentPoint.attachments.at(-1).id,
-                targetType: TargetType.jack
-              });
-            }
-          }
-        }
-
+        res = [
+          ...topTwo.filter((card) => [ 1, 3, 4, 5, 6, 7 ].includes(card.rank)).flatMap(getUntargetedOneOffBodies),
+          ...topTwo.filter((card) => [ 2, 9 ].includes(card.rank)).flatMap(getTargetedOneOffBodies),
+        ];
         break;
       }
 

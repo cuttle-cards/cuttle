@@ -1,6 +1,6 @@
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
-const { seatsOf, targetsPlayer, defaultOpponentPNum, resolveRuleSet } = require('../../../utils/variants');
+const { seatsOf, targetsPlayer, soleOpponentPNum, resolveRuleSet } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   try {
@@ -36,6 +36,9 @@ module.exports = async function (req, res) {
       oneOff = null,
       // Cards both players have already seen, so tests can stage them without replaying the reveal
       revealedCards = [],
+      // Who a staged Two, Four or Nine targets. Defaults to the sole opponent of the player whose turn
+      // it is, so three-player fixtures that stage one must name it
+      oneOffTargetPNum = null,
     } = req.body;
 
     // Seen cards name cards that are somewhere else, so they don't take a card out of the deck
@@ -78,9 +81,10 @@ module.exports = async function (req, res) {
       revealedCards,
       oneOff,
       oneOffTarget: null,
-      // A staged Two, Four or Nine targets the opponent of the player whose turn it is
       oneOffTargetPNum:
-        oneOff && targetsPlayer(oneOff) ? defaultOpponentPNum({ players }, turn % players.length) : null,
+        oneOff && targetsPlayer(oneOff)
+          ? oneOffTargetPNum ?? soleOpponentPNum({ players }, turn % players.length)
+          : null,
       resolved,
       playedCard: null,
       gameId: game.id,

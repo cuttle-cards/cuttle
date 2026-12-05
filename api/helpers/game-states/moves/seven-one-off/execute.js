@@ -1,5 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { defaultOpponentPNum, targetsPlayer } = require('../../../../../utils/variants');
+const { targetsPlayer } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Play Seven One-Off',
@@ -21,6 +21,7 @@ module.exports = {
      * @param { String } requestedMove.cardId - Card Played for points
      * @param { String } [ requestedMove.targetId ] - OPTIONAL target of one-off
      * @param { 'point' | 'faceCard' | 'jack' } [ requestedMove.targetType ] - OPTIONAL where to locate target
+     * @param { Number } [ requestedMove.targetPNum ] - OPTIONAL opponent targeted by 2's, 4's and 9's
      */
     requestedMove: {
       type: 'ref',
@@ -46,17 +47,17 @@ module.exports = {
     const { cardId } = requestedMove;
     let result = _.cloneDeep(currentState);
 
-    // 3b (#1505) lets the caster choose among their opponents
-    const opponentPNum = defaultOpponentPNum(result, playedBy);
-    const opponent = result.players[opponentPNum];
-
     const cardIndex = result.deck.findIndex(({ id }) => id === cardId);
     const [ playedCard ] = result.deck.splice(cardIndex, 1);
 
-    const targetCard = requestedMove.targetId ? sails.helpers.gameStates.findTargetCard(
+    const opponentPNum = targetsPlayer(playedCard)
+      ? sails.helpers.gameStates.resolveTargetPNum(result, requestedMove, playedBy)
+      : null;
+
+    const targetCard = opponentPNum !== null && requestedMove.targetId ? sails.helpers.gameStates.findTargetCard(
       requestedMove.targetId,
       requestedMove.targetType,
-      opponent,
+      result.players[opponentPNum],
     ) : null;
 
     const { oneOff } = result;
@@ -74,7 +75,7 @@ module.exports = {
       resolved: null,
       oneOffTarget: targetCard,
       oneOffTargetType: requestedMove.targetType ?? null,
-      oneOffTargetPNum: targetsPlayer(playedCard) ? opponentPNum : null,
+      oneOffTargetPNum: opponentPNum,
     };
 
     return exits.success(result);

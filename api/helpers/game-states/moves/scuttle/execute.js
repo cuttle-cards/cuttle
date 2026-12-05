@@ -1,5 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Scuttle',
@@ -16,6 +15,7 @@ module.exports = {
      * @param { Object } requestedMove - Object describing the request to play scuttle
      * @param { String } requestMove.cardId - Card Played 
      * @param { String } requestMove.targetId - Card Targeted
+     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose points hold the target
      * @param { MoveType.SCUTTLE } requestedMove.moveType - Specifies that this a scuttle
      */
     requestedMove: {
@@ -44,7 +44,7 @@ module.exports = {
     const { cardId, targetId } = requestedMove;
 
     const player = result.players[playedBy];
-    const opponent = result.players[defaultOpponentPNum(result, playedBy)];
+    const opponent = result.players[sails.helpers.gameStates.resolveTargetPNum(result, requestedMove, playedBy)];
 
     // remove playedCard from players hand
     const cardPlayedIndex = player.hand.findIndex(({ id }) => id === cardId);

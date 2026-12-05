@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to scuttle',
@@ -17,6 +17,8 @@ module.exports = {
      * @param { Object } requestedMove - Object describing the request to scuttle
      * @param { String } requestedMove.cardId - Card Played for scuttle
      * @param { String } requestedMove.targetId - Card Targeted for scuttle
+     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose points hold the target. Defaults
+     * to the sole opponent (see resolveTargetPNum)
      * @param { MoveType.SCUTTLE } requestedMove.moveType - Specifies that this a scuttle
      */
     requestedMove: {
@@ -44,7 +46,8 @@ module.exports = {
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
       const player = currentState.players[playedBy];
-      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
+      const opponent =
+        currentState.players[sails.helpers.gameStates.resolveTargetPNum(currentState, requestedMove, playedBy)];
 
       const playedCard = player.hand.find(({ id }) => id === requestedMove.cardId);
       const targetCard = opponent.points.find(({ id }) => id === requestedMove.targetId);
