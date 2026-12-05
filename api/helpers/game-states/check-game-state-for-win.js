@@ -40,22 +40,21 @@ module.exports = {
       currentMatch: null,
     };
 
+    // Concede only exists at two players (cutthroat disallows it), where the winner is the other player
     const playerConceded = gameState.moveType === MoveType.CONCEDE;
-    const p0Wins = checkWin(0) || (playerConceded && gameState.playedBy === 1);
-    const p1Wins = checkWin(1) || (playerConceded && gameState.playedBy === 0);
+    const winner = gameState.players.findIndex((_, pNum) =>
+      checkWin(pNum) || (playerConceded && gameState.playedBy !== pNum));
     // Three passes in every variant so far, for different reasons: two-player's rule is three
     // consecutive passes, and cutthroat's is one full round of three. Don't rewrite this as
     // numPasses >= playerCount, which would end two-player games after two passes. Move it onto the
     // rule set only when a variant actually differs (see countPasses)
     const stalemate = numPasses >= 3 || gameState.moveType === MoveType.STALEMATE_ACCEPT;
 
-    if (p0Wins || p1Wins || stalemate) {
+    if (winner !== -1 || stalemate) {
       res.gameOver = true;
 
-      if (p0Wins) {
-        res.winner = 0;
-      } else if (p1Wins) {
-        res.winner = 1;
+      if (winner !== -1) {
+        res.winner = winner;
       }
     }
 

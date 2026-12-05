@@ -34,7 +34,8 @@ module.exports = async function (req, res) {
       throw new NotFoundError(`Could not find game ${ req.params.gameId }`);
     }
 
-    const gameState = unpackGamestate(game.gameStates.at(-1));
+    const ruleSet = resolveRuleSet(game);
+    const gameState = unpackGamestate(game.gameStates.at(-1), ruleSet);
     // Game must be in progress
     if (!game?.gameStates?.length || !gameState) {
       throw new BadRequestError('Game has not yet started');
@@ -50,7 +51,10 @@ module.exports = async function (req, res) {
       throw new ConflictError('game', game.id, 'Can\'t make move: this game is over');
     }
 
-    const ruleSet = resolveRuleSet(game);
+    // The game's variant must allow this kind of move, e.g. cutthroat has no concede
+    if (ruleSet.disallowedMoveTypes.includes(req.body.moveType)) {
+      throw new BadRequestError(`${req.body.moveType} is not allowed in ${ruleSet.playerCount}-player games`);
+    }
 
     // Move must be legal in current state
     validate(gameState, req.body, playedBy, game.gameStates, ruleSet);
@@ -63,7 +67,7 @@ module.exports = async function (req, res) {
       execute(gameState, req.body, playedBy, game.gameStates, ruleSet),
       ruleSet,
     );
-    const gameStateRow = await saveGamestate(updatedState);
+    const gameStateRow = await saveGamestate(updatedState, ruleSet);
     game.gameStates.push(gameStateRow);
     const newGameState = { ...updatedState, id: gameStateRow.id };
 

@@ -24,10 +24,15 @@ module.exports = {
       description: 'GameStateRow - record from the database',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
 
-  fn: ({ gameStateRow }, exits) => {
+  fn: ({ gameStateRow, ruleSet }, exits) => {
     try {
       // Two-player rows leave the third seat's columns null, including every row written before they existed
       const pNums = gameStateRow.p2Hand == null ? [ 0, 1 ] : [ 0, 1, 2 ];
@@ -98,7 +103,7 @@ module.exports = {
 
       // Owners the strings don't record are derived from the column each card sits in
       const dataWithOwners = sails.helpers.gameStates.fillCardOwners(data);
-      const convertedGameState = sails.helpers.gameStates.validateGamestate(dataWithOwners);
+      const convertedGameState = sails.helpers.gameStates.validateGamestate(dataWithOwners, ruleSet);
 
       return exits.success(convertedGameState);
     } catch (err) {

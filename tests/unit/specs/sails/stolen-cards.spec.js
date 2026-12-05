@@ -4,6 +4,7 @@ import DeckIds from '../../../../utils/DeckIds.json';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
 import TargetType from '../../../../utils/TargetType.json';
+import { STANDARD } from '../../../../utils/variants';
 
 // A card on the field with its owner and stealers, bottom to top
 const owned = (card, owner, ...attachments) => ({ ...card, owner, attachments });
@@ -51,7 +52,9 @@ const idsOf = (cards) => cards.map(({ id }) => id);
 describe('Returning stolen cards by stored owner', () => {
   let resolve, validateGamestate;
   beforeAll(() => {
-    ({ validateGamestate, moves: { resolve } } = sails.helpers.gameStates);
+    ({ moves: { resolve } } = sails.helpers.gameStates);
+    // Every state here is dealt from the standard 52-card deck
+    validateGamestate = (state) => sails.helpers.gameStates.validateGamestate(state, STANDARD);
   });
 
   describe('Six', () => {

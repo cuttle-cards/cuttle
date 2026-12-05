@@ -85,7 +85,7 @@ async function setupGame({ isRanked = false } = {}) {
     p0Ready: true,
     p1Ready: true,
   }).fetch();
-  await sails.helpers.gameStates.saveGamestate(nearlyWonGameState(game.id));
+  await sails.helpers.gameStates.saveGamestate(nearlyWonGameState(game.id), STANDARD);
   return { game, player0, player1 };
 }
 
@@ -180,7 +180,7 @@ describe('Ending a game', () => {
     });
     wonGameState.players[0].hand = [];
     wonGameState.players[0].points = [ ...wonGameState.players[0].points, Card.TEN_OF_SPADES ];
-    const gameStateRow = await sails.helpers.gameStates.saveGamestate(wonGameState);
+    const gameStateRow = await sails.helpers.gameStates.saveGamestate(wonGameState, STANDARD);
 
     const fullGame = await Game.findOne({ id: game.id })
       .populate('p0')
@@ -286,7 +286,7 @@ describe('Re-opening a game whose end was not fully recorded', () => {
     const wonGameState = nearlyWonGameState(game.id, { playedBy: 0, moveType: MoveType.POINTS, turn: 3 });
     wonGameState.players[0].hand = [];
     wonGameState.players[0].points = [ ...wonGameState.players[0].points, Card.TEN_OF_SPADES ];
-    await sails.helpers.gameStates.saveGamestate(wonGameState);
+    await sails.helpers.gameStates.saveGamestate(wonGameState, STANDARD);
 
     const { status } = await loadGame(game.id, player0.user.id);
     expect(status).toBe(200);

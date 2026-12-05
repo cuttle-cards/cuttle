@@ -6,7 +6,7 @@
  */
 
 const { CURRENT_RULES_VERSION } = require('../../utils/rulesVersion');
-const { STANDARD, PLAYER_COUNTS } = require('../../utils/variants');
+const { STANDARD, PLAYER_COUNTS, resolveRuleVariants } = require('../../utils/variants');
 
 module.exports = {
   attributes: {
@@ -87,7 +87,9 @@ module.exports = {
       defaultsTo: CURRENT_RULES_VERSION,
     },
     // Orthogonal rule mods this game is played with on top of its rulesVersion, e.g. { jokers: true }.
-    // Frozen at creation. None exist yet: 3a (#1504) resolves them into the rule set
+    // resolveRuleSet (utils/variants) composes them with playerCount into the game's rule set. Checked,
+    // filled in with every flag's value, and frozen at creation, since toggling one mid-game would make
+    // stored rows uninterpretable. Games created before a flag existed lack it, and read its default
     ruleVariants: {
       type: 'json',
       defaultsTo: {},
@@ -125,5 +127,26 @@ module.exports = {
       type: 'ref',
       columnType: 'timestamptz',
     },
+  },
+
+  // Whichever path creates the game, refuse a playerCount and ruleVariants that don't combine into a
+  // rule set, and store every flag's value, so the game's rules don't depend on today's defaults
+  beforeCreate: function (values, proceed) {
+    try {
+      values.ruleVariants = resolveRuleVariants(values.playerCount ?? STANDARD.playerCount, values.ruleVariants);
+    } catch (err) {
+      return proceed(err);
+    }
+    return proceed();
+  },
+
+  // A game's rule set is fixed once it exists, so its rows always replay under the rules they were
+  // played with
+  beforeUpdate: function (valuesToSet, proceed) {
+    const frozen = [ 'playerCount', 'ruleVariants' ].find((attribute) => attribute in valuesToSet);
+    if (frozen) {
+      return proceed(new Error(`A game's ${frozen} can't change after it is created`));
+    }
+    return proceed();
   },
 }; // end exports

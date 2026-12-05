@@ -78,14 +78,12 @@ const ownersOf = (card) => ({ owner: card.owner, attachments: card.attachments.m
 describe('Card owners', () => {
   let convertStrToCard, unpackGamestate, saveGamestate, validateGamestate, fillCardOwners, moves;
   beforeAll(() => {
-    ({
-      convertStrToCard,
-      unpackGamestate,
-      saveGamestate,
-      validateGamestate,
-      fillCardOwners,
-      moves,
-    } = sails.helpers.gameStates);
+    ({ convertStrToCard, fillCardOwners, moves } = sails.helpers.gameStates);
+    // Every state here is dealt from the standard 52-card deck
+    const { gameStates } = sails.helpers;
+    unpackGamestate = (row) => gameStates.unpackGamestate(row, STANDARD);
+    saveGamestate = (state) => gameStates.saveGamestate(state, STANDARD);
+    validateGamestate = (state) => gameStates.validateGamestate(state, STANDARD);
   });
 
   describe('Parsing card strings', () => {

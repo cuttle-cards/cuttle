@@ -7,6 +7,7 @@ const getGame = require('../../../../api/controllers/game/get-game');
 const joinSpectate = require('../../../../api/controllers/game/spectate/join');
 const move = require('../../../../api/controllers/game/move');
 const GameStatus = require('../../../../utils/GameStatus.json');
+const { STANDARD, CUTTHROAT } = require('../../../../utils/variants');
 
 // Waterline queries are chainable and awaitable. Keep database access out of
 // these controller tests; socket delivery is exercised by the Cypress regression.
@@ -72,7 +73,7 @@ describe('Game visibility and socket room membership', () => {
         expect(res.ok).toHaveBeenCalledExactlyOnceWith(socketEvents[`${perspective}State`]);
         expect(UserSpectatingGame.create).not.toHaveBeenCalled();
         const expectedState = game.gameStates[status === GameStatus.STARTED ? 1 : 0];
-        expect(sails.helpers.gameStates.unpackGamestate).toHaveBeenCalledWith(expectedState);
+        expect(sails.helpers.gameStates.unpackGamestate).toHaveBeenCalledWith(expectedState, STANDARD);
       });
     }
   }
@@ -105,7 +106,7 @@ describe('Game visibility and socket room membership', () => {
 
     await getGame(req, res);
 
-    expect(sails.helpers.gameStates.unpackGamestate).toHaveBeenCalledWith(game.gameStates[1]);
+    expect(sails.helpers.gameStates.unpackGamestate).toHaveBeenCalledWith(game.gameStates[1], STANDARD);
     expect(res.ok).toHaveBeenCalledWith(socketEvents.spectatorState);
   });
 
@@ -163,9 +164,7 @@ describe('Game visibility and socket room membership', () => {
     expect(sails.sockets.join).not.toHaveBeenCalled();
   });
 
-  // The spectator room sees every hand and the deck, so a third player must never land in it.
-  // No rule set seats three players until 3a (#1504), so loading a live three-player game still
-  // fails at resolveRuleSet once the room is joined; these assert the room, not the payload
+  // The spectator room sees every hand and the deck, so a third player must never land in it
   describe('Three-player game', () => {
     beforeEach(() => {
       game.playerCount = 3;
@@ -258,13 +257,19 @@ describe('Game visibility and socket room membership', () => {
         expect(res.forbidden).toHaveBeenCalledOnce();
       });
 
-      it('Seats the third player, who is then stopped only by the missing rule set', async () => {
+      it('Seats the third player, whose move is validated under the cutthroat rules', async () => {
         req.session.usr = game.p2.id;
+        const validate = vi.spyOn(sails.helpers.gameStates.moves.draw, 'validate').mockImplementation(() => {
+          throw new Error('Stopped after validating');
+        });
 
         await move(req, res);
 
         expect(res.forbidden).not.toHaveBeenCalled();
-        expect(res.serverError).toHaveBeenCalledExactlyOnceWith({ message: 'No rule set seats 3 players yet' });
+        expect(sails.helpers.gameStates.unpackGamestate).toHaveBeenCalledWith(game.gameStates.at(-1), CUTTHROAT);
+        expect(validate).toHaveBeenCalledExactlyOnceWith(
+          { id: 'unpacked' }, req.body, 2, game.gameStates, CUTTHROAT,
+        );
       });
     });
   });
