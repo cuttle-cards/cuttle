@@ -1,5 +1,4 @@
 const MoveType = require('../../../../utils/MoveType.json');
-const TargetType = require('../../../../utils/TargetType.json');
 const { opponentsOf } = require('../../../../utils/variants');
 
 // Every k-sized subset of arr, preserving order
@@ -44,60 +43,35 @@ module.exports = {
   sync: true,
   fn: ({ currentState, playedBy, moveType, ruleSet }, exits) => {
     const playerHand = currentState.players[playedBy].hand;
-    // Targeted moves get one body per opponent, naming it as targetPNum
-    const opponents = opponentsOf(currentState, playedBy).map((targetPNum) => ({
-      targetPNum,
-      ...currentState.players[targetPNum],
-    }));
+    const opponentPNums = opponentsOf(currentState, playedBy);
+    const opponents = opponentPNums.map((pNum) => currentState.players[pNum]);
     const { deck, scrap } = currentState;
 
-    // Every body a Two or Nine (cardId) could be played with, against each opponent
+    // Every body a Two or Nine (card) could be played with, on each opponent's board. A target card's
+    // board says who it targets, so bodies name only the card
     const getTargetedOneOffBodies = (card) =>
-      opponents.flatMap(({ targetPNum, faceCards, points }) => [
-        ...faceCards.map((faceCard) => ({
-          moveType,
-          playedBy,
-          cardId: card.id,
-          targetId: faceCard.id,
-          targetType: TargetType.faceCard,
-          targetPNum,
-        })),
+      opponents.flatMap(({ faceCards, points }) => [
+        ...faceCards.map((faceCard) => ({ moveType, playedBy, cardId: card.id, targetId: faceCard.id })),
         ...points.flatMap((pointCard) => [
           // Only nines can target the point card itself
-          ...(card.rank === 9
-            ? [ {
-              moveType,
-              playedBy,
-              cardId: card.id,
-              targetId: pointCard.id,
-              targetType: TargetType.point,
-              targetPNum,
-            } ]
-            : []),
+          ...(card.rank === 9 ? [ { moveType, playedBy, cardId: card.id, targetId: pointCard.id } ] : []),
           ...(pointCard.attachments.length
-            ? [ {
-              moveType,
-              playedBy,
-              cardId: card.id,
-              targetId: pointCard.attachments.at(-1).id,
-              targetType: TargetType.jack,
-              targetPNum,
-            } ]
+            ? [ { moveType, playedBy, cardId: card.id, targetId: pointCard.attachments.at(-1).id } ]
             : []),
         ]),
       ]);
 
-    // Every body a one-off (card) could be played with: a Four names each opponent as its victim, and
-    // the other untargeted one-offs name nobody
+    // Every body an untargeted one-off (card) could be played with: a Four names each opponent as its
+    // victim, and the rest name nobody
     const getUntargetedOneOffBodies = (card) =>
       card.rank === 4
-        ? opponents.map(({ targetPNum }) => ({ moveType, playedBy, cardId: card.id, targetPNum }))
+        ? opponentPNums.map((targetPNum) => ({ moveType, playedBy, cardId: card.id, targetPNum }))
         : [ { moveType, playedBy, cardId: card.id } ];
 
     // Every body that plays one of cards onto a point card of each opponent, as a scuttle or a jack does
     const getPointTargetBodies = (cards) =>
-      cards.flatMap((card) => opponents.flatMap(({ targetPNum, points }) =>
-        points.map((targetCard) => ({ moveType, playedBy, cardId: card.id, targetId: targetCard.id, targetPNum }))));
+      cards.flatMap((card) => opponents.flatMap(({ points }) =>
+        points.map((targetCard) => ({ moveType, playedBy, cardId: card.id, targetId: targetCard.id }))));
 
     let res = [];
     switch (moveType) {

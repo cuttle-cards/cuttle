@@ -14,8 +14,7 @@ module.exports = {
     /**
      * @param { Object } requestedMove - Object describing the request to scuttle from the top of the deck
      * @param { String } requestedMove.cardId - Card Played 
-     * @param { String } requestedMove.targetId - Card Targeted
-     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose points hold the target
+     * @param { String } requestedMove.targetId - Card Targeted, in any opponent's points
      * @param { MoveType.SEVEN_SCUTTLE } requestedMove.moveType - Specifies that this a sevenScuttle
      */
     requestedMove: {
@@ -43,7 +42,7 @@ module.exports = {
     let result = _.cloneDeep(currentState);
 
     const player = result.players[playedBy];
-    const opponent = result.players[sails.helpers.gameStates.resolveTargetPNum(result, requestedMove, playedBy)];
+    const opponent = result.players[sails.helpers.gameStates.locateTarget(result, playedBy, targetId).pNum];
 
     // Remove playedCard from the top of the deck
     const cardIndex = result.deck.findIndex(({ id }) => id === cardId);

@@ -1,4 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
+const TargetType = require('../../../../../utils/TargetType.json');
 const BadRequestError = require('../../../../errors/badRequestError');
 const { whoseTurn } = require('../../../../../utils/variants');
 
@@ -16,9 +17,7 @@ module.exports = {
     /**
      * @param { Object } requestedMove - Object describing the request to play Jack
      * @param { String } requestedMove.cardId - Card Played (Jack)
-     * @param { String } [ requestedMove.targetId ] - Card targeted by Jack
-     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose points hold the target. Defaults
-     * to the sole opponent (see resolveTargetPNum)
+     * @param { String } [ requestedMove.targetId ] - Card targeted by Jack, in any opponent's points
      */
     requestedMove: {
       type: 'ref',
@@ -46,11 +45,9 @@ module.exports = {
   fn: ({ currentState, requestedMove, playedBy }, exits) => {
     try {
       const player = currentState.players[playedBy];
-      const opponent =
-        currentState.players[sails.helpers.gameStates.resolveTargetPNum(currentState, requestedMove, playedBy)];
 
       const playedCard = player.hand.find(({ id }) => id === requestedMove.cardId);
-      const targetCard = opponent.points.find(({ id }) => id === requestedMove.targetId);
+      const target = sails.helpers.gameStates.locateTarget(currentState, playedBy, requestedMove.targetId);
 
       // GameState phase should be MAIN
       if (currentState.phase !== GamePhase.MAIN) {
@@ -72,10 +69,11 @@ module.exports = {
         throw new BadRequestError('game.snackbar.jack.stealOnlyPointCards');
       }
 
-      // targetCard must be in opponent's points
-      if (!targetCard) {
+      // target must be in an opponent's points
+      if (target?.targetType !== TargetType.point) {
         throw new BadRequestError('game.snackbar.jack.stealOnlyPointCards');
       }
+      const opponent = currentState.players[target.pNum];
 
       // playedCard must not be frozen
       if (playedCard.isFrozen) {

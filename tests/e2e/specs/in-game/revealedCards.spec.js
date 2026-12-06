@@ -114,7 +114,7 @@ describe('Revealed cards', () => {
 
     // The glasses take effect on the next move
     cy.get('#deck').click();
-    cy.playTargetedOneOffOpponent(Card.TWO_OF_HEARTS, Card.EIGHT_OF_SPADES, 'faceCard');
+    cy.playTargetedOneOffOpponent(Card.TWO_OF_HEARTS, Card.EIGHT_OF_SPADES);
     cy.get('#cannot-counter-dialog').should('be.visible')
       .get('[data-cy=cannot-counter-resolve]')
       .click();

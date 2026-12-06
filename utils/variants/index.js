@@ -139,8 +139,8 @@ const whoseTurn = (state) => state.turn % state.players.length;
 const opponentsOf = (state, pNum) => state.players.map((_, i) => i).filter((i) => i !== pNum);
 
 /**
- * The pNum of pNum's only opponent, or null when there are several. A move that targets an opponent
- * defaults to this one when its request names none (see resolveTargetPNum)
+ * The pNum of pNum's only opponent, or null when there are several. For the places that are
+ * two-player only, such as the AI, or that may assume one opponent until told otherwise
  */
 const soleOpponentPNum = (state, pNum) => {
   const opponents = opponentsOf(state, pNum);

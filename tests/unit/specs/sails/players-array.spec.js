@@ -225,7 +225,7 @@ describe('GameState players array', () => {
       expect([ ...executedMoveTypes ].sort()).to.deep.eq([ ...playerMoveTypes ].sort());
     });
 
-    it('Lets a jack steal from the opponent it names, so tests can chain steals across three players', () => {
+    it('Lets a jack steal from whichever opponent holds its target, so tests can chain steals across three players', () => {
       const tenOfHearts = Card.TEN_OF_HEARTS;
       const base = threePlayerState({ turn: 2 });
       base.players[0].points = [ tenOfHearts ];
@@ -234,17 +234,13 @@ describe('GameState players array', () => {
 
       // p2 jacks p0's ten of hearts
       const afterP2 = gameStates.moves.jack.execute(
-        base, { moveType: MoveType.JACK, cardId: 'JS', targetId: 'TH', targetPNum: 0 }, 2, [], THREE_PLAYERS,
+        base, { moveType: MoveType.JACK, cardId: 'JS', targetId: 'TH' }, 2, [], THREE_PLAYERS,
       );
       expect(afterP2.players[2].points.map(({ id }) => id)).to.include('TH');
 
       // then p1 jacks it from p2
       const afterP1 = gameStates.moves.jack.execute(
-        { ...afterP2, turn: 4 },
-        { moveType: MoveType.JACK, cardId: 'JD', targetId: 'TH', targetPNum: 2 },
-        1,
-        [],
-        THREE_PLAYERS,
+        { ...afterP2, turn: 4 }, { moveType: MoveType.JACK, cardId: 'JD', targetId: 'TH' }, 1, [], THREE_PLAYERS,
       );
       const stolen = afterP1.players[1].points.find(({ id }) => id === 'TH');
       expect(stolen.attachments.map(({ id }) => id)).to.deep.eq([ 'JS', 'JD' ]);

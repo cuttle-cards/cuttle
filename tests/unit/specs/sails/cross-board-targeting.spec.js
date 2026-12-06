@@ -16,9 +16,9 @@ const owned = (card, owner, ...attachments) => ({ ...card, owner, attachments })
 const emptyPlayer = () => ({ hand: [], points: [], faceCards: [] });
 
 /**
- * A synthetic state, p0 to act on turn 0. p1 is the next player clockwise and so the old default
- * opponent, so every test targets p2 to tell a chosen target apart from that default. The move
- * helpers are pure functions of the state, so it needs no complete deck
+ * A synthetic state, p0 to act on turn 0. p1 is the next player clockwise, so the tests target p2 to
+ * tell a found target apart from a guessed one. The move helpers are pure functions of the state, so it
+ * needs no complete deck
  */
 function makeState({ players = [ emptyPlayer(), emptyPlayer(), emptyPlayer() ], ...overrides } = {}) {
   return {
@@ -45,14 +45,20 @@ function makeState({ players = [ emptyPlayer(), emptyPlayer(), emptyPlayer() ], 
   };
 }
 
-// Each opponent has a ten of points, so a move landing on the wrong one is visible
-function threeBoards({ hand = [], p1 = {}, p2 = {} } = {}) {
+// Every player has a ten of points, so a move landing on the wrong board is visible
+function threeBoards({ hand = [], p0 = {}, p1 = {}, p2 = {} } = {}) {
   return [
-    { ...emptyPlayer(), hand, points: [ owned(Card.TEN_OF_CLUBS, 0) ] },
+    { ...emptyPlayer(), hand, points: [ owned(Card.TEN_OF_CLUBS, 0) ], ...p0 },
     { ...emptyPlayer(), points: [ owned(Card.TEN_OF_DIAMONDS, 1) ], ...p1 },
     { ...emptyPlayer(), points: [ owned(Card.TEN_OF_HEARTS, 2) ], ...p2 },
   ];
 }
+
+// p2's king, and a jack of p2's stealing p1's nine
+const p2Royals = {
+  faceCards: [ owned(Card.KING_OF_HEARTS, 2) ],
+  points: [ owned(Card.TEN_OF_HEARTS, 2), owned(Card.NINE_OF_DIAMONDS, 1, owned(Card.JACK_OF_HEARTS, 2)) ],
+};
 
 const pointIds = (player) => player.points.map(({ id }) => id);
 
@@ -74,43 +80,64 @@ describe('Cross-board targeting', () => {
     ({ moves } = gameStates);
   });
 
-  describe('Resolving the target player', () => {
-    it('Defaults to the sole opponent at two players', () => {
-      const state = makeState({ players: [ emptyPlayer(), emptyPlayer() ] });
-      expect(gameStates.resolveTargetPNum(state, {}, 0)).to.eq(1);
-      expect(gameStates.resolveTargetPNum(state, {}, 1)).to.eq(0);
+  describe('Locating a target card', () => {
+    const state = () => makeState({ players: threeBoards({ p2: p2Royals }) });
+
+    it.each([
+      { targetId: 'TH', targetType: TargetType.point },
+      { targetId: 'KH', targetType: TargetType.faceCard },
+      { targetId: 'JH', targetType: TargetType.jack },
+    ])('Finds $targetId on the opponent whose board holds it, as a $targetType', ({ targetId, targetType }) => {
+      const target = gameStates.locateTarget(state(), 0, targetId);
+      expect(target.pNum).to.eq(2);
+      expect(target.card.id).to.eq(targetId);
+      expect(target.targetType).to.eq(targetType);
     });
 
-    it('Uses the requested opponent', () => {
-      expect(gameStates.resolveTargetPNum(makeState(), { targetPNum: 2 }, 0)).to.eq(2);
+    it('Finds a stolen card on the board of the opponent who stole it, not its owner\'s', () => {
+      expect(gameStates.locateTarget(state(), 0, '9D').pNum).to.eq(2);
     });
 
-    it('Requires a target when there are several opponents', () => {
-      expect(() => gameStates.resolveTargetPNum(makeState(), {}, 0)).to.throw('Choose which opponent to target');
+    it('Never finds the moving player\'s own cards', () => {
+      expect(gameStates.locateTarget(state(), 0, 'TC')).to.eq(null);
+      expect(gameStates.locateTarget(state(), 2, 'TH')).to.eq(null);
     });
 
-    it('Rejects targeting yourself', () => {
-      expect(() => gameStates.resolveTargetPNum(makeState(), { targetPNum: 0 }, 0))
-        .to.throw('You can\'t target yourself');
+    it('Finds nothing for a card on no board, or no card at all', () => {
+      [ 'AS', undefined, null, 9 ].forEach((targetId) => {
+        expect(gameStates.locateTarget(state(), 0, targetId)).to.eq(null);
+      });
+    });
+  });
+
+  describe('Validating a target player', () => {
+    it('Accepts an opponent', () => {
+      gameStates.validateTargetPNum(makeState(), { targetPNum: 2 }, 0);
     });
 
-    it('Rejects a target that is not a seat', () => {
-      [ 3, -1, 1.5, '2' ].forEach((targetPNum) => {
-        expect(() => gameStates.resolveTargetPNum(makeState(), { targetPNum }, 0)).to.throw('to target');
+    it('Rejects a missing target, or one that is not a seat', () => {
+      [ undefined, null, 3, -1, 1.5, '2' ].forEach((targetPNum) => {
+        expect(() => gameStates.validateTargetPNum(makeState(), { targetPNum }, 0))
+          .to.throw('Choose which opponent to target');
       });
     });
 
+    it('Rejects targeting yourself', () => {
+      expect(() => gameStates.validateTargetPNum(makeState(), { targetPNum: 0 }, 0))
+        .to.throw('You can\'t target yourself');
+    });
+
     it('Rejects as a bad request, through the move validators', () => {
-      const state = makeState({ players: threeBoards({ hand: [ Card.JACK_OF_SPADES ] }) });
-      const err = errorFrom(() => moves.jack.validate(
-        state, { moveType: MoveType.JACK, cardId: 'JS', targetId: 'TC', targetPNum: 0 }, 0, [], THREE_PLAYERS,
+      const state = makeState({ players: threeBoards({ hand: [ Card.FOUR_OF_SPADES ] }) });
+      const err = errorFrom(() => moves.oneOff.validate(
+        state, { moveType: MoveType.ONE_OFF, cardId: '4S', targetPNum: 0 }, 0, [], THREE_PLAYERS,
       ));
       expect(err.code).to.eq(CustomErrorType.BAD_REQUEST);
       expect(err.message).to.include('You can\'t target yourself');
     });
   });
 
-  // Moves that take a point card from the target's points
+  // Moves that take a point card from an opponent's points
   describe.each([
     { moveType: MoveType.JACK, card: Card.JACK_OF_SPADES, fromDeck: false, steals: true },
     { moveType: MoveType.SCUTTLE, card: Card.TEN_OF_SPADES, fromDeck: false, steals: false },
@@ -123,15 +150,14 @@ describe('Cross-board targeting', () => {
         ? { phase: GamePhase.RESOLVING_SEVEN, oneOff: Card.SEVEN_OF_SPADES, deck: [ card, Card.ACE_OF_SPADES ] }
         : {}),
     });
-    const move = (targetId, targetPNum) => ({ moveType, cardId: card.id, targetId, targetPNum });
+    const move = (targetId) => ({ moveType, cardId: card.id, targetId });
     const validate = (state, body) => moves[moveType].validate(state, body, 0, [], THREE_PLAYERS);
     const execute = (state, body) => moves[moveType].execute(state, body, 0, [], THREE_PLAYERS);
 
-    it('Hits the opponent it names, not the next player clockwise', () => {
+    it('Hits whichever opponent holds the target, not the next player clockwise', () => {
       const state = stateWith();
-      const body = move('TH', 2);
-      validate(state, body);
-      const next = execute(state, body);
+      validate(state, move('TH'));
+      const next = execute(state, move('TH'));
 
       expect(pointIds(next.players[2])).to.deep.eq([]);
       expect(pointIds(next.players[1])).to.deep.eq([ 'TD' ]);
@@ -142,23 +168,19 @@ describe('Cross-board targeting', () => {
       }
     });
 
-    it('Rejects a card that is not on the named opponent\'s board', () => {
-      expect(() => validate(stateWith(), move('TD', 2))).to.throw();
+    it('Rejects your own point card', () => {
+      expect(() => validate(stateWith(), move('TC'))).to.throw();
     });
 
-    it('Rejects targeting yourself', () => {
-      expect(() => validate(stateWith(), move('TC', 0))).to.throw('You can\'t target yourself');
-    });
-
-    it('Requires a target with two opponents', () => {
-      expect(() => validate(stateWith(), move('TH'))).to.throw('Choose which opponent to target');
+    it('Rejects a card that isn\'t an opponent\'s point card', () => {
+      expect(() => validate(stateWith({ p2: p2Royals }), move('KH'))).to.throw();
     });
 
     if (steals) {
       it('Is blocked by the target\'s queen, and not by the other opponent\'s', () => {
-        const queen = { faceCards: [ owned(Card.QUEEN_OF_CLUBS, 1) ] };
-        validate(stateWith({ p1: queen }), move('TH', 2));
-        expect(() => validate(stateWith({ p2: { ...queen, points: [ owned(Card.TEN_OF_HEARTS, 2) ] } }), move('TH', 2)))
+        const queen = (owner) => ({ faceCards: [ owned(Card.QUEEN_OF_CLUBS, owner) ] });
+        validate(stateWith({ p1: queen(1) }), move('TH'));
+        expect(() => validate(stateWith({ p2: { ...queen(2), points: [ owned(Card.TEN_OF_HEARTS, 2) ] } }), move('TH')))
           .to.throw('game.snackbar.jack.noJackWithQueen');
       });
     }
@@ -177,64 +199,78 @@ describe('Cross-board targeting', () => {
     const validate = (state, body) => moves[moveType].validate(state, body, 0, [], THREE_PLAYERS);
     const execute = (state, body) => moves[moveType].execute(state, body, 0, [], THREE_PLAYERS);
 
-    // p2's king, and a jack of p2's stealing p1's ten
-    const p2Royals = {
-      faceCards: [ owned(Card.KING_OF_HEARTS, 2) ],
-      points: [ owned(Card.TEN_OF_HEARTS, 2), owned(Card.NINE_OF_DIAMONDS, 1, owned(Card.JACK_OF_HEARTS, 2)) ],
-    };
-
     it.each([
       { card: Card.TWO_OF_SPADES, targetId: 'KH', targetType: TargetType.faceCard },
       { card: Card.TWO_OF_SPADES, targetId: 'JH', targetType: TargetType.jack },
       { card: Card.NINE_OF_SPADES, targetId: 'TH', targetType: TargetType.point },
-    ])('Targets the named opponent\'s $targetId with $card.id', ({ card, targetId, targetType }) => {
+    ])('Records $targetId\'s board and position as the target of $card.id', ({ card, targetId, targetType }) => {
       const state = stateWith(card, { p2: p2Royals });
-      const body = { moveType, cardId: card.id, targetId, targetType, targetPNum: 2 };
+      const body = { moveType, cardId: card.id, targetId };
       validate(state, body);
       const next = execute(state, body);
 
-      expect(next.oneOffTargetPNum).to.eq(2);
       expect(next.oneOffTarget.id).to.eq(targetId);
+      expect(next.oneOffTargetPNum).to.eq(2);
+      expect(next.oneOffTargetType).to.eq(targetType);
     });
 
-    it('Records the named opponent as a four\'s victim', () => {
-      const state = stateWith(Card.FOUR_OF_SPADES);
-      const body = { moveType, cardId: '4S', targetPNum: 2 };
+    it('Ignores a targetType in the request, which the target card already determines', () => {
+      const state = stateWith(Card.TWO_OF_SPADES, { p2: p2Royals });
+      const body = { moveType, cardId: '2S', targetId: 'KH', targetType: TargetType.point };
       validate(state, body);
-      expect(execute(state, body).oneOffTargetPNum).to.eq(2);
+      expect(execute(state, body).oneOffTargetType).to.eq(TargetType.faceCard);
     });
 
-    it('Rejects a two, four or nine aimed at yourself', () => {
-      [
-        { card: Card.TWO_OF_SPADES, targetId: 'KC', targetType: TargetType.faceCard },
-        { card: Card.FOUR_OF_SPADES },
-        { card: Card.NINE_OF_SPADES, targetId: 'TC', targetType: TargetType.point },
-      ].forEach(({ card, ...target }) => {
-        const state = stateWith(card);
-        state.players[0].faceCards = [ owned(Card.KING_OF_CLUBS, 0) ];
-        expect(() => validate(state, { moveType, cardId: card.id, ...target, targetPNum: 0 }))
-          .to.throw('You can\'t target yourself');
+    it('Rejects a two aimed at a point card', () => {
+      expect(() => validate(stateWith(Card.TWO_OF_SPADES), { moveType, cardId: '2S', targetId: 'TH' }))
+        .to.throw('Twos can only target royals or glasses');
+    });
+
+    it('Rejects a two or nine aimed at your own board', () => {
+      const ownKing = { p0: { faceCards: [ owned(Card.KING_OF_CLUBS, 0) ] } };
+      [ [ Card.TWO_OF_SPADES, 'KC' ], [ Card.NINE_OF_SPADES, 'TC' ] ].forEach(([ card, targetId ]) => {
+        expect(() => validate(stateWith(card, ownKing), { moveType, cardId: card.id, targetId }))
+          .to.throw(`Can't find the ${targetId} on an opponent's board`);
       });
     });
 
-    it('Requires a four to name its victim with two opponents', () => {
+    it('Records the opponent a four names as its victim', () => {
+      const state = stateWith(Card.FOUR_OF_SPADES);
+      const body = { moveType, cardId: '4S', targetPNum: 2 };
+      validate(state, body);
+      const next = execute(state, body);
+      expect(next.oneOffTargetPNum).to.eq(2);
+      expect(next.oneOffTarget).to.eq(null);
+      expect(next.oneOffTargetType).to.eq(null);
+    });
+
+    it('Requires a four to name an opponent as its victim', () => {
       expect(() => validate(stateWith(Card.FOUR_OF_SPADES), { moveType, cardId: '4S' }))
         .to.throw('Choose which opponent to target');
+      expect(() => validate(stateWith(Card.FOUR_OF_SPADES), { moveType, cardId: '4S', targetPNum: 0 }))
+        .to.throw('You can\'t target yourself');
     });
 
-    it('Rejects a target player on a one-off that has none', () => {
-      expect(() => validate(stateWith(Card.SIX_OF_SPADES), { moveType, cardId: '6S', targetPNum: 2 }))
-        .to.throw('That one-off doesn\'t target a player');
+    it('Rejects a target player on any one-off but a four', () => {
+      [
+        { cardId: '6S', card: Card.SIX_OF_SPADES },
+        { cardId: '9S', card: Card.NINE_OF_SPADES, targetId: 'TH' },
+      ].forEach(({ card, ...body }) => {
+        expect(() => validate(stateWith(card), { moveType, ...body, targetPNum: 2 }))
+          .to.throw('Only a four names a target player');
+      });
     });
 
-    it('Records no target player for a one-off that has none', () => {
+    it('Records no target for a one-off that has none', () => {
       const state = stateWith(Card.SIX_OF_SPADES);
       validate(state, { moveType, cardId: '6S' });
-      expect(execute(state, { moveType, cardId: '6S' }).oneOffTargetPNum).to.eq(null);
+      const next = execute(state, { moveType, cardId: '6S' });
+      expect(next.oneOffTargetPNum).to.eq(null);
+      expect(next.oneOffTargetType).to.eq(null);
     });
 
     it('Is blocked by the target\'s queen, and not by the other opponent\'s', () => {
-      const body = { moveType, cardId: '9S', targetId: 'TH', targetType: TargetType.point, targetPNum: 2 };
+      const body = { moveType, cardId: '9S', targetId: 'TH' };
       validate(stateWith(Card.NINE_OF_SPADES, { p1: { faceCards: [ owned(Card.QUEEN_OF_CLUBS, 1) ] } }), body);
       expect(() => validate(
         stateWith(Card.NINE_OF_SPADES, {
@@ -270,12 +306,21 @@ describe('Cross-board targeting', () => {
   });
 
   describe('AI move bodies', () => {
-    it('Generate one targeted body per opponent, naming it', () => {
-      const state = makeState({ players: threeBoards({ hand: [ Card.JACK_OF_SPADES ] }) });
-      const bodies = gameStates.ai.getMoveBodiesForMoveType(state, 0, MoveType.JACK, THREE_PLAYERS);
-      expect(bodies.map(({ targetId, targetPNum }) => [ targetId, targetPNum ])).to.deep.eq([
-        [ 'TD', 1 ],
-        [ 'TH', 2 ],
+    const bodies = (hand, moveType) => gameStates.ai.getMoveBodiesForMoveType(
+      makeState({ players: threeBoards({ hand }) }), 0, moveType, THREE_PLAYERS,
+    );
+
+    it('Target every opponent\'s cards, naming only the card', () => {
+      expect(bodies([ Card.JACK_OF_SPADES ], MoveType.JACK)).to.deep.eq([
+        { moveType: MoveType.JACK, playedBy: 0, cardId: 'JS', targetId: 'TD' },
+        { moveType: MoveType.JACK, playedBy: 0, cardId: 'JS', targetId: 'TH' },
+      ]);
+    });
+
+    it('Name each opponent as a four\'s victim', () => {
+      expect(bodies([ Card.FOUR_OF_SPADES ], MoveType.ONE_OFF)).to.deep.eq([
+        { moveType: MoveType.ONE_OFF, playedBy: 0, cardId: '4S', targetPNum: 1 },
+        { moveType: MoveType.ONE_OFF, playedBy: 0, cardId: '4S', targetPNum: 2 },
       ]);
     });
   });

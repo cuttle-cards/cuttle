@@ -180,14 +180,9 @@ export const useGameStore = defineStore('game', () => {
   );
   const playerQueenCount = computed(() => queenCount(player.value));
   const playerUsername = computed(() => player.value?.username ?? null);
-  const opponent = computed(() => {
-    if (players.value.length < 2) {
-      return null;
-    }
-
-    const opponentIndex = (myPNum.value + 1) % 2;
-    return players.value[opponentIndex];
-  });
+  // The board seats two players until 4a's seat-based board
+  const opponentPNum = computed(() => (players.value.length < 2 ? null : (myPNum.value + 1) % 2));
+  const opponent = computed(() => players.value[opponentPNum.value] ?? null);
   const opponentIsReady = computed(() => {
     if (!opponent.value) {
       return null;
@@ -861,14 +856,19 @@ export const useGameStore = defineStore('game', () => {
     const { cardId, targetId } = cardData;
     await makeSocketRequest('scuttle', { moveType, cardId, targetId });
   }
-  async function requestPlayOneOff(cardIdArg) {
+  // targetPNum names a four's victim, and is left out for every other untargeted one-off
+  async function requestPlayOneOff(cardIdArg, targetPNum) {
     const moveType = MoveType.ONE_OFF;
-    await makeSocketRequest('untargetedOneOff', { moveType, cardId: cardIdArg });
+    await makeSocketRequest('untargetedOneOff', {
+      moveType,
+      cardId: cardIdArg,
+      ...(targetPNum !== undefined && { targetPNum }),
+    });
     return Promise.resolve();
   }
-  async function requestPlayTargetedOneOff({ cardId, targetId, pointId, targetType }) {
+  async function requestPlayTargetedOneOff({ cardId, targetId }) {
     const moveType = MoveType.ONE_OFF;
-    await makeSocketRequest('targetedOneOff', { moveType, cardId, targetId, pointId, targetType });
+    await makeSocketRequest('targetedOneOff', { moveType, cardId, targetId });
   }
   async function requestPlayJack({ cardId, targetId }) {
     const moveType = MoveType.JACK;
@@ -930,16 +930,19 @@ export const useGameStore = defineStore('game', () => {
   async function requestPlayFaceCardSeven({ index, cardId }) {
     await makeSocketRequest('seven/faceCard', { moveType: MoveType.SEVEN_FACE_CARD, cardId, index });
   }
-  async function requestPlayOneOffSeven({ cardId, index }) {
-    await makeSocketRequest('seven/untargetedOneOff', { moveType: MoveType.SEVEN_ONE_OFF, cardId, index });
+  async function requestPlayOneOffSeven({ cardId, index, targetPNum }) {
+    await makeSocketRequest('seven/untargetedOneOff', {
+      moveType: MoveType.SEVEN_ONE_OFF,
+      cardId,
+      index,
+      ...(targetPNum !== undefined && { targetPNum }),
+    });
   }
-  async function requestPlayTargetedOneOffSeven({ cardId, index, targetId, pointId, targetType }) {
+  async function requestPlayTargetedOneOffSeven({ cardId, index, targetId }) {
     await makeSocketRequest('seven/targetedOneOff', {
       moveType: MoveType.SEVEN_ONE_OFF,
       cardId,
       targetId,
-      pointId,
-      targetType,
       index,
     });
   }
@@ -1021,6 +1024,7 @@ export const useGameStore = defineStore('game', () => {
     playerQueenCount,
     playerUsername,
     opponent,
+    opponentPNum,
     opponentIsReady,
     opponentUsername,
     opponentPointTotal,

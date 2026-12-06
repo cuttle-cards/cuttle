@@ -14,8 +14,7 @@ module.exports = {
     /**
      * @param { Object } requestedMove - The move being requested.
      * @param { String } requestedMove.cardId - Card Played (Jack)
-     * @param { String } [ requestedMove.targetId ] - Card targeted by Jack
-     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose points hold the target
+     * @param { String } [ requestedMove.targetId ] - Card targeted by Jack, in any opponent's points
      */
     requestedMove: {
       type: 'ref',
@@ -46,7 +45,7 @@ module.exports = {
     const { cardId, targetId } = requestedMove;
 
     const player = result.players[playedBy];
-    const opponent = result.players[sails.helpers.gameStates.resolveTargetPNum(result, requestedMove, playedBy)];
+    const opponent = result.players[sails.helpers.gameStates.locateTarget(result, playedBy, targetId).pNum];
 
     const cardIndex = player.hand.findIndex(({ id }) => id === cardId);
     const targetIndex = opponent.points.findIndex(({ id }) => id === targetId);

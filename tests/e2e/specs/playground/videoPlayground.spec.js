@@ -801,7 +801,7 @@ describe('Video Playground', () => {
     playerPointsWithDelay(Card.ACE_OF_SPADES);
 
     // Opponent answers by topdecking the glasses
-    cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.EIGHT_OF_HEARTS, 'faceCard');
+    cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.EIGHT_OF_HEARTS);
     cy.get('#cannot-counter-dialog').should('be.visible');
     cy.wait(2000);
     cy.get('[data-cy=cannot-counter-resolve]').click();

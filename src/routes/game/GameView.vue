@@ -932,7 +932,6 @@ export default {
     },
     playTargetedOneOff(targetIndex, targetType) {
       let target;
-      let jackedPointId;
       switch (targetType) {
         case 'faceCard':
           target = this.gameStore.opponent.faceCards[targetIndex];
@@ -945,7 +944,6 @@ export default {
             // targeting the last jack attached to a point card
             const targetJacks = this.gameStore.opponent.points[-targetIndex - 1].attachments;
             target = targetJacks[targetJacks.length - 1];
-            jackedPointId = this.gameStore.opponent.points[-targetIndex - 1].id;
           }
           break;
       }
@@ -959,8 +957,6 @@ export default {
           .requestPlayTargetedOneOffSeven({
             cardId: this.cardSelectedFromDeck.id,
             targetId: target.id,
-            pointId: jackedPointId,
-            targetType,
             index: deckIndex,
           })
           .then(this.clearSelection)
@@ -970,8 +966,6 @@ export default {
           .requestPlayTargetedOneOff({
             cardId: this.selectedCard.id,
             targetId: target.id,
-            pointId: jackedPointId,
-            targetType,
           })
           .then(this.clearSelection)
           .catch(this.handleError);
@@ -1063,6 +1057,10 @@ export default {
           return;
       }
     },
+    // A four names its victim: the opponent, on this two-seat board
+    fourTargetPNum(card) {
+      return card.rank === 4 ? this.gameStore.opponentPNum : undefined;
+    },
     playOneOff() {
       if (this.gameStore.resolvingSeven) {
         if (!this.cardSelectedFromDeck) {
@@ -1074,6 +1072,7 @@ export default {
           .requestPlayOneOffSeven({
             cardId: this.cardSelectedFromDeck.id,
             index: deckIndex,
+            targetPNum: this.fourTargetPNum(this.cardSelectedFromDeck),
           })
           .then(this.clearSelection)
           .catch(this.handleError);
@@ -1084,7 +1083,7 @@ export default {
       }
 
       this.gameStore
-        .requestPlayOneOff(this.selectedCard.id)
+        .requestPlayOneOff(this.selectedCard.id, this.fourTargetPNum(this.selectedCard))
         .then(this.clearSelection)
         .catch(this.handleError);
     },

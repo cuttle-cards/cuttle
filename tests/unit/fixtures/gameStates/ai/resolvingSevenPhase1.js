@@ -1,7 +1,6 @@
 import { Card } from '../../Card';
 import GamePhase from '../../../../../utils/GamePhase.json';
 import MoveType from '../../../../../utils/MoveType.json';
-import TargetType from '../../../../../utils/TargetType.json';
 import { omit } from 'lodash';
 
 const gameState = {
@@ -79,17 +78,17 @@ const faceCardMoveBodies = [
 ];
 
 const scuttleMoveBodies = [
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: 'AS', targetId: 'TH', targetPNum: 1, isValid: false },
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: 'AS', targetId: 'AC', targetPNum: 1, isValid: false },
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '3H', targetId: 'TH', targetPNum: 1, isValid: false },
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '3H', targetId: 'AC', targetPNum: 1, isValid: false },
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '7D', targetId: 'TH', targetPNum: 1, isValid: false },
-  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '7D', targetId: 'AC', targetPNum: 1, isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: 'AS', targetId: 'TH', isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: 'AS', targetId: 'AC', isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '3H', targetId: 'TH', isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '3H', targetId: 'AC', isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '7D', targetId: 'TH', isValid: false },
+  { moveType: MoveType.SCUTTLE, playedBy: 0, cardId: '7D', targetId: 'AC', isValid: false },
 ];
 
 const jackMoveBodies = [
-  { moveType: MoveType.JACK, playedBy: 0, cardId: 'JH', targetId: 'TH', targetPNum: 1, isValid: false },
-  { moveType: MoveType.JACK, playedBy: 0, cardId: 'JH', targetId: 'AC', targetPNum: 1, isValid: false },
+  { moveType: MoveType.JACK, playedBy: 0, cardId: 'JH', targetId: 'TH', isValid: false },
+  { moveType: MoveType.JACK, playedBy: 0, cardId: 'JH', targetId: 'AC', isValid: false },
 ];
 
 const oneOffMoveBodies = [
@@ -106,15 +105,15 @@ const sevenPointsMoveBodies = [
 ];
 
 const sevenScuttleMoveBodies = [
-  { moveType: MoveType.SEVEN_SCUTTLE, playedBy: 0, cardId: '2C', targetId: 'TH', targetPNum: 1, isValid: false },
-  { moveType: MoveType.SEVEN_SCUTTLE, playedBy: 0, cardId: '2C', targetId: 'AC', targetPNum: 1, isValid: true },
+  { moveType: MoveType.SEVEN_SCUTTLE, playedBy: 0, cardId: '2C', targetId: 'TH', isValid: false },
+  { moveType: MoveType.SEVEN_SCUTTLE, playedBy: 0, cardId: '2C', targetId: 'AC', isValid: true },
 ];
 
 const sevenFaceCardMoveBodies = [];
 
 const sevenJackMoveBodies = [
-  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JD', targetId: 'TH', targetPNum: 1, isValid: true },
-  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JD', targetId: 'AC', targetPNum: 1, isValid: true },
+  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JD', targetId: 'TH', isValid: true },
+  { moveType: MoveType.SEVEN_JACK, playedBy: 0, cardId: 'JD', targetId: 'AC', isValid: true },
 ];
 
 const sevenDiscardMoveBodies = [
@@ -122,8 +121,8 @@ const sevenDiscardMoveBodies = [
 ];
 
 const sevenOneOffMoveBodies = [
-  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'KH', targetType: TargetType.faceCard, targetPNum: 1, isValid: true },
-  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'JC', targetType: TargetType.jack, targetPNum: 1, isValid: true },
+  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'KH', isValid: true },
+  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'JC', isValid: true },
 ];
 
 const validMoveBodies = [

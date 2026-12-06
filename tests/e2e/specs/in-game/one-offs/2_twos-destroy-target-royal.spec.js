@@ -177,7 +177,7 @@ describe('Play TWOS', () => {
       });
 
       cy.log('Opponent playing TWO on jack');
-      cy.playTargetedOneOffOpponent(Card.TWO_OF_CLUBS, Card.JACK_OF_CLUBS, 'jack');
+      cy.playTargetedOneOffOpponent(Card.TWO_OF_CLUBS, Card.JACK_OF_CLUBS);
 
       // player resolves
       cy.get('#cannot-counter-dialog').should('be.visible')
@@ -227,7 +227,7 @@ describe('Play TWOS', () => {
         p1FaceCards: [],
       });
       cy.log('Opponent playing TWO on jack');
-      cy.playTargetedOneOffOpponent(Card.TWO_OF_CLUBS, Card.JACK_OF_CLUBS, 'jack');
+      cy.playTargetedOneOffOpponent(Card.TWO_OF_CLUBS, Card.JACK_OF_CLUBS);
 
       // player resolves
       cy.get('#cannot-counter-dialog').should('be.visible')

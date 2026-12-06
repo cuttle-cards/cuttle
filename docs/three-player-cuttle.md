@@ -101,7 +101,7 @@ Decided in design discussion; not all are derivable from `en.json`.
 | Deal | 5 cards each; dealer rotates per game; play starts left of the dealer. **Confirmed intentional** -- unlike two-player's 5/6, later players get no extra card, since acting later in a 1v1v1 carries its own advantage. |
 | Jokers | **In scope at launch**, for balance: the lower win thresholds put a player in check after a single King, and jokers add answers to Royals. Two jokers, ids `XR`/`XB`, rank 14. Cutthroat's rule set turns them on; the `ruleVariants` flag is kept for a future 2v2 variant but not exposed as a toggle. See [Stacks and jokers](#stacks-and-jokers). |
 | Buried stealers | Only the **top** stealer of a stack (jack or joker) may be targeted, by anything. This keeps the existing top-jack-only rule and extends it to jokers. After 1a it is no longer required by the representation, so it stands as a deliberate rule. |
-| Targeting scope | `targetPNum` must be an **opponent, never yourself**. The Nine may hit any opponent's card. Applies equally to the Two, the Jack, the Joker and scuttles. |
+| Targeting scope | A target must belong to an **opponent, never yourself**. The Nine may hit any opponent's card. Applies equally to the Two, the Jack, the Joker and scuttles, whose target card says which opponent they hit, and to the Four, whose request names its victim (see 3b). |
 | Seven reveals | The top two cards are revealed to **every** player, not just the caster. |
 | Rematch agreement | **Unanimous** -- all N players must accept. Generalizes `p0Rematch && p1Rematch`. |
 | Rematch series name | Players in **first-game seating order**, then each player's wins in that same order, then stalemates: `A VS B VS C 0-2-1-1` means A has 0 wins, B 2, C 1, with 1 stalemate. This is the current two-player name generalized, so two-player names are unchanged. |
@@ -1238,21 +1238,33 @@ expected set is the rule set's `deckIds`. Until 3d the jokers are dealt but cann
 
 #### 3b. Cross-board targeting
 
-Cross-board targeting is where `targetPNum` enters the move request bodies for `jack`, `scuttle`,
-`one-off` and the `seven-*` equivalents, defaulting to the sole opponent at two players. It
-replaces the remaining `defaultOpponentPNum` calls (1e) and deletes the function. Deferred
-from 1c deliberately: it has no observable effect at two players. It writes into the
+Cross-board targeting lets `jack`, `scuttle`, `one-off` and the `seven-*` equivalents hit any
+opponent. It replaces the remaining `defaultOpponentPNum` calls (1e) and deletes the function.
+Deferred from 1c deliberately: it has no observable effect at two players. It writes into the
 `oneOffTargetPNum` slot that 1c already established, so 1c is its only prerequisite.
 
-**Self-targeting must be explicitly rejected.** Today it is impossible *by construction* —
-`one-off/validate.js:42` scopes the lookup to `opponent`, and `find-target-card.js` takes a single
-player, so there is no way to express it. Once `targetPNum` exists a player can request their own
-pNum, so a shared validation must reject it. This covers the Two, the Jack and scuttles as well as
-the Nine, all of which are opponent-scoped by construction today.
+**A card target needs no target player.** Card ids are unique, so the target card alone says which
+board it is on, and where. Moves that target a card — the Jack, scuttles, the Two and the Nine —
+name only `targetId`; a single helper, `locateTarget`, finds it on whichever opponent's board holds
+it, returning the card, that opponent's pNum and its position (point, face card or jack). The request
+drops `targetType` too, for the same reason. A redundant field could only contradict the card, and
+every contradiction would need its own check. The **Four** is the exception: it targets a hand, not a
+card, so its request names its victim with a required `targetPNum`. Requiring it, rather than
+defaulting to the sole opponent, keeps the move helpers from guessing: `validate` checks it once and
+`execute` reads it as is.
+
+`oneOffTargetPNum` and `oneOffTargetType` stay on the state. Unlike request fields, which are
+untrusted input, the server writes them, from one lookup at cast time, so they cannot disagree; they
+spare the resolve helpers a second search and record the target in the row.
+
+**Self-targeting stays impossible by construction for card targets.** `locateTarget` searches only
+the moving player's opponents, so a card on your own board is simply not found, as before 3b, when
+every lookup was scoped to the single opponent. The Four's `targetPNum` can name yourself, so a
+shared check, `validateTargetPNum`, rejects it.
 
 > A future 2v2 variant would invert this: its rule 4 explicitly permits stealing a point card from
-> yourself to hand to your partner. That makes self-targeting a `ruleSet` flag rather than a fixed
-> rule — but do not add the flag until that variant is real; just keep the check in one place.
+> yourself to hand to your partner. That widens `locateTarget`'s search, and makes self-targeting a
+> `ruleSet` flag rather than a fixed rule — but do not add the flag until that variant is real.
 
 #### 3c. Counter priority
 
@@ -1323,8 +1335,9 @@ client work.
 #### 4a. Seat-based board and target picker
 
 Seat-based board component; `opponents[]` in the store; seat-scoped
-`data-cy` contract leaving the existing two-player selectors untouched; player picker in the
-jack / two / nine / four target dialogs. `owner` reaches the client for free via
+`data-cy` contract leaving the existing two-player selectors untouched; a player picker for the
+Four, the only move whose target is a player rather than a card (picking a card on a seat's board
+already picks that seat; see 3b). `owner` reaches the client for free via
 `create-socket-events`, and is needed to attribute jacks per player — `GameView.vue:240` currently
 hardcodes `controlled-by="opponent"`, which is meaningless with two opponents. Private glasses
 need a second indicator: "everyone knows this" (the existing eye icon) versus "known to pX", from
