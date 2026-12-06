@@ -93,9 +93,9 @@ module.exports = function (req, res, next) {
       }
       return next();
 
-    // Requires `cardId`; additionally requires `targetId` if cardId specifies a 2 or 9. The target card
-    // says which board it is on and where, so no `targetType` is needed. A 4's `targetPNum` is checked
-    // against the game's seats by the move's validate helper
+    // Requires `cardId`; additionally requires `targetId` if cardId specifies a 2 or 9, and an integer
+    // `targetPNum` if it specifies a 4. The target card says which board it is on and where, so no
+    // `targetType` is needed. The move's validate helper checks that a 4's `targetPNum` names an opponent
     case MoveType.ONE_OFF:
     case MoveType.SEVEN_ONE_OFF:
       {
@@ -112,6 +112,10 @@ module.exports = function (req, res, next) {
         const missingTarget = !targetId || !DeckIds.includes(targetId);
         if (isTwoOrNine && missingTarget) {
           return res.badRequest({ message: 'You cannot play that one-off without a target' });
+        }
+
+        if (rankAsStr === '4' && !Number.isInteger(req.body.targetPNum)) {
+          return res.badRequest({ message: 'You must choose which opponent your four targets' });
         }
       }
 

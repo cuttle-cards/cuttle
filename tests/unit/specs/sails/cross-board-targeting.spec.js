@@ -4,6 +4,7 @@ import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
 import TargetType from '../../../../utils/TargetType.json';
 import CustomErrorType from '../../../../api/errors/customErrorType';
+import hasValidMoveBody from '../../../../api/policies/hasValidMoveBody';
 import { STANDARD } from '../../../../utils/variants';
 
 // Three players under otherwise standard rules, so these tests isolate the player count from
@@ -107,6 +108,36 @@ describe('Cross-board targeting', () => {
       [ 'AS', undefined, null, 9 ].forEach((targetId) => {
         expect(gameStates.locateTarget(state(), 0, targetId)).to.eq(null);
       });
+    });
+  });
+
+  describe('Checking a move body\'s shape', () => {
+    // The policy's verdict on body: 'next', or the message it rejects it with
+    const verdict = (body) => {
+      let result;
+      hasValidMoveBody(
+        { body },
+        { badRequest: ({ message }) => (result = message) },
+        () => (result = 'next'),
+      );
+      return result;
+    };
+
+    it.each([ MoveType.ONE_OFF, MoveType.SEVEN_ONE_OFF ])('Accepts a %s two or nine that names only its target card', (moveType) => {
+      expect(verdict({ moveType, cardId: '2S', targetId: 'KH' })).to.eq('next');
+      expect(verdict({ moveType, cardId: '9S', targetId: 'TH' })).to.eq('next');
+    });
+
+    it.each([ MoveType.ONE_OFF, MoveType.SEVEN_ONE_OFF ])('Requires a %s four to name its victim as a pNum', (moveType) => {
+      expect(verdict({ moveType, cardId: '4S', targetPNum: 2 })).to.eq('next');
+      [ undefined, null, '2', 1.5 ].forEach((targetPNum) => {
+        expect(verdict({ moveType, cardId: '4S', targetPNum }))
+          .to.eq('You must choose which opponent your four targets');
+      });
+    });
+
+    it('Needs no target player for other one-offs', () => {
+      expect(verdict({ moveType: MoveType.ONE_OFF, cardId: '6S' })).to.eq('next');
     });
   });
 
