@@ -1246,7 +1246,9 @@ Deferred from 1c deliberately: it has no observable effect at two players. It wr
 **A card target needs no target player.** Card ids are unique, so the target card alone says which
 board it is on, and where. Moves that target a card — the Jack, scuttles, the Two and the Nine —
 name only `targetId`; a single helper, `locateTarget`, finds it on whichever opponent's board holds
-it, returning the card, that opponent's pNum and its position (point, face card or jack). The request
+it, returning the card, that opponent and their pNum, and its position (point, face card or jack).
+The card and the opponent are live references into the state searched, so an execute helper changes
+them in place and must search its own clone, never `currentState`. The request
 drops `targetType` too, for the same reason. A redundant field could only contradict the card, and
 every contradiction would need its own check. The **Four** is the exception: it targets a hand, not a
 card, so its request names its victim with a required `targetPNum`. Requiring it, rather than
@@ -1262,9 +1264,10 @@ the moving player's opponents, so a card on your own board is simply not found, 
 every lookup was scoped to the single opponent. The Four's `targetPNum` can name yourself, so a
 shared check, `validateTargetPNum`, rejects it.
 
-> A future 2v2 variant would invert this: its rule 4 explicitly permits stealing a point card from
-> yourself to hand to your partner. That widens `locateTarget`'s search, and makes self-targeting a
-> `ruleSet` flag rather than a fixed rule — but do not add the flag until that variant is real.
+> A future 2v2 variant would invert this for card targets: its rule 4 explicitly permits stealing a
+> point card from yourself to hand to your partner. That widens `locateTarget`'s search, behind a
+> `ruleSet` flag — but do not add the flag until that variant is real. The Four's check stays as it
+> is: nobody fours themselves, in any variant.
 
 #### 3c. Counter priority
 

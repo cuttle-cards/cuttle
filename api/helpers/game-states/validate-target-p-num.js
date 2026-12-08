@@ -36,8 +36,6 @@ module.exports = {
         throw new BadRequestError('Choose which opponent to target');
       }
 
-      // A future 2v2 variant that lets you target yourself would make this a rule set flag; keep it
-      // in this one place
       if (targetPNum === playedBy) {
         throw new BadRequestError('You can\'t target yourself');
       }
