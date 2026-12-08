@@ -42,7 +42,8 @@ module.exports = {
     let result = _.cloneDeep(currentState);
 
     const player = result.players[playedBy];
-    const opponent = result.players[sails.helpers.gameStates.locateTarget(result, playedBy, targetId).pNum];
+    // Located in result, so the opponent is the one this move changes
+    const { opponent } = sails.helpers.gameStates.locateTarget(result, playedBy, targetId);
 
     // Remove playedCard from the top of the deck
     const cardIndex = result.deck.findIndex(({ id }) => id === cardId);

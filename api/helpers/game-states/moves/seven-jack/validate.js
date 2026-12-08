@@ -75,7 +75,7 @@ module.exports = {
       if (target?.targetType !== TargetType.point) {
         throw new BadRequestError('game.snackbar.jack.stealOnlyPointCards');
       }
-      const opponent = currentState.players[target.pNum];
+      const { opponent } = target;
 
       // Can't jack if opponent has queen
       const queenCount = opponent.faceCards.filter(({ rank }) => rank === 12).length;

@@ -88,8 +88,7 @@ module.exports = {
           if (!target) {
             throw new BadRequestError(`Can't find the ${requestedMove.targetId} on an opponent's board`);
           }
-          const { card: targetCard, targetType } = target;
-          const opponent = currentState.players[target.pNum];
+          const { card: targetCard, targetType, opponent } = target;
 
           if (playedCard.rank === 2 && ![ TargetType.faceCard, TargetType.jack ].includes(targetType)) {
             throw new BadRequestError('Twos can only target royals or glasses');

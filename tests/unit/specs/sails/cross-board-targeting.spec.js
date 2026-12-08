@@ -63,6 +63,20 @@ const p2Royals = {
 
 const pointIds = (player) => player.points.map(({ id }) => id);
 
+/**
+ * Freezes value and everything in it. Execute helpers get their input frozen, since locateTarget hands
+ * back live references into whichever state it searched: an execute that searched currentState rather
+ * than its clone would change its input. Array methods like splice throw on a frozen array; a plain
+ * assignment fails silently instead, but then the clone lacks the change and the assertions catch it
+ */
+const deepFreeze = (value) => {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(deepFreeze);
+  }
+  return value;
+};
+
 // The error a helper call throws, as move.js reads it
 const errorFrom = (fn) => {
   try {
@@ -89,8 +103,11 @@ describe('Cross-board targeting', () => {
       { targetId: 'KH', targetType: TargetType.faceCard },
       { targetId: 'JH', targetType: TargetType.jack },
     ])('Finds $targetId on the opponent whose board holds it, as a $targetType', ({ targetId, targetType }) => {
-      const target = gameStates.locateTarget(state(), 0, targetId);
+      const searched = state();
+      const target = gameStates.locateTarget(searched, 0, targetId);
       expect(target.pNum).to.eq(2);
+      // The opponent itself, from the state searched, so an execute can change it in place
+      expect(target.opponent).to.eq(searched.players[2]);
       expect(target.card.id).to.eq(targetId);
       expect(target.targetType).to.eq(targetType);
     });
@@ -183,7 +200,7 @@ describe('Cross-board targeting', () => {
     });
     const move = (targetId) => ({ moveType, cardId: card.id, targetId });
     const validate = (state, body) => moves[moveType].validate(state, body, 0, [], THREE_PLAYERS);
-    const execute = (state, body) => moves[moveType].execute(state, body, 0, [], THREE_PLAYERS);
+    const execute = (state, body) => moves[moveType].execute(deepFreeze(state), body, 0, [], THREE_PLAYERS);
 
     it('Hits whichever opponent holds the target, not the next player clockwise', () => {
       const state = stateWith();
@@ -228,7 +245,7 @@ describe('Cross-board targeting', () => {
         : {}),
     });
     const validate = (state, body) => moves[moveType].validate(state, body, 0, [], THREE_PLAYERS);
-    const execute = (state, body) => moves[moveType].execute(state, body, 0, [], THREE_PLAYERS);
+    const execute = (state, body) => moves[moveType].execute(deepFreeze(state), body, 0, [], THREE_PLAYERS);
 
     it.each([
       { card: Card.TWO_OF_SPADES, targetId: 'KH', targetType: TargetType.faceCard },

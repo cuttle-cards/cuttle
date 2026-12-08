@@ -73,7 +73,7 @@ module.exports = {
       if (target?.targetType !== TargetType.point) {
         throw new BadRequestError('game.snackbar.jack.stealOnlyPointCards');
       }
-      const opponent = currentState.players[target.pNum];
+      const { opponent } = target;
 
       // playedCard must not be frozen
       if (playedCard.isFrozen) {
