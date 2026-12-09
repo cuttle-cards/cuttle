@@ -125,6 +125,7 @@ export const resolveNine = {
     activePlayerPNum: 1,
     game: {
       chat: [],
+      activePlayerPNum: 1,
       deck: [
         Card.JACK_OF_CLUBS,
         Card.ACE_OF_CLUBS, Card.TWO_OF_CLUBS,

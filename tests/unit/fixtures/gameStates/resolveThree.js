@@ -171,6 +171,7 @@ export const resolveThree = {
       oneOffTargetType: null,
       fourRevealedCards: [],
       turn: 1,
+      activePlayerPNum: 1,
       log: [ 'myUsername took the 10♥️ from the Scrap pile to their hand.' ],
       chat: [],
       isRanked: false,

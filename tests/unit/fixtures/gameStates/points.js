@@ -155,6 +155,7 @@ export const points = {
       ],
       name: 'Test Game',
       chat: [],
+      activePlayerPNum: 1,
       status: 3,
       p0Ready: true,
       p1Ready: true,
