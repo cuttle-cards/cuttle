@@ -1,6 +1,7 @@
 export default {
   DEAL: 'deal',
   COUNTER: 'counter',
+  DECLINE_COUNTER: 'declineCounter',
   DRAW: 'draw',
   FACE_CARD: 'faceCard',
   JACK: 'jack',

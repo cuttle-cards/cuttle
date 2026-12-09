@@ -97,6 +97,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
     case SocketEvent.STALEMATE_REQUEST:
     case SocketEvent.STALEMATE_ACCEPT:
     case SocketEvent.STALEMATE_REJECT:
+    case SocketEvent.DECLINE_COUNTER:
       gameStore.updateGame(evData.game);
       break;
     case SocketEvent.RESOLVE:

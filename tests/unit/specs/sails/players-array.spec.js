@@ -91,6 +91,13 @@ const scenarios = [
   threePlayerState({ turn: 1, deck: [] }),
   ...[ Card.ACE_OF_SPADES, Card.SIX_OF_SPADES ].map((oneOff) =>
     threePlayerState({ phase: GamePhase.COUNTERING, oneOff, moveType: MoveType.ONE_OFF, playedBy: 0 })),
+  // p1 has declined, so p2 is the last in line and may resolve
+  threePlayerState({
+    phase: GamePhase.COUNTERING,
+    oneOff: Card.ACE_OF_SPADES,
+    moveType: MoveType.DECLINE_COUNTER,
+    playedBy: 1,
+  }),
   threePlayerState({ phase: GamePhase.RESOLVING_THREE, oneOff: Card.THREE_OF_DIAMONDS, moveType: MoveType.RESOLVE }),
   threePlayerState({ phase: GamePhase.RESOLVING_FIVE, oneOff: Card.FIVE_OF_CLUBS, moveType: MoveType.RESOLVE }),
   threePlayerState({ phase: GamePhase.RESOLVING_SEVEN, oneOff: Card.SEVEN_OF_SPADES, moveType: MoveType.RESOLVE }),
