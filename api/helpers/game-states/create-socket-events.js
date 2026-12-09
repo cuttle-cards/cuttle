@@ -175,6 +175,8 @@ module.exports = {
         passes: numPasses,
         turn: gameState.turn,
         phase: gameState.phase,
+        // Who may move next; the client reads counter priority from it rather than recomputing it
+        activePlayerPNum: sails.helpers.gameStates.getActivePlayerPNum(gameState),
         deck: gameState.deck.map(markRevealed),
         scrap: gameState.scrap,
         twos: gameState.twos,

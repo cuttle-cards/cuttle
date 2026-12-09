@@ -88,7 +88,8 @@ module.exports = async function (req, res) {
       resolved,
       playedCard: null,
       gameId: game.id,
-      playedBy: 0,
+      // Counter priority is read from the last mover, which for a staged pending one-off is its caster
+      playedBy: phase === GamePhase.COUNTERING ? turn % players.length : 0,
       moveType: MoveType.LOADFIXTURE,
       turn,
       phase,

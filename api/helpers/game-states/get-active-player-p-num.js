@@ -1,5 +1,5 @@
 const GamePhase = require('../../../utils/GamePhase.json');
-const { whoseTurn } = require('../../../utils/variants');
+const { whoseTurn, counterPriority } = require('../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Get Active Player pNum',
@@ -25,10 +25,8 @@ module.exports = {
       case GamePhase.RESOLVING_FOUR_DISCARD:
         return exits.success(whoseTurn(currentState));
 
-      case GamePhase.COUNTERING: {
-        const res = sails.helpers.gameStates.yourTurnToCounter(currentState, 0) ? 0 : 1;
-        return exits.success(res);
-      }
+      case GamePhase.COUNTERING:
+        return exits.success(counterPriority(currentState).pNum);
 
       // The four's victim
       case GamePhase.RESOLVING_FOUR_REVEAL:

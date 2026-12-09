@@ -161,6 +161,27 @@ const targetsPlayer = (card) => [ 2, 4, 9 ].includes(card.rank);
  */
 const stackTopOwner = (state) => state.twos.at(-1)?.owner ?? whoseTurn(state);
 
+// The pNum of the next player clockwise (ascending pNum) after pNum
+const nextClockwise = (state, pNum) => (pNum + 1) % state.players.length;
+
+/**
+ * Who may counter or decline next while a one-off is pending, read from the current row alone.
+ * Candidates are asked clockwise from whoever played the top of the stack, and every move during
+ * countering is made by the current holder: either the stack top owner just added to the stack, or
+ * the holder just declined. So the next to act is the next player clockwise after the row's
+ * playedBy, skipping the stack top owner, who never counters their own card. When the player after
+ * them is the stack top owner, every other player has had their chance, so they are the last in line
+ * and their decline resolves the one-off. At two players the opponent is always the only one in line
+ */
+const counterPriority = (state) => {
+  const top = stackTopOwner(state);
+  let pNum = nextClockwise(state, state.playedBy);
+  if (pNum === top) {
+    pNum = nextClockwise(state, pNum);
+  }
+  return { pNum, isLast: nextClockwise(state, pNum) === top };
+};
+
 module.exports = {
   STANDARD,
   CUTTHROAT,
@@ -179,4 +200,5 @@ module.exports = {
   soleOpponentPNum,
   targetsPlayer,
   stackTopOwner,
+  counterPriority,
 };

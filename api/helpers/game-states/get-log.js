@@ -88,6 +88,9 @@ module.exports = {
         case MoveType.COUNTER:
           return `${player} played the ${playedCardName} to counter ${opponent}'s ${targetCardName}.`;
 
+        case MoveType.DECLINE_COUNTER:
+          return `${player} declined to counter.`;
+
         case MoveType.FIZZLE:
           return `The ${getFullCardName(
             resolved,

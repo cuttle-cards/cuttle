@@ -77,6 +77,7 @@ module.exports = {
     switch (moveType) {
       case MoveType.DRAW:
       case MoveType.RESOLVE:
+      case MoveType.DECLINE_COUNTER:
       case MoveType.PASS:
       case MoveType.STALEMATE_REJECT:
         res = [ { moveType, playedBy } ];

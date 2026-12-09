@@ -101,6 +101,8 @@ export const useGameStore = defineStore('game', () => {
   const spectatingUsers = ref([]);
   const scrap = ref([]);
   const turn = ref(0);
+  // Who may move next, as the server reports it
+  const activePlayerPNum = ref(null);
   const twos = ref([]);
   const oneOff = ref(null);
   const oneOffTarget = ref(null);
@@ -223,15 +225,14 @@ export const useGameStore = defineStore('game', () => {
   const someoneDeclinedRematch = computed(
     () => iWantRematch.value === false || opponentDeclinedRematch.value,
   );
+  // Counter priority passes clockwise, which the server works out from the stack and the last mover
   const waitingForOpponentToCounter = computed(() => {
     const counteringPhase = phase.value === GamePhase.COUNTERING;
-    const numTwosIsEven = twos.value.length % 2 === 0;
-    return counteringPhase && isPlayersTurn.value === numTwosIsEven;
+    return counteringPhase && activePlayerPNum.value !== null && activePlayerPNum.value !== myPNum.value;
   });
   const myTurnToCounter = computed(() => {
     const counteringPhase = phase.value === GamePhase.COUNTERING;
-    const numTwosIsEven = twos.value.length % 2 === 0;
-    return counteringPhase && isPlayersTurn.value !== numTwosIsEven;
+    return counteringPhase && activePlayerPNum.value !== null && activePlayerPNum.value === myPNum.value;
   });
   const waitingForOpponentToPickFromScrap = computed(
     () => phase.value === GamePhase.RESOLVING_THREE && !isPlayersTurn.value,
@@ -303,6 +304,7 @@ export const useGameStore = defineStore('game', () => {
     lastEventPlayedBy.value = newGame.lastEvent?.pNum ?? null;
     id.value = newGame.id ?? id.value;
     turn.value = newGame.turn ?? turn.value;
+    activePlayerPNum.value = newGame.activePlayerPNum ?? null;
     deck.value = newGame.deck?.map((card) => createGameCard(card)) ?? deck.value;
     scrap.value = newGame.scrap?.map((card) => createGameCard(card)) ?? scrap.value;
     name.value = newGame.name ?? name.value;
@@ -379,6 +381,7 @@ export const useGameStore = defineStore('game', () => {
     spectatingUsers.value = [];
     scrap.value = [];
     turn.value = 0;
+    activePlayerPNum.value = null;
     twos.value = [];
     oneOff.value = null;
     oneOffTarget.value = null;

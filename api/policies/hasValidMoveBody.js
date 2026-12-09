@@ -17,7 +17,8 @@ module.exports = function (req, res, next) {
     case MoveType.PASS:
     case MoveType.DRAW:
     case MoveType.RESOLVE:
-    case MoveType.RESOLVE_FIVE: 
+    case MoveType.DECLINE_COUNTER:
+    case MoveType.RESOLVE_FIVE:
     case MoveType.CONCEDE:
     case MoveType.STALEMATE_REQUEST:
     case MoveType.STALEMATE_REJECT:
