@@ -1337,6 +1337,20 @@ Settled in [Stacks and jokers](#stacks-and-jokers); the engine work:
 - Two, Nine, Six and Ace semantics per the interactions list. The win check needs no change: it
   counts Kings in the controller's `faceCards`, where a stolen King already sits.
 
+As built, the targeting rules are pure functions in `utils/game-utils.js`: `findStack` finds the base
+a stealer sits on, in either column; `targetBlockedReason` holds the top-only rule and the graded
+Queen rule, shared by the Two, the Nine and the Joker (it replaces `is-top-jack.js`); and
+`stealTargetsOf` lists what a jack or joker could steal, for `seven-discard` and the AI. The Jack
+keeps its own Queen check, which agrees with the graded rule since a jack never targets a Queen.
+Taken literally, the graded rule means a joker on a stolen lone Queen cannot itself be targeted:
+only the Queen can, which takes her whole stack. `validate-all-cards.js` also rejects stacks the
+representation can express but the rules can't reach: a stealer that isn't a jack or joker, a
+stealer with stealers of its own, a jack on a face card, and a joker directly on an unstolen point
+card. `hasValidMoveBody` checks ids against every id in any variant, `DeckIds` plus `JokerIds`,
+since it runs before the game is loaded; it rejected jokers anywhere before 3d, including discards
+to the hand limit. The joker log lines find the victim in the previous row, since `get-log.js` still
+derives `opponent` by alternation for every other line.
+
 ### Phase 4 — client
 
 The first user-facing release is deliberately scoped down (decided). 4a–4f together make up its
@@ -1438,12 +1452,8 @@ legacy game across the deploy:
 
 ### Found along the way
 
-**`counter/validate.js` never checks that the counter is a Two.** It checks the phase, that a
-one-off is pending, that the card is in hand, priority, and the Queen — but not the rank. A crafted
-request can counter with any card, so a player can cancel any one-off without holding a Two,
-paying only the card they sacrifice. The client only offers Twos, so ordinary play never hits it. This is an existing two-player bug, independent
-of this plan; it is the one validator that does not reject a rank-14 joker. Worth a small
-standalone fix — `if (playedCard.rank !== 2)` — rather than folding it into a work item.
+**`counter/validate.js` never checked that the counter is a Two.** A crafted request could counter
+with any card, including a rank-14 joker. Since fixed: the validator now rejects any rank but 2.
 
 **The column-less pack path writes `undefined` into suffixes.** `targetCard` and `oneOffTarget` are
 serialized through pack's generic path, which calls `convertCardToStr` without a column. For a card

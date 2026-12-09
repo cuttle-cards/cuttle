@@ -37,6 +37,7 @@ Enum describing the phase of a turn the game is currently in. Used to validate w
    * sevenScuttle  
    * sevenOneOff  
    * sevenJack  
+   * sevenJoker  
    * sevenDiscard  
 * discardingToHandLimit \- discarding due to hand limit at end of turn. Only legal move is discardToHandLimit  
 * consideringStalemate \- deciding whether to accept opponent's stalemate request. Only legal moves are stalemateAccept and stalemateReject
@@ -53,6 +54,7 @@ Enum designating which kind of move was made.
 * scuttle  
 * faceCard (king, queen, or glasses eight)  
 * jack  
+* joker \- steal a Royal: a face card, or the top jack or joker of any stack. The joker attaches to the stolen card's base, so stacks never nest  
 * oneOff \- a one-off played from hand. Covers both targeted and untargeted one-offs; targeting is expressed by `targetId` (or a four's `targetPNum`) on the move body rather than by a separate MoveType  
 * counter  
 * resolve  
@@ -67,6 +69,7 @@ Enum designating which kind of move was made.
 * sevenScuttle  
 * sevenFaceCard  
 * sevenJack  
+* sevenJoker  
 * sevenDiscard \- neither of the top two cards could be played, so the revealed card is discarded  
 * sevenOneOff \- the seven equivalent of `oneOff`; likewise covers both targeted and untargeted  
 * pass  
@@ -217,7 +220,7 @@ An uncompressed, object-oriented representation of a `GameStateRow`, created usi
 * scrap: `Array<Card>` \- the cards currently in the scrap  
 * oneOff: `Card | null` \- the current one-off that is waiting to resolve or be countered. Playing a oneOff removes the card from the player’s hand and puts it here while players counter back and forth until someone resolves, at which point the oneOff and all twos are scrapped and the effect resolves or fizzles base on the number of twos played   
 * oneOffTarget: `Card | null` \- when a 2 or 9 one-off is played, this describes which card is targeted by its effect  
-* oneOffTargetType `‘point’ | ‘faceCard’ | ‘jack’`  
+* oneOffTargetType `‘point’ | ‘faceCard’ | ‘jack’ | ‘joker’`  
     * When the current oneOff is a 2/9, this describes where the target is located e.g. if the target is the 8 of hearts, is that a point card or face card (glasses)  
 * oneOffTargetPNum: `Number | null` \- when the current oneOff is a 2, 4 or 9, the pNum of the player it targets: whose board holds the 2/9's target card, or whose hand the 4 discards from. Null for every other one-off, which hits every board or only the caster's. The player who resolves a one-off is not necessarily its target, and the caster needs no field: a one-off is cast on your turn and the turn doesn't advance until it resolves, so the caster is whoever's turn it is  
 * twos: `Array<Card>` \- array of twos that have been played to counter the current oneOff  
