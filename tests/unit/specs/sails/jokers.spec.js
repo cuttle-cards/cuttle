@@ -348,6 +348,16 @@ describe('Jokers', () => {
       expect(stacks(next.players[1].faceCards)).to.deep.eq([ 'KS' ]);
     });
 
+    it('Nine on the top joker leaves it revealed on the deck', () => {
+      const state = makeState({ players: boards({ hand: [ Card.NINE_OF_CLUBS ], p2: p2JokeredKing }) });
+      const cast = execute(state, { moveType: MoveType.ONE_OFF, cardId: '9C', targetId: 'XB' });
+      const declined = { ...cast, playedBy: 1, moveType: MoveType.DECLINE_COUNTER };
+      const resolved = execute(declined, { moveType: MoveType.RESOLVE }, 2);
+      const next = gameStates.updateRevealedCards(declined, resolved, CUTTHROAT);
+      expect(next.deck[0]).to.include({ id: 'XB' });
+      expect(ids(next.revealedCards)).to.include('XB');
+    });
+
     it('Nine on a jokered King puts the King on top of the deck and scraps its stealers', () => {
       const next = resolveOneOff(makeState({ players: boards({ p2: p2JokeredKing }) }), Card.NINE_OF_CLUBS, 'KS');
       expect(stackOf(next.deck[0])).to.eq('KS');
