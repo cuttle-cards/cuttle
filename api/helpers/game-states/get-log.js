@@ -1,6 +1,7 @@
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
 const { getCardName } = require('../../../utils/game-utils');
+const { MAX_PLAYER_COUNT } = require('../../../utils/variants');
 const { game: gameText } = require('../../../src/translations/en.json');
 
 module.exports = {
@@ -44,6 +45,16 @@ module.exports = {
         return `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`;
       };
 
+      // The player whose field held cardId, as a base or a stealer, before this move: a steal's victim
+      const getPreviousController = (cardId) => {
+        const previousRow = game.gameStates[i - 1];
+        const pNum = [ ...Array(MAX_PLAYER_COUNT).keys() ].find((seat) =>
+          [ ...(previousRow?.[`p${seat}Points`] ?? []), ...(previousRow?.[`p${seat}FaceCards`] ?? []) ]
+            .map((card) => convertStrToCard(card))
+            .some(({ id, attachments }) => id === cardId || attachments.some((stealer) => stealer.id === cardId)));
+        return game[`p${pNum}`]?.username;
+      };
+
       const getResolveFiveMessage = () => {
         const previousRow = game.gameStates[i - 1] ?? null;
         let amountOfCardsDrawn =
@@ -73,6 +84,9 @@ module.exports = {
 
         case MoveType.JACK:
           return `${player} stole ${opponent}'s ${targetCardName} with the ${playedCardName}.`;
+
+        case MoveType.JOKER:
+          return `${player} stole ${getPreviousController(convertStrToCard(targetCard).id)}'s ${targetCardName} with the ${playedCardName}.`;
 
         case MoveType.ONE_OFF: {
           const effect = gameText.moves.effects[playedCardObj.rank];
@@ -201,6 +215,9 @@ module.exports = {
             return `${player} scrapped ${playedCardName}, since there are no point cards to steal on ${opponent}'s field.`;
           }
           return `${player} stole ${opponent}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
+
+        case MoveType.SEVEN_JOKER:
+          return `${player} stole ${getPreviousController(convertStrToCard(targetCard).id)}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
 
         case MoveType.SEVEN_DISCARD:
           return `${player} discarded the ${playedCardName} since neither of the top two cards could be played.`;

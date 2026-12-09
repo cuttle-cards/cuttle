@@ -15,13 +15,12 @@
  */
 const CUTTHROAT = require('./cutthroat.json');
 const DeckIds = require('../DeckIds.json');
-
-const JOKER_IDS = [ 'XR', 'XB' ];
+const JokerIds = require('../JokerIds.json');
 
 module.exports = Object.freeze({
   ...CUTTHROAT,
   winThresholds: Object.freeze([ ...CUTTHROAT.winThresholds ]),
   deal: Object.freeze([ ...CUTTHROAT.deal ]),
   disallowedMoveTypes: Object.freeze([ ...CUTTHROAT.disallowedMoveTypes ]),
-  deckIds: Object.freeze([ ...DeckIds, ...JOKER_IDS ]),
+  deckIds: Object.freeze([ ...DeckIds, ...JokerIds ]),
 });

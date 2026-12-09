@@ -1,5 +1,5 @@
 const TargetType = require('../../../../../utils/TargetType.json');
-const { controllerOf } = require('../../../../../utils/game-utils');
+const { controllerOf, findStack } = require('../../../../../utils/game-utils');
 
 module.exports = {
   friendlyName: 'Resolve Nine One-Off',
@@ -38,27 +38,24 @@ module.exports = {
       return exits.success(result);
     }
 
-    // TargetType = jack
-    // Find card that the jack is attached to
-    const targetIndex = opponent.points.findIndex(({ attachments }) =>
-      attachments.some(({ id }) => id === result.oneOffTarget.id));
-    if (targetIndex < 0) {
+    // TargetType = jack or joker
+    // Find the stack the stealer is attached to
+    const stack = findStack(opponent, result.oneOffTarget.id);
+    if (!stack) {
       return exits.success(result);
     }
-    const [ targetCard ] = opponent.points.splice(targetIndex, 1);
+    const { column, index, base } = stack;
+    opponent[column].splice(index, 1);
 
-    // Both one-off validators reject any jack target that isn't the top of its stack,
-    // so the targeted jack is the last attachment
-    const jack = targetCard.attachments.pop();
+    // Both one-off validators reject any stealer that isn't the top of its stack,
+    // so the targeted stealer is the last attachment
+    const stealer = base.attachments.pop();
 
-    // Card the jack was stealing goes back to the next stealer down, or to its owner
-    result.players[controllerOf(targetCard)].points.push(
-      {
-        ...targetCard,
-      });
+    // Card the stealer was stealing goes back to the next stealer down, or to its owner
+    result.players[controllerOf(base)][column].push(base);
 
-    // Put the jack on top of the deck
-    topDeck(jack);
+    // Put the stealer on top of the deck
+    topDeck(stealer);
     return exits.success(result);
   },
 };

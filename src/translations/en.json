@@ -325,7 +325,7 @@
         "playFromHand": "You can only play a card that is in your hand",
         "counterWithTwoOnly": "You can only counter with a Two",
         "blockedByQueen": "Your opponent's queen prevents you from targeting their other cards",
-        "blockedByMultipleQueens": "You cannot play a Targeted One-Off (Two, Nine) when your opponent has more than one Queen",
+        "blockedByMultipleQueens": "You cannot target your opponent's cards while they have more than one Queen",
         "notInMainPhase": "You can only do that in the main phase"
       },
       "draw": {
@@ -345,6 +345,10 @@
         "stealOnlyWithJack": "You can only steal your opponent's points with a jack",
         "stealOnlyPointCards": "You can only steal your opponent's point cards",
         "noJackWithQueen": "You cannot use a Jack while your opponent has a Queen."
+      },
+      "joker": {
+        "stealOnlyWithJoker": "You can only steal a Royal with a joker",
+        "stealOnlyRoyals": "A joker can only steal an opponent's Royal, or the top Jack or Joker of a stack"
       },
       "scuttle": {
         "rankTooLow": "You can only scuttle if your card's rank is higher, or the rank is the same, and your suit is higher (Clubs < Diamonds < Hearts < Spades)",
@@ -390,10 +394,10 @@
           "oneCardInDeck": "You cannot play a 7 as a ONE-OFF if it is the last card in the deck",
           "pickAndPlay": "You can only play cards from the top of the deck while resolving a seven.",
           "wrongPhase": "You can't play from the deck right now",
-          "mustBeDoubleJacks": "You can't discard from a seven unless both cards are jacks",
-          "jacksMustBeUnplayable": "You can't discard because the jacks can be played"
+          "mustBeDoubleJacks": "You can't discard from a seven unless both cards are jacks or jokers",
+          "jacksMustBeUnplayable": "You can't discard because one of the cards can be played"
         },
-        "onlyTopJack": "You can only target the top Jack of a stack"
+        "onlyTopJack": "You can only target the top Jack or Joker of a stack"
       }
     }
   },

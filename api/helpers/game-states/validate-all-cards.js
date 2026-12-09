@@ -2,7 +2,7 @@ module.exports = {
   friendlyName: 'Validate All Cards',
 
   description:
-    'Validate that every card in the rule set\'s deck is accounted for and there are no duplicates, and that only point cards can have attachments',
+    'Validate that every card in the rule set\'s deck is accounted for and there are no duplicates, and that only cards on the field carry stealers: jacks on point cards, and jokers on point cards or face cards',
 
   inputs: {
     gameState: {
@@ -21,13 +21,39 @@ module.exports = {
   fn: ({ gameState, ruleSet }, exits) => {
     const { players, deck, scrap, twos, oneOff } = gameState;
 
+    // A stack is a base plus its stealers. Stealers are jacks and jokers, and stacks never nest
+    const validateStack = (base, isPoints) => {
+      base.attachments.forEach((stealer, index) => {
+        if (![ 11, 14 ].includes(stealer.rank)) {
+          throw new Error(`${stealer.id} is attached to ${base.id}, but only jacks and jokers can steal`);
+        }
+        if (stealer.attachments?.length) {
+          throw new Error(`${stealer.id} is attached to ${base.id}, and cannot have attachments of its own`);
+        }
+        if (stealer.rank === 11 && !isPoints) {
+          throw new Error(`${stealer.id} is attached to ${base.id}, but jacks can only steal point cards`);
+        }
+        // A joker steals a Royal: on a point card, that is the stealer beneath it
+        if (stealer.rank === 14 && isPoints && index === 0) {
+          throw new Error(`${stealer.id} is attached to ${base.id}, but jokers can't steal an unstolen point card`);
+        }
+      });
+    };
+
     // put Cards and Attachments into a one dimensional array
-    const flattenCards = (cards) => {
-      return cards.flatMap((card) => [ { ...card, attachments: [] }, ...(card.attachments || []) ]);
+    const flattenCards = (cards, isPoints) => {
+      return cards.flatMap((card) => {
+        validateStack(card, isPoints);
+        return [ { ...card, attachments: [] }, ...card.attachments ];
+      });
     };
 
     const allCards = new Set([
-      ...players.flatMap(({ hand, points, faceCards }) => [ ...hand, ...flattenCards(points), ...faceCards ]),
+      ...players.flatMap(({ hand, points, faceCards }) => [
+        ...hand,
+        ...flattenCards(points, true),
+        ...flattenCards(faceCards, false),
+      ]),
       ...deck,
       ...scrap,
       ...twos,
@@ -39,7 +65,7 @@ module.exports = {
 
     allCards.forEach((card) => {
       if (card.attachments.length) {
-        throw new Error(`${card.id} is not a point card, and cannot have attachments`);
+        throw new Error(`${card.id} is not on the field, and cannot have attachments`);
       }
 
       if (cardIds.has(card.id)) {

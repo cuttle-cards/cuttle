@@ -35,7 +35,7 @@ function threePlayerState(overrides = {}) {
       {
         hand: [
           Card.ACE_OF_CLUBS, Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS,
-          Card.SIX_OF_CLUBS, Card.SEVEN_OF_CLUBS, Card.NINE_OF_CLUBS, Card.JACK_OF_CLUBS,
+          Card.SIX_OF_CLUBS, Card.SEVEN_OF_CLUBS, Card.NINE_OF_CLUBS, Card.JACK_OF_CLUBS, Card.RED_JOKER,
         ],
         points: [ Card.TEN_OF_CLUBS ],
         faceCards: [ Card.EIGHT_OF_CLUBS ],
@@ -106,6 +106,12 @@ const scenarios = [
     oneOff: Card.SEVEN_OF_SPADES,
     moveType: MoveType.RESOLVE,
     deck: [ Card.TEN_OF_SPADES, Card.JACK_OF_SPADES, Card.FOUR_OF_SPADES ],
+  }),
+  threePlayerState({
+    phase: GamePhase.RESOLVING_SEVEN,
+    oneOff: Card.SEVEN_OF_SPADES,
+    moveType: MoveType.RESOLVE,
+    deck: [ Card.BLACK_JOKER, Card.FOUR_OF_SPADES ],
   }),
   // Both revealed cards are jacks, and both of p0's opponents have a queen, so neither can be played
   threePlayerState({
