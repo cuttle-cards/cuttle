@@ -1309,6 +1309,13 @@ Acceptance includes the **end-of-round** case (p0 casts; p1 and p2 decline; it r
 mid-countering when this deploys reads correctly, since the rule gives the same answer as today's
 `twos` parity check.
 
+As built, the rule is `counterPriority(state)` in `utils/variants`, returning the next to act and
+whether they are the last in line. Only the last in line may `resolve`, and only someone before them
+may `declineCounter`; each validator rejects the other, so no request is reinterpreted. The client
+reads priority from `activePlayerPNum`, which now also rides on the payload's `game`, and still sends
+`resolve`, which is always right at two players; choosing between the two at three players is 4a's.
+The fixture loader stages a pending one-off with its caster as `playedBy`, since the rule reads it.
+
 #### 3d. Jokers
 
 Settled in [Stacks and jokers](#stacks-and-jokers); the engine work:
@@ -1538,7 +1545,7 @@ of `get-active-player-p-num.js`.
 
 **C7 — parity encodings already covered.** `convert-card-to-str.js:18` (1a),
 `resolve/six.js:29` (done in 1b), `your-turn-to-counter.js:25` with `src/stores/game.js:220,225`
-(Phase 3 counter priority).
+(done in 3c).
 
 **C8 — seat enumeration. Phase 2.** Found by the per-file pass. Fails **open**, into full
 visibility: `get-game.js:22-26`, `spectate/join.js:26` — see 2b. Fails closed or
