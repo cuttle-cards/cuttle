@@ -18,6 +18,8 @@ module.exports = {
         UserSpectatingGame.destroy({}),
         GameStateRow.destroy({}),
         Identity.destroy({}),
+        UserEmail.destroy({}),
+        EmailSend.destroy({}),
       ]);
 
     } catch (err) {
