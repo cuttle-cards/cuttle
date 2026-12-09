@@ -60,6 +60,35 @@ describe('Game View Layout', () => {
     });
   });
 
+  it('Fits a full hidden opponent hand on a phone without scrolling', () => {
+    cy.viewport(375, 667);
+    cy.loadGameFixture(0, {
+      ...fullHandFixture,
+      p0Hand: [ Card.ACE_OF_CLUBS ],
+      p1Hand: [
+        Card.ACE_OF_SPADES,
+        Card.TWO_OF_SPADES,
+        Card.THREE_OF_SPADES,
+        Card.FOUR_OF_SPADES,
+        Card.FIVE_OF_SPADES,
+        Card.SIX_OF_SPADES,
+        Card.SEVEN_OF_SPADES,
+        Card.EIGHT_OF_SPADES,
+      ],
+    });
+
+    cy.get('[data-opponent-hand-card]').should('have.length', 8);
+    cy.get('#opponent-hand-cards .v-slide-group__next').should('not.exist');
+    cy.get('#opponent-hand-cards').then(($strip) => {
+      const strip = $strip[0].getBoundingClientRect();
+      cy.get('[data-opponent-hand-card]').each(($card, index) => {
+        const { left, right } = $card[0].getBoundingClientRect();
+        expect(left, `card ${index} left edge`).to.be.at.least(strip.left);
+        expect(right, `card ${index} right edge`).to.be.at.most(strip.right);
+      });
+    });
+  });
+
   it('Three dialogs', () => {
     // Set Up
     cy.loadGameFixture(0, {

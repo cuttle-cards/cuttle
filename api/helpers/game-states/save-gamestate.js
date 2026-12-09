@@ -9,15 +9,20 @@ module.exports = {
       description: 'GameState to convert and save',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
 
-  fn: async ({ gameState }, exits) => {
+  fn: async ({ gameState, ruleSet }, exits) => {
 
     try {
       // fill in owners for hand-built states (e.g. fixtures), which no unpack has touched
       const gameStateWithOwners = sails.helpers.gameStates.fillCardOwners(gameState);
       // validate and format
-      const gameStateCleaned = sails.helpers.gameStates.validateGamestate(gameStateWithOwners);
+      const gameStateCleaned = sails.helpers.gameStates.validateGamestate(gameStateWithOwners, ruleSet);
       // convert
       const gameStateRowData = sails.helpers.gameStates.packGamestate(gameStateCleaned);
       // Save and fetch

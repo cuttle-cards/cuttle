@@ -24,6 +24,7 @@ const gameStateRow = {
   oneOff: null,
   oneOffTarget: null,
   oneOffTargetType: null,
+  oneOffTargetPNum: null,
   resolved: null,
   gameId: 1,
   playedBy: 0,
@@ -31,6 +32,20 @@ const gameStateRow = {
   turn: 3,
   phase: GamePhase.MAIN,
   targetCard: null,
+};
+
+// gameStateRow is in the legacy format, which is still read but no longer written, and predates the
+// seenCards and third-seat columns. Packing gameState writes the same stack with explicit owners,
+// empty seenCards, and null in every third-seat column
+const packedGameStateRow = {
+  ...gameStateRow,
+  p0Points: [ 'TS', '8D-p0(JS-p1,JC)' ],
+  p0SeenCards: [],
+  p1SeenCards: [],
+  p2Hand: null,
+  p2Points: null,
+  p2FaceCards: null,
+  p2SeenCards: null,
 };
 
 export const points = {
@@ -74,6 +89,7 @@ export const points = {
     oneOff: null,
     oneOffTarget: null,
     oneOffTargetType: null,
+    oneOffTargetPNum: null,
     resolved: null,
     playedCard: Card.TEN_OF_SPADES,
     gameId: 1,
@@ -85,11 +101,14 @@ export const points = {
   },
 
   gameStateRow: gameStateRow,
+  packedGameStateRow,
 
   game: {
     ...gameFixture,
     gameStates: [ gameStateRow ],
+    // p0 won: the move endpoint records the winner (finishGame) before the socket event is created
     status: GameStatus.FINISHED,
+    winner: gameFixture.p0.id,
   },
 
   socket: {
@@ -136,6 +155,7 @@ export const points = {
       ],
       name: 'Test Game',
       chat: [],
+      activePlayerPNum: 1,
       status: 3,
       p0Ready: true,
       p1Ready: true,

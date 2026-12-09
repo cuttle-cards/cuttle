@@ -53,7 +53,7 @@ Enum designating which kind of move was made.
 * scuttle  
 * faceCard (king, queen, or glasses eight)  
 * jack  
-* oneOff \- a one-off played from hand. Covers both targeted and untargeted one-offs; targeting is expressed by `targetCard`/`targetType` on the move body rather than by a separate MoveType  
+* oneOff \- a one-off played from hand. Covers both targeted and untargeted one-offs; targeting is expressed by `targetId` (or a four's `targetPNum`) on the move body rather than by a separate MoveType  
 * counter  
 * resolve  
 * fizzle \- a one-off was countered, so it and everything played on it are scrapped  
@@ -125,6 +125,7 @@ A GameState record represents one move made by a player and the resulting game s
 * scrap: `Array<String>`: list of cards currently in the scrap
 * oneOff: `String | null`: the one-off currently in play, before resolution. Unset once resolved
 * oneOffTarget: `String | null`: target of the currently resolving one-off. Unset once one-off resolves 
+* oneOffTargetPNum: `int | null`: the player the pending one-off targets, when it is a Two, Four or Nine. Unset once the one-off resolves. Rows written before this column existed leave it null; unpack reads those as the caster's opponent
 * twos: `Array<String>`: array of twos played as counters, currently on the stack, awaiting resolution
 * resolving: `String`: one-off being resolved in a secondary step e.g. a three while awaiting player selection from the scrap
 * gameId: ID \- FK to the games table  
@@ -167,7 +168,7 @@ For example, `TH-p0(JH-p2,JC)` in `p1Points` means p0 played the Ten of Hearts, 
 
 ### Legacy format
 
-**The writer still emits the legacy format**; the reader accepts both, and the writer switches to the format above in a later change (see item 1a-write in `docs/three-player-cuttle.md`). Rows written before that switch use a different meaning for the same characters. A stacked card has **no host suffix**, and every attachment carries a suffix that is shifted one card too high (and in `targetCard` / `oneOffTarget` may read `-undefined`). Suffixes in `twos` are absent.
+Rows written before rules version 6.0.0 (item 1a-write in `docs/three-player-cuttle.md`) use a different meaning for the same characters. The writer only emits the format above, and `pack-gamestate` throws rather than write a stack or a two whose owners are missing, since the reader would take it for legacy. The reader accepts both. In the legacy format, a stacked card has **no host suffix**, and every attachment carries a suffix that is shifted one card too high (and in `targetCard` / `oneOffTarget` may read `-undefined`). Suffixes in `twos` are absent.
 
 `p0Points: [‘3D’, ‘4S(JS-p0)’, ‘TH(JH-p0,JC-p1,JD-p0)’]` is a legacy row in which p0 controls all three point cards.
 
@@ -218,6 +219,7 @@ An uncompressed, object-oriented representation of a `GameStateRow`, created usi
 * oneOffTarget: `Card | null` \- when a 2 or 9 one-off is played, this describes which card is targeted by its effect  
 * oneOffTargetType `‘point’ | ‘faceCard’ | ‘jack’`  
     * When the current oneOff is a 2/9, this describes where the target is located e.g. if the target is the 8 of hearts, is that a point card or face card (glasses)  
+* oneOffTargetPNum: `Number | null` \- when the current oneOff is a 2, 4 or 9, the pNum of the player it targets: whose board holds the 2/9's target card, or whose hand the 4 discards from. Null for every other one-off, which hits every board or only the caster's. The player who resolves a one-off is not necessarily its target, and the caster needs no field: a one-off is cast on your turn and the turn doesn't advance until it resolves, so the caster is whoever's turn it is  
 * twos: `Array<Card>` \- array of twos that have been played to counter the current oneOff  
 * resolved: `Card | null` \- for a MoveType.RESOLVE move, this describes which oneOff just resolved or fizzled. This is not considered a “place” the cards can exist as the card is in the scrap at that point. Instead it’s just a description of which oneOff just resolved/fizzled.  
 * gameId: ID \- FK to the games table  
@@ -342,7 +344,9 @@ module.exports \= async function (req, res) {
 
 The `validate` helper functions (e.g. `sails.helpers.gameStates.moves.draw.validate()`) will be MoveType-specific utilities that throw errors if the move is illegal e.g. because it is not your turn or because another move e.g. countering is ongoing.  
 
-Every `validate` and `execute` helper takes the same arguments: `currentState`, `requestedMove`, `playedBy`, `priorStates` and an optional `ruleSet`, the plain-data rule set from `utils/variants` (resolved from the game with `resolveRuleSet(game)`). An omitted rule set defaults to the standard two-player rules. Read rule values only through the accessors in `utils/variants` (e.g. `revealsHandsOnEmptyDeck(state, ruleSet)`), which throw if the state's number of players differs from the rule set's, so a forgotten argument can't apply two-player rules to a three-player game. Turn order needs no rule set: use `whoseTurn(state)` rather than `turn % 2`, and index players directly with `players[playedBy]`.  
+Every `validate` and `execute` helper takes the same arguments: `currentState`, `requestedMove`, `playedBy`, `priorStates` and a required `ruleSet`, the plain-data rule set from `utils/variants` (resolved from the game with `resolveRuleSet(game)`). There is no default, so a forgotten rule set fails at the call rather than silently applying two-player rules. Read rule values straight off the rule set (e.g. `ruleSet.handLimit`), or through the few lookups in `utils/variants` that carry logic of their own (e.g. `pointsToWin(ruleSet, kingCount)`). Turn order needs no rule set: use `whoseTurn(state)` rather than `turn % 2`, and index players directly with `players[playedBy]`.  
+
+Moves that target a card name only the card, as `targetId`: `jack`, `scuttle`, a Two or Nine `oneOff`, and their `seven*` equivalents. Card ids are unique, so the card alone says which opponent's board it is on and where. Both their validate and execute helpers find it with `sails.helpers.gameStates.locateTarget()`, which searches only the moving player's opponents' boards, so a move can't target its own player's cards. It returns the card and the opponent holding it as live references into the state it searched, so an execute helper passes its clone, never `currentState`. A Four targets a hand rather than a card, so its request names its victim with a required `targetPNum`. The `hasValidMoveBody` policy checks that it is an integer, as it checks the other moves' required fields, and validate checks with `sails.helpers.gameStates.validateTargetPNum()` (an opponent, never yourself) and execute then reads as is; any other one-off rejects a `targetPNum`. The one-off helpers store the target's owner and position as `oneOffTargetPNum` and `oneOffTargetType`, worked out once at cast time, so the resolve helpers needn't search. A `targetType` sent by older clients is ignored.  
 ```javascript
 // api/helpers/game-states/moves/draw/validate.js  
 const GameStatus \= require('../../utils/GameStatus.json');  

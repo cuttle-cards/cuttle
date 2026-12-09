@@ -1,10 +1,13 @@
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
+const { resolveRuleSet } = require('../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Create Socket Events',
 
-  description: 'Creates three Socket events (p0State, p1State, spectatorState) with asymmetric information',
+  description:
+    'Creates one socket event per player (p0State, p1State, ...) plus a spectatorState, each with the ' +
+    'information visible from that perspective',
 
   inputs: {
     game: {
@@ -17,38 +20,59 @@ module.exports = {
       description: 'Game state object',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under; resolved from the game when omitted',
+    },
+    currentMatch: {
+      type: 'ref',
+      description:
+        'Match returned by finishGame when the move that produced this game state ended the game. Looked up (read-only) when omitted',
+      required: false,
+    },
   },
 
-  fn: async function ({ game, gameState }, exits) {
+  fn: async function ({ game, gameState, ruleSet, currentMatch }, exits) {
     try {
-      // Flag the hand and deck cards every player has seen, so they stay face up and are shown as public
+      ruleSet = ruleSet ?? resolveRuleSet(game);
+
+      // The hand and deck cards every player has seen, which stay face up and are shown as public
       const revealedIds = new Set((gameState.revealedCards ?? []).map(({ id }) => id));
+      // The pNums of the players who have privately seen each card, e.g. through glasses
+      const seenBy = new Map();
+      gameState.players.forEach(({ seenCards }, pNum) => {
+        (seenCards ?? []).forEach(({ id }) => seenBy.set(id, [ ...(seenBy.get(id) ?? []), pNum ]));
+      });
+
+      // Flags a card as public, and lists who has seen it privately. knownBy is left off when nobody
+      // has, which is always the case at two players
+      const markKnown = (card) => ({
+        ...card,
+        ...(revealedIds.has(card.id) && { isRevealed: true }),
+        ...(seenBy.has(card.id) && { knownBy: seenBy.get(card.id) }),
+      });
+      // Flags a card as public, without saying who else has seen it
       const markRevealed = (card) => (revealedIds.has(card.id) ? { ...card, isRevealed: true } : card);
-      const deck = gameState.deck.map(markRevealed);
 
       // Combine game and gamestate users and delete passwords. seenCards is dropped too: it lists the
-      // cards in other players' hands that each player has seen privately
+      // cards in other players' hands that each player has seen privately. Cards are marked per
+      // perspective below
       const players = gameState.players.map(({ seenCards: _seenCards, ...player }, pNum) => {
-        const combined = { ...game[`p${pNum}`], ...player, hand: player.hand.map(markRevealed), pNum };
+        const combined = { ...game[`p${pNum}`], ...player, pNum };
         delete combined.encryptedPassword;
         return combined;
       });
 
-      const countPasses = (function () {
-        let numPasses = 0;
-        const currentIndex = game.gameStates.findIndex(gs => gs.id === gameState.id);
-        const threeMostRecentGameStates = game.gameStates.slice(Math.max(0, currentIndex - 2), currentIndex + 1);
+      const currentIndex = game.gameStates.findIndex(gs => gs.id === gameState.id);
 
-        for (const gameState of threeMostRecentGameStates) {
-          if (gameState.moveType !== MoveType.PASS) {
-            return numPasses;
-          }
-          numPasses++;
-        }
-        return numPasses;
-      })();
+      const { countPasses, checkGameStateForWin } = sails.helpers.gameStates;
+      const numPasses = countPasses(game.gameStates, gameState);
+      const victory = checkGameStateForWin(gameState, numPasses, ruleSet);
 
-      const victory = await sails.helpers.gameStates.checkGameStateForWin(game, gameState, countPasses);
+      // Recording the end of the game is up to the endpoint that made the move, so only read the match here
+      if (victory.gameOver) {
+        victory.currentMatch = currentMatch ?? await sails.helpers.getGameMatch(game);
+      }
 
       const fullLog = sails.helpers.gameStates.getLog(game);
 
@@ -56,10 +80,12 @@ module.exports = {
       const happened = gameState.moveType !== MoveType.FIZZLE;
       let { playedBy } = gameState;
 
-      // When resolving, the player who resolves is the opponent
-      // of the one who played the one-off (if the one-off doesn't fizzle)
+      // A resolve is reported as the one-off's caster's: whoever's turn it was when they cast it. The
+      // row before a resolve is the cast or a counter, and nothing changes the turn until the one-off
+      // resolves, so that row's turn is the caster's. This row's own turn may already have advanced
       if ( gameState.moveType === MoveType.RESOLVE ) {
-        playedBy = (playedBy + 1) % 2;
+        const priorRow = game.gameStates[currentIndex - 1];
+        playedBy = priorRow.turn % gameState.players.length;
       }
 
       const discardedCards = gameState.discardedCards.length ? gameState.discardedCards : null;
@@ -89,43 +115,45 @@ module.exports = {
 
       // Helper function to create hidden card placeholder
       const createHiddenCard = () => ({ isHidden: true });
-      const hideUnlessRevealed = (card) => (card.isRevealed ? card : createHiddenCard());
+      const deckIsEmpty = gameState.deck.length === 0;
+      const showHandsOnEmptyDeck = deckIsEmpty && ruleSet.revealHandsOnEmptyDeck;
+      // Whether a hand or deck card is face up for viewerPNum: everyone has seen it, or they have privately
+      const isVisibleTo = (card, viewerPNum) =>
+        revealedIds.has(card.id) || seenBy.get(card.id)?.includes(viewerPNum);
 
-      // Helper function to hide opponent's hand cards
-      const hideOpponentHand = (playerIndex, originalPlayers) => {
-        const hasGlassesEight = originalPlayers[playerIndex]?.faceCards?.some(card => card.rank === 8);
-        const deckIsEmpty = gameState.deck.length === 0;
+      // The players as viewerPNum sees them: their own hand in full, and other players' hands hidden
+      // except for the cards everyone has seen and those the viewer has seen privately. Only the
+      // viewer's own hand says who else has seen its cards
+      const playersFor = (viewerPNum) => {
+        const hasGlassesEight = players[viewerPNum].faceCards?.some(card => card.rank === 8);
 
-        return originalPlayers.map((player, index) => {
-          const isPlayer = index === playerIndex;
-          if (isPlayer || hasGlassesEight || deckIsEmpty) {
-            return player;
+        return players.map((player, index) => {
+          if (index === viewerPNum) {
+            return { ...player, hand: player.hand.map(markKnown) };
           }
-
+          if (hasGlassesEight || showHandsOnEmptyDeck) {
+            return { ...player, hand: player.hand.map(markRevealed) };
+          }
           return {
             ...player,
-            hand: player.hand.map(hideUnlessRevealed),
+            hand: player.hand.map((card) => (isVisibleTo(card, viewerPNum) ? markRevealed(card) : createHiddenCard())),
           };
         });
       };
 
-      // Helper function to create deck with visibility rules
-      const hideDeck = () => {
-        const isResolvingSeven = gameState.phase === GamePhase.RESOLVING_SEVEN;
-        
-        // Show deck if: resolving seven (first two cards only)
-        if (isResolvingSeven) {
-          return [
-            ...deck.slice(0, 2), // First two cards visible
-            ...deck.slice(2).map(hideUnlessRevealed) // Rest hidden unless revealed
-          ];
-        }
-        return deck.map(hideUnlessRevealed); // Hidden unless revealed
+      // The deck as viewerPNum sees it: hidden except for the cards everyone has seen, those the
+      // viewer has seen privately, and the top two while a seven resolves
+      const deckFor = (viewerPNum) => {
+        const numShown = gameState.phase === GamePhase.RESOLVING_SEVEN ? 2 : 0;
+
+        return gameState.deck.map((card, index) =>
+          index < numShown || isVisibleTo(card, viewerPNum) ? markRevealed(card) : createHiddenCard(),
+        );
       };
 
       // Create base socket game object (spectator state)
       const baseSocketGame = {
-        players,
+        players: players.map((player) => ({ ...player, hand: player.hand.map(markKnown) })),
         id: game.id,
         createdAt: game.createdAt,
         updatedAt: gameState.createdAt,
@@ -144,10 +172,12 @@ module.exports = {
         winner: victory.winner,
         match: victory.currentMatch,
         log: fullLog,
-        passes: countPasses,
+        passes: numPasses,
         turn: gameState.turn,
         phase: gameState.phase,
-        deck,
+        // Who may move next; the client reads counter priority from it rather than recomputing it
+        activePlayerPNum: sails.helpers.gameStates.getActivePlayerPNum(gameState),
+        deck: gameState.deck.map(markRevealed),
         scrap: gameState.scrap,
         twos: gameState.twos,
         resolved: gameState.resolved,
@@ -190,34 +220,26 @@ module.exports = {
       // Create spectator state (full visibility)
       const spectatorState = { ...baseSocketEvent };
 
-      // Create p0 state (asymmetric visibility)
-      const p0State = {
-        ...baseSocketEvent,
-        game: {
-          ...baseSocketGame,
-          players: hideOpponentHand(0, players),
-          deck: hideDeck(),
+      // Create one state per player (asymmetric visibility)
+      const playerStates = Object.fromEntries(players.map((_, pNum) => [
+        `p${pNum}State`,
+        {
+          ...baseSocketEvent,
+          game: {
+            ...baseSocketGame,
+            players: playersFor(pNum),
+            deck: deckFor(pNum),
+          },
         },
-      };
-
-      // Create p1 state (asymmetric visibility)
-      const p1State = {
-        ...baseSocketEvent,
-        game: {
-          ...baseSocketGame,
-          players: hideOpponentHand(1, players),
-          deck: hideDeck(),
-        },
-      };
+      ]));
 
       if (victory.gameOver) {
         sails.sockets.blast('gameFinished', { gameId: game.id });
       }
 
       return exits.success({
-        p0State,
-        p1State,
-        spectatorState
+        ...playerStates,
+        spectatorState,
       });
     } catch (err) {
       return exits.error(`Error emitting socket: ${err.message}`);

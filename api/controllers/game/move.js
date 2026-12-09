@@ -5,7 +5,7 @@ const ForbiddenError = require('../../errors/forbiddenError');
 const BadRequestError = require('../../errors/badRequestError');
 const ConflictError = require('../../errors/conflictError');
 const GameStatus = require('../../../utils/GameStatus.json');
-const { resolveRuleSet } = require('../../../utils/variants');
+const { resolveRuleSet, seatOf } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   let game;
@@ -13,7 +13,15 @@ module.exports = async function (req, res) {
     ///////////////////////////
     // Fetch and format data //
     ///////////////////////////
-    const { saveGamestate, publishGameState, unpackGamestate, updateRevealedCards } = sails.helpers.gameStates;
+    const {
+      saveGamestate,
+      publishGameState,
+      unpackGamestate,
+      updateRevealedCards,
+      countPasses,
+      checkGameStateForWin,
+      finishGame,
+    } = sails.helpers.gameStates;
     const { execute, validate } = sails.helpers.gameStates.moves[req.body.moveType];
     game = await sails.helpers.lockGame(req.params.gameId);
 
@@ -26,30 +34,27 @@ module.exports = async function (req, res) {
       throw new NotFoundError(`Could not find game ${ req.params.gameId }`);
     }
 
-    const gameState = unpackGamestate(game.gameStates.at(-1));
+    const ruleSet = resolveRuleSet(game);
+    const gameState = unpackGamestate(game.gameStates.at(-1), ruleSet);
     // Game must be in progress
     if (!game?.gameStates?.length || !gameState) {
       throw new BadRequestError('Game has not yet started');
     }
 
     // Requesting user must be in this game
-    let playedBy;
-    switch (req.session.usr) {
-      case game.p0.id:
-        playedBy = 0;
-        break;
-      case game.p1.id:
-        playedBy = 1;
-        break;
-      default:
-        throw new ForbiddenError('You are not a player in this game!');
+    const playedBy = seatOf(game, req.session.usr);
+    if (playedBy === null) {
+      throw new ForbiddenError('You are not a player in this game!');
     }
 
     if ([ GameStatus.FINISHED, GameStatus.ARCHIVED ].includes(game.status)) {
       throw new ConflictError('game', game.id, 'Can\'t make move: this game is over');
     }
 
-    const ruleSet = resolveRuleSet(game);
+    // The game's variant must allow this kind of move, e.g. cutthroat has no concede
+    if (ruleSet.disallowedMoveTypes.includes(req.body.moveType)) {
+      throw new BadRequestError(`${req.body.moveType} is not allowed in ${ruleSet.playerCount}-player games`);
+    }
 
     // Move must be legal in current state
     validate(gameState, req.body, playedBy, game.gameStates, ruleSet);
@@ -62,9 +67,15 @@ module.exports = async function (req, res) {
       execute(gameState, req.body, playedBy, game.gameStates, ruleSet),
       ruleSet,
     );
-    const gameStateRow = await saveGamestate(updatedState);
+    const gameStateRow = await saveGamestate(updatedState, ruleSet);
     game.gameStates.push(gameStateRow);
-    await publishGameState(game, { ...updatedState, id: gameStateRow.id });
+    const newGameState = { ...updatedState, id: gameStateRow.id };
+
+    // If this move ended the game, record it before publishing
+    const victory = checkGameStateForWin(newGameState, countPasses(game.gameStates, newGameState), ruleSet);
+    const currentMatch = victory.gameOver ? await finishGame(game, victory) : undefined;
+
+    await publishGameState(game, newGameState, ruleSet, currentMatch);
     await sails.helpers.unlockGame(game.lock);
 
     return res.ok();

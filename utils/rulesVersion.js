@@ -13,8 +13,8 @@
  *  - patch: a clarification or enforcement fix that doesn't change legal play.
  *
  * Orthogonal, opt-in rule mods that aren't expressible on a single linear version (e.g. whether
- * jokers are shuffled in and what they do) are intentionally NOT encoded here — they will be
- * tracked in a separate `ruleVariants` column on Game when the first such variant ships.
+ * jokers are shuffled in and what they do) are intentionally NOT encoded here — they are tracked
+ * in the separate `ruleVariants` column on Game.
  * 
  * VERSION HISTORY
  * 0.0.0 => First ruleset online
@@ -29,7 +29,10 @@
  * 5.0.0 (#1472) => Revealed cards stay public: a card both players have seen in a hand or the
  *   deck (a four's reveals, a three's pick, a seven's top two, glasses, a card bounced back
  *   from the field, an empty deck) stays face up until it leaves
+ * 6.0.0 (#1524) => Storage encoding: the owners of stacked cards and twos are stored explicitly
+ *   instead of by two-player alternation. No change to legal play; major because rows written
+ *   from here on can't be read by code from before #1494 (see 1a in docs/three-player-cuttle.md)
  */
 module.exports = {
-  CURRENT_RULES_VERSION: '5.0.0',
+  CURRENT_RULES_VERSION: '6.0.0',
 };

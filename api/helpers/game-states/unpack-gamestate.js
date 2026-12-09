@@ -1,3 +1,17 @@
+const { targetsPlayer } = require('../../../utils/variants');
+
+/**
+ * Rows written before oneOffTargetPNum existed leave it null even while a Two, Four or Nine is pending.
+ * Every such row is from a two-player game, where the target is always the caster's opponent: the
+ * player whose turn it isn't. Kept as `% 2`, since it describes those rows, not the game's seats
+ */
+function readOneOffTargetPNum(gameStateRow, oneOff) {
+  if (gameStateRow.oneOffTargetPNum != null) {
+    return gameStateRow.oneOffTargetPNum;
+  }
+  return oneOff && targetsPlayer(oneOff) ? (gameStateRow.turn + 1) % 2 : null;
+}
+
 module.exports = {
   friendlyName: 'unpack GameState',
 
@@ -10,14 +24,24 @@ module.exports = {
       description: 'GameStateRow - record from the database',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
 
-  fn: ({ gameStateRow }, exits) => {
+  fn: ({ gameStateRow, ruleSet }, exits) => {
     try {
-      // 2a (#1500) adds a third seat
-      const pNums = [ 0, 1 ];
-      const playerAttributes = pNums.flatMap((pNum) => [ `p${pNum}Hand`, `p${pNum}Points`, `p${pNum}FaceCards` ]);
+      // Two-player rows leave the third seat's columns null, including every row written before they existed
+      const pNums = gameStateRow.p2Hand == null ? [ 0, 1 ] : [ 0, 1, 2 ];
+      const playerAttributes = pNums.flatMap((pNum) => [
+        `p${pNum}Hand`,
+        `p${pNum}Points`,
+        `p${pNum}FaceCards`,
+        `p${pNum}SeenCards`,
+      ]);
 
       const attributesToConvert = [
         'deck',
@@ -49,6 +73,8 @@ module.exports = {
         hand: convertedData[`p${pNum}Hand`],
         faceCards: convertedData[`p${pNum}FaceCards`],
         points: convertedData[`p${pNum}Points`],
+        // Empty for rows written before the column existed, which is exact: they are all two-player
+        seenCards: convertedData[`p${pNum}SeenCards`] ?? [],
       }));
 
       const data = {
@@ -68,6 +94,7 @@ module.exports = {
         oneOff: convertedData.oneOff ?? null,
         oneOffTarget: convertedData.oneOffTarget ?? null,
         oneOffTargetType: gameStateRow.oneOffTargetType,
+        oneOffTargetPNum: readOneOffTargetPNum(gameStateRow, convertedData.oneOff),
         resolved: convertedData.resolved ?? null,
         discardedCards: convertedData.discardedCards ?? null,
         fourRevealedCards: convertedData.fourRevealedCards ?? null,
@@ -76,7 +103,7 @@ module.exports = {
 
       // Owners the strings don't record are derived from the column each card sits in
       const dataWithOwners = sails.helpers.gameStates.fillCardOwners(data);
-      const convertedGameState = sails.helpers.gameStates.validateGamestate(dataWithOwners);
+      const convertedGameState = sails.helpers.gameStates.validateGamestate(dataWithOwners, ruleSet);
 
       return exits.success(convertedGameState);
     } catch (err) {

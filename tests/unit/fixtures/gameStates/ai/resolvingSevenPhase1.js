@@ -1,7 +1,6 @@
 import { Card } from '../../Card';
 import GamePhase from '../../../../../utils/GamePhase.json';
 import MoveType from '../../../../../utils/MoveType.json';
-import TargetType from '../../../../../utils/TargetType.json';
 import { omit } from 'lodash';
 
 const gameState = {
@@ -122,8 +121,8 @@ const sevenDiscardMoveBodies = [
 ];
 
 const sevenOneOffMoveBodies = [
-  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'KH', targetType: TargetType.faceCard, isValid: true },
-  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'JC', targetType: TargetType.jack, isValid: true },
+  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'KH', isValid: true },
+  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'JC', isValid: true },
 ];
 
 const validMoveBodies = [

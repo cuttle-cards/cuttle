@@ -1,6 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { defaultOpponentPNum } = require('../../../../../utils/variants');
+const { stackTopOwner } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to counter pending one-off',
@@ -35,7 +35,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
@@ -67,8 +68,10 @@ module.exports = {
         throw new BadRequestError('Waiting for opponent to counter');
       }
 
-      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
-      const queenCount = opponent.faceCards.filter(({ rank }) => rank === 12).length;
+      // A Queen protects whoever played the top of the stack. Any Queen blocks: the card being
+      // countered is never a Queen, so the graded rule's exemption for targeting her can't apply
+      const stackTop = currentState.players[stackTopOwner(currentState)];
+      const queenCount = stackTop.faceCards.filter(({ rank }) => rank === 12).length;
       if (queenCount) {
         throw new BadRequestError('game.snackbar.global.blockedByQueen');
       }

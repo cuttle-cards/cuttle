@@ -75,8 +75,8 @@ module.exports = {
           return `${player} stole ${opponent}'s ${targetCardName} with the ${playedCardName}.`;
 
         case MoveType.ONE_OFF: {
-          let log = `${player} played the ${playedCardName} as a one-off to 
-        ${gameText.moves.effects[playedCardObj.rank]}`;
+          const effect = gameText.moves.effects[playedCardObj.rank];
+          let log = `${player} played the ${playedCardName} as a one-off to ${effect}`;
           if (targetCardName) {
             log += `, targeting the ${targetCardName}.`;
           } else {
@@ -87,6 +87,9 @@ module.exports = {
 
         case MoveType.COUNTER:
           return `${player} played the ${playedCardName} to counter ${opponent}'s ${targetCardName}.`;
+
+        case MoveType.DECLINE_COUNTER:
+          return `${player} declined to counter.`;
 
         case MoveType.FIZZLE:
           return `The ${getFullCardName(

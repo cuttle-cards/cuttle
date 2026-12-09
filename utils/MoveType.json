@@ -7,6 +7,7 @@
   "JACK": "jack",
   "ONE_OFF": "oneOff",
   "COUNTER": "counter",
+  "DECLINE_COUNTER": "declineCounter",
   "RESOLVE": "resolve",
   "FIZZLE": "fizzle",
   "RESOLVE_THREE": "resolveThree",

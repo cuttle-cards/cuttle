@@ -28,13 +28,14 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
   fn: ({ currentState, pNum, depth, priorStates, ruleSet }, exits) => {
     try {
-      const { getActivePlayerPNum, checkGameStateForWinSync } = sails.helpers.gameStates;
+      const { getActivePlayerPNum, checkGameStateForWin } = sails.helpers.gameStates;
       const { getLegalMoves } = sails.helpers.gameStates.ai;
       const { scoreGameState, getMinimaxScore } = sails.helpers.gameStates.ai.minimax;
 
@@ -55,7 +56,7 @@ module.exports = {
         numPasses++;
       }
 
-      const { gameOver, winner } = checkGameStateForWinSync(currentState, numPasses, ruleSet);
+      const { gameOver, winner } = checkGameStateForWin(currentState, numPasses, ruleSet);
 
       if (gameOver) {
         switch (winner) {

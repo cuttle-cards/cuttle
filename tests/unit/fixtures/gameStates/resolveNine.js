@@ -19,6 +19,12 @@ const gameStateRow = {
   p1Hand: [],
   p1Points: [],
   p1FaceCards: [],
+  p0SeenCards: [],
+  p1SeenCards: [],
+  p2Hand: null,
+  p2Points: null,
+  p2FaceCards: null,
+  p2SeenCards: null,
   deck: [ 'JC', 'AC', '2C', '3C', '4C', '5C', '6C', '7C', '8C', 'TC', 'QC', 'KC',
     'AD', '2D', '3D', '4D', '5D', '6D', '7D', '8D', '9D', 'TD', 'JD', 'QD', 'KD',
     '2H', '3H', '4H', '5H', '6H', '7H', '8H', '9H', 'JH', 'QH', 'KH',
@@ -27,13 +33,36 @@ const gameStateRow = {
   oneOff: null,
   oneOffTarget: null,
   oneOffTargetType: null,
+  oneOffTargetPNum: null,
   twos: [],
   resolved: '9C',
   gameId: 1,
 };
 
+// p0 nines the jack p1 stole p0's ten of hearts with, on turn 2. Its id keeps createSocketEvents, which
+// finds the current row by id, from mistaking it for the resolve row, which has none
+const oneOffRow = {
+  ...gameStateRow,
+  id: 1,
+  playedBy: 0,
+  moveType: MoveType.ONE_OFF,
+  playedCard: '9C',
+  targetCard: 'JC',
+  turn: 2,
+  phase: GamePhase.COUNTERING,
+  p0Points: [ 'AH' ],
+  p1Points: [ 'TH(JC)' ],
+  deck: gameStateRow.deck.slice(1),
+  scrap: [],
+  oneOff: '9C',
+  oneOffTarget: 'JC',
+  oneOffTargetType: 'jack',
+  oneOffTargetPNum: 1,
+  resolved: null,
+};
+
 export const resolveNine = {
-  game: { ...gameFixture, gameStates: [ gameStateRow ] },
+  game: { ...gameFixture, gameStates: [ oneOffRow, gameStateRow ] },
 
   gameStateRow,
 
@@ -80,6 +109,7 @@ export const resolveNine = {
     oneOff: null,
     oneOffTarget: null,
     oneOffTargetType: null,
+    oneOffTargetPNum: null,
     twos: [],
     resolved: Card.NINE_OF_CLUBS,
     gameId: 1,
@@ -95,6 +125,7 @@ export const resolveNine = {
     activePlayerPNum: 1,
     game: {
       chat: [],
+      activePlayerPNum: 1,
       deck: [
         Card.JACK_OF_CLUBS,
         Card.ACE_OF_CLUBS, Card.TWO_OF_CLUBS,
@@ -123,6 +154,7 @@ export const resolveNine = {
       lock: null,
       lockedAt: null,
       log: [
+        'myUsername played the 9♣️ as a one-off to Put target card on top of the deck, targeting the J♣️.',
         'The 9♣️ one-off resolves, putting the J♣️ on top of the deck.',
       ],
       match: null,
@@ -174,6 +206,14 @@ export const resolveNine = {
       twos: [],
       winner: null,
       gameStates: [
+        {
+          discardedCards: [],
+          moveType: 'oneOff',
+          playedBy: 0,
+          playedCard: '9C',
+          resolved: null,
+          targetCard: 'JC',
+        },
         {
           discardedCards: [],
           moveType: 'resolve',

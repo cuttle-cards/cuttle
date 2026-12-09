@@ -69,61 +69,41 @@
             <UsernameToolTip id="opponent-username-container" :username="gameStore.opponentUsername" />
             <div class="opponent-cards-container">
               <div id="opponent-hand-cards" class="d-flex justify-center align-start">
-                <Transition :name="Transitions.SLIDE_DOWN" mode="out-in">
-                  <TransitionGroup
-                    v-if="showOpponentHand"
-                    id="opponent-hand-glasses"
-                    key="opponent-hand-glasses"
-                    class="opponent-hand-wrapper"
-                    tag="div"
-                    :name="Transitions.SLIDE_UP"
-                  >
-                    <v-slide-group
-                      v-if="$vuetify.display.xs"
-                      key="opponent-slide-group"
-                      selected-class="success"
-                      :show-arrows="true"
-                    >
-                      <v-slide-group-item v-for="card in gameStore.opponent.hand" :key="card.id">
-                        <GameCard
-                          :key="card.id"
-                          :suit="card.suit"
-                          :rank="card.rank"
-                          :is-revealed="card.isRevealed"
-                          :data-opponent-hand-card="`${card.rank}-${card.suit}`"
-                          class="opponent-hand-card-revealed"
-                        />
-                      </v-slide-group-item>
-                    </v-slide-group>
-                    <GameCard
-                      v-for="card in gameStore.opponent.hand"
-                      v-else
-                      :key="card.id"
-                      :suit="card.suit"
-                      :rank="card.rank"
-                      :is-revealed="card.isRevealed"
-                      :data-opponent-hand-card="`${card.rank}-${card.suit}`"
-                      class="opponent-hand-card-revealed"
-                    />
-                  </TransitionGroup>
-                  <TransitionGroup
-                    v-else
-                    key="opponent-hand"
-                    tag="div"
-                    :name="Transitions.SLIDE_UP"
-                    class="opponent-hand-wrapper"
-                  >
-                    <GameCard
-                      v-for="card in gameStore.opponent.hand"
-                      :key="card.handKey"
-                      :suit="card.suit ?? undefined"
-                      :rank="card.rank ?? undefined"
-                      :is-revealed="card.isRevealed"
-                      :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
-                      class="opponent-card-back-wrapper opponent-hand-card mx-2"
-                    />
-                  </TransitionGroup>
-                </Transition>
+                <!-- One list for hidden and revealed cards. handKey keeps a card on the same node when revealed -->
+                <div v-if="$vuetify.display.xs" class="opponent-hand-wrapper">
+                  <!-- No v-slide-group-item: it renders no element, so the cards couldn't animate -->
+                  <v-slide-group :show-arrows="true" :class="{ 'fit-hidden-hand': !showOpponentHand }">
+                    <TransitionGroup :name="Transitions.SLIDE_UP">
+                      <GameCard
+                        v-for="card in gameStore.opponent.hand"
+                        :key="card.handKey"
+                        :suit="card.suit ?? undefined"
+                        :rank="card.rank ?? undefined"
+                        :is-revealed="card.isRevealed"
+                        :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
+                        class="opponent-hand-card"
+                        animate-flip
+                      />
+                    </TransitionGroup>
+                  </v-slide-group>
+                </div>
+                <TransitionGroup
+                  v-else
+                  tag="div"
+                  :name="Transitions.SLIDE_UP"
+                  class="opponent-hand-wrapper"
+                >
+                  <GameCard
+                    v-for="card in gameStore.opponent.hand"
+                    :key="card.handKey"
+                    :suit="card.suit ?? undefined"
+                    :rank="card.rank ?? undefined"
+                    :is-revealed="card.isRevealed"
+                    :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
+                    class="opponent-hand-card"
+                    animate-flip
+                  />
+                </TransitionGroup>
               </div>
             </div>
           </div>
@@ -554,10 +534,10 @@ export default {
     // Points to Win //
     ///////////////////
     playerPointsToWin() {
-      return this.pointsToWin(this.playerKingCount);
+      return this.gameStore.pointsToWin(this.playerKingCount);
     },
     opponentPointsToWin() {
-      return this.pointsToWin(this.opponentKingCount);
+      return this.gameStore.pointsToWin(this.opponentKingCount);
     },
     ///////////////////////////
     // Transition Directions //
@@ -872,27 +852,6 @@ export default {
     kingCount(player) {
       return player?.faceCards?.reduce((kingCount, card) => kingCount + (card.rank === 13 ? 1 : 0), 0) ?? 0;
     },
-    /**
-     * Returns the number of points to win
-     * based on the number of kings a player has
-     * @param kingCount: int number of kings (expected 0-4)
-     */
-    pointsToWin(kingCount) {
-      switch (kingCount) {
-        case 0:
-          return 21;
-        case 1:
-          return 14;
-        case 2:
-          return 10;
-        case 3:
-          return 5;
-        case 4:
-          return 0;
-        default:
-          return 21;
-      }
-    },
     //////////////////
     // Player Moves //
     //////////////////
@@ -973,7 +932,6 @@ export default {
     },
     playTargetedOneOff(targetIndex, targetType) {
       let target;
-      let jackedPointId;
       switch (targetType) {
         case 'faceCard':
           target = this.gameStore.opponent.faceCards[targetIndex];
@@ -986,7 +944,6 @@ export default {
             // targeting the last jack attached to a point card
             const targetJacks = this.gameStore.opponent.points[-targetIndex - 1].attachments;
             target = targetJacks[targetJacks.length - 1];
-            jackedPointId = this.gameStore.opponent.points[-targetIndex - 1].id;
           }
           break;
       }
@@ -1000,8 +957,6 @@ export default {
           .requestPlayTargetedOneOffSeven({
             cardId: this.cardSelectedFromDeck.id,
             targetId: target.id,
-            pointId: jackedPointId,
-            targetType,
             index: deckIndex,
           })
           .then(this.clearSelection)
@@ -1011,8 +966,6 @@ export default {
           .requestPlayTargetedOneOff({
             cardId: this.selectedCard.id,
             targetId: target.id,
-            pointId: jackedPointId,
-            targetType,
           })
           .then(this.clearSelection)
           .catch(this.handleError);
@@ -1104,6 +1057,10 @@ export default {
           return;
       }
     },
+    // A four names its victim: the opponent, on this two-seat board
+    fourTargetPNum(card) {
+      return card.rank === 4 ? this.gameStore.opponentPNum : undefined;
+    },
     playOneOff() {
       if (this.gameStore.resolvingSeven) {
         if (!this.cardSelectedFromDeck) {
@@ -1115,6 +1072,7 @@ export default {
           .requestPlayOneOffSeven({
             cardId: this.cardSelectedFromDeck.id,
             index: deckIndex,
+            targetPNum: this.fourTargetPNum(this.cardSelectedFromDeck),
           })
           .then(this.clearSelection)
           .catch(this.handleError);
@@ -1125,7 +1083,7 @@ export default {
       }
 
       this.gameStore
-        .requestPlayOneOff(this.selectedCard.id)
+        .requestPlayOneOff(this.selectedCard.id, this.fourTargetPNum(this.selectedCard))
         .then(this.clearSelection)
         .catch(this.handleError);
     },
@@ -1187,10 +1145,31 @@ export default {
     height: 100%;
     background: rgba(0, 0, 0, 0.46);
 
-    & #opponent-hand-glasses {
-      .opponent-hand-card-revealed {
-        transform: scale(0.8);
-      }
+    // Hidden and revealed cards share one slot size, so each flips where it sits
+    & .opponent-hand-card {
+      scale: 0.8;
+    }
+    // Room for the slide-up animation, so the slide group doesn't cut off a card entering or leaving.
+    // Only the cards and arrows take taps, so the extra room doesn't cover the username or the field
+    & :deep(.v-slide-group) {
+      margin-block: -32px;
+      pointer-events: none;
+    }
+    & :deep(.v-slide-group__container) {
+      padding-block: 32px;
+    }
+    & :deep(.v-slide-group__prev),
+    & :deep(.v-slide-group__next) {
+      margin-block: 32px;
+      pointer-events: auto;
+    }
+    & .opponent-hand-card {
+      pointer-events: auto;
+    }
+    // Like main, card backs shrink to fit the strip instead of scrolling until the whole hand is shown
+    & .fit-hidden-hand :deep(.v-slide-group__content) {
+      flex-shrink: 1;
+      min-width: 0;
     }
     & .opponent-hand-wrapper {
       display: flex;
@@ -1198,18 +1177,8 @@ export default {
       position: relative;
       height: 100%;
       width: 100%;
+      // Hang the cards upside down from the top edge, so their corners and eyes stay in view
       transform: rotate(180deg);
-
-      & .opponent-card-back-wrapper {
-        height: 90%;
-        width: 7vw;
-        display: inline-block;
-        position: relative;
-        & .opponent-card-back {
-          height: 100%;
-          width: 100%;
-        }
-      }
     }
   }
 }
@@ -1614,8 +1583,9 @@ export default {
   #opponent-hand {
     & #opponent-hand-cards {
       height: 80%;
-      & #opponent-hand-glasses {
-        margin-top: 0;
+      & .opponent-hand-card {
+        width: calc(10vh / 1.45);
+        max-height: 10vh;
       }
     }
   }

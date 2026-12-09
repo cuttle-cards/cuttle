@@ -1,7 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
-const { defaultOpponentPNum } = require('../../../../../utils/variants');
-
 module.exports = {
   friendlyName: 'Choose discards for a four',
 
@@ -35,16 +32,17 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     const { discardedCards: discardIds } = requestedMove;
     let result = _.cloneDeep(currentState);
 
     const player = result.players[playedBy];
-    const victim = result.players[defaultOpponentPNum(result, playedBy)];
+    const victim = result.players[result.oneOffTargetPNum];
     const discardedCards = [];
 
     for (const cardId of discardIds) {
@@ -57,7 +55,7 @@ module.exports = {
 
     result.scrap.push(result.oneOff);
 
-    const playerMustDiscard = player.hand.length > HAND_LIMIT;
+    const playerMustDiscard = player.hand.length > ruleSet.handLimit;
 
     result = {
       ...result,
@@ -71,6 +69,7 @@ module.exports = {
       fourRevealedCards: [],
       resolved: result.oneOff,
       oneOff: null,
+      oneOffTargetPNum: null,
     };
 
     return exits.success(result);

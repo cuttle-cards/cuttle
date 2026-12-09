@@ -1,6 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
-const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Play a Jack',
@@ -16,7 +14,7 @@ module.exports = {
     /**
      * @param { Object } requestedMove - The move being requested.
      * @param { String } requestedMove.cardId - Card Played (Jack)
-     * @param { String } [ requestedMove.targetId ] - Card targeted by Jack
+     * @param { String } [ requestedMove.targetId ] - Card targeted by Jack, in any opponent's points
      */
     requestedMove: {
       type: 'ref',
@@ -35,18 +33,20 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
 
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     let result = _.cloneDeep(currentState);
 
     const { cardId, targetId } = requestedMove;
 
     const player = result.players[playedBy];
-    const opponent = result.players[defaultOpponentPNum(result, playedBy)];
+    // Located in result, so the opponent is the one this move changes
+    const { opponent } = sails.helpers.gameStates.locateTarget(result, playedBy, targetId);
 
     const cardIndex = player.hand.findIndex(({ id }) => id === cardId);
     const targetIndex = opponent.points.findIndex(({ id }) => id === targetId);
@@ -63,7 +63,7 @@ module.exports = {
     // Add targetCard to player's points
     player.points.push(targetCard);
 
-    const playerMustDiscard = player.hand.length > HAND_LIMIT;
+    const playerMustDiscard = player.hand.length > ruleSet.handLimit;
 
     result = {
       ...result,

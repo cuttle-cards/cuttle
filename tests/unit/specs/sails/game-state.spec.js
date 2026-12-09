@@ -3,6 +3,7 @@ import { points, pointsUnpackedGameState } from '../../fixtures/gameStates/point
 import { resolveThree, resolveThreeUnpackedGameState } from '../../fixtures/gameStates/resolveThree';
 import { resolveNine, resolveNineUnpackedGameState } from '../../fixtures/gameStates/resolveNine';
 import { duplicateCard, missingCard, scrapAttachments, invalidCard } from '../../fixtures/gameStates/cardValidationErrors';
+import { STANDARD, CUTTHROAT } from '../../../../utils/variants';
 
 // remove attributes added while creating the entry in the database
 function stripDbAttributes(obj) {
@@ -16,21 +17,26 @@ describe('Converting GameState\'s and GameStateRow\'s and emitting sockets for P
   });
 
   it('Converts GameState to GameStateRow (packing)', async () => {
-    const gameStateRow = await sails.helpers.gameStates.saveGamestate(points.gameState);
+    const gameStateRow = await sails.helpers.gameStates.saveGamestate(points.gameState, STANDARD);
 
     stripDbAttributes(gameStateRow);
-    expect(gameStateRow).toEqual(points.gameStateRow);
+    expect(gameStateRow).toEqual(points.packedGameStateRow);
 
     const dbGameStateRows = await GameStateRow.find({ gameId: gameStateRow.gameId });
     expect(dbGameStateRows.length).toEqual(1);
 
     const [ savedRow ] = dbGameStateRows;
     stripDbAttributes(savedRow);
-    expect(savedRow).toEqual(points.gameStateRow);
+    expect(savedRow).toEqual(points.packedGameStateRow);
   });
 
   it('Converts GameStateRow to GameState (unpacking)', () => {
-    const gameState = sails.helpers.gameStates.unpackGamestate(points.gameStateRow);
+    const gameState = sails.helpers.gameStates.unpackGamestate(points.gameStateRow, STANDARD);
+    expect(gameState).toEqual(pointsUnpackedGameState);
+  });
+
+  it('Unpacks the row it packs to the same GameState as the legacy row', () => {
+    const gameState = sails.helpers.gameStates.unpackGamestate(points.packedGameStateRow, STANDARD);
     expect(gameState).toEqual(pointsUnpackedGameState);
   });
 
@@ -51,7 +57,7 @@ describe('Converting GameState, and GameStateRow, and Publishing Socket for Reso
   });
 
   it('Converts GameState to GameStateRow (packing)', async () => {
-    const gameStateRow = await sails.helpers.gameStates.saveGamestate(resolveThree.gameState);
+    const gameStateRow = await sails.helpers.gameStates.saveGamestate(resolveThree.gameState, STANDARD);
     stripDbAttributes(gameStateRow);
     expect(gameStateRow).toEqual(resolveThree.gameStateRow);
 
@@ -64,7 +70,7 @@ describe('Converting GameState, and GameStateRow, and Publishing Socket for Reso
   });
 
   it('Converts GameStateRow to GameState (unpacking)', async () => {
-    const gameState = await sails.helpers.gameStates.unpackGamestate(resolveThree.gameStateRow);
+    const gameState = await sails.helpers.gameStates.unpackGamestate(resolveThree.gameStateRow, STANDARD);
     stripDbAttributes(gameState);
     expect(gameState).toEqual(resolveThreeUnpackedGameState);
   });
@@ -85,7 +91,7 @@ describe('Converting GameState, and GameStateRow, and Publishing Socket for Reso
   });
 
   it('Converts GameState to GameStateRow (packing)', async () => {
-    const gameStateRow = await sails.helpers.gameStates.saveGamestate(resolveNine.gameState);
+    const gameStateRow = await sails.helpers.gameStates.saveGamestate(resolveNine.gameState, STANDARD);
     stripDbAttributes(gameStateRow);
     expect(gameStateRow).toEqual(resolveNine.gameStateRow);
 
@@ -98,7 +104,7 @@ describe('Converting GameState, and GameStateRow, and Publishing Socket for Reso
   });
 
   it('Converts GameStateRow to GameState (unpacking)', async () => {
-    const gameState = await sails.helpers.gameStates.unpackGamestate(resolveNine.gameStateRow);
+    const gameState = await sails.helpers.gameStates.unpackGamestate(resolveNine.gameStateRow, STANDARD);
     stripDbAttributes(gameState);
     expect(gameState).toEqual(resolveNineUnpackedGameState);
   });
@@ -116,22 +122,47 @@ describe('Converting GameState, and GameStateRow, and Publishing Socket for Reso
 
 describe('Throwing Errors on card validations',() => {
   it('throws an error when a duplicate card is found', () => {
-    expect(() => sails.helpers.gameStates.validateAllCards(duplicateCard))
+    expect(() => sails.helpers.gameStates.validateAllCards(duplicateCard, STANDARD))
       .toThrowError(/^Duplicate Card 7S$/);
   });
 
   it('throws an error when a invalid card is found', () => {
-    expect(() => sails.helpers.gameStates.validateAllCards(invalidCard))
+    expect(() => sails.helpers.gameStates.validateAllCards(invalidCard, STANDARD))
       .toThrowError(/^Invalid Card id HA$/);
   });
 
   it('throws an error when a card is missing', () => {
-    expect(() => sails.helpers.gameStates.validateAllCards(missingCard))
+    expect(() => sails.helpers.gameStates.validateAllCards(missingCard, STANDARD))
       .toThrowError(/^Missing Cards AC$/);
   });
 
   it('throws an error when a card in the scrap has an attachment', () => {
-    expect(() => sails.helpers.gameStates.validateAllCards(scrapAttachments))
+    expect(() => sails.helpers.gameStates.validateAllCards(scrapAttachments, STANDARD))
       .toThrowError(/^6C is not a point card, and cannot have attachments$/);
+  });
+
+  describe('Checking against the rule set\'s deck', () => {
+    const stateWithDeck = (deckIds) => ({
+      players: [],
+      deck: deckIds.map((id) => sails.helpers.gameStates.convertStrToCard(id)),
+      scrap: [],
+      twos: [],
+      oneOff: null,
+    });
+
+    it('Accepts the jokers only in a rule set whose deck has them', () => {
+      expect(() => sails.helpers.gameStates.validateAllCards(stateWithDeck(CUTTHROAT.deckIds), CUTTHROAT))
+        .not.toThrow();
+      expect(() => sails.helpers.gameStates.validateAllCards(stateWithDeck(CUTTHROAT.deckIds), STANDARD))
+        .toThrowError(/^Invalid Card id XR$/);
+    });
+
+    it('Finds a missing joker', () => {
+      const withoutBlackJoker = CUTTHROAT.deckIds.filter((id) => id !== 'XB');
+      expect(() => sails.helpers.gameStates.validateAllCards(stateWithDeck(withoutBlackJoker), CUTTHROAT))
+        .toThrowError(/^Missing Cards XB$/);
+      expect(() => sails.helpers.gameStates.validateAllCards(stateWithDeck(STANDARD.deckIds), CUTTHROAT))
+        .toThrowError(/^Missing Cards XR,XB$/);
+    });
   });
 });

@@ -43,12 +43,12 @@ nothing for two-player games. The first user-facing release needs everything bel
 
 ### Phase 2 issues
 
-- [**2a** — schema and lobby for N seats](#2a-schema-and-lobby-for-n-seats) ([#1500](https://github.com/cuttle-cards/cuttle/issues/1500)): add the third-seat columns, and let games be
-  created, joined and readied with three players.
+- [**2a** — schema and lobby for N seats](#2a-schema-and-lobby-for-n-seats) ([#1500](https://github.com/cuttle-cards/cuttle/issues/1500)): add the third-seat columns, let games be
+  created, joined and readied with three players, and reject ranked mode for them.
 - [**2b** — seat lookup and fail-open seat checks](#2b-seat-lookup-and-the-fail-open-seat-checks) ([#1501](https://github.com/cuttle-cards/cuttle/issues/1501)): map users to seats through one
   helper, closing two checks that would put a third player in the spectator room.
 - [**2c** — the remaining seat lists](#2c-the-remaining-seat-lists) ([#1502](https://github.com/cuttle-cards/cuttle/issues/1502)): add the third seat everywhere else seats are
-  listed, and reject ranked mode for three-player games.
+  listed.
 - [**2d** — rematch under seat rotation](#2d-rematch-under-seat-rotation) ([#1503](https://github.com/cuttle-cards/cuttle/issues/1503)): rematch by rotating seats, with unanimous
   agreement. Lands after the first release.
 
@@ -101,7 +101,7 @@ Decided in design discussion; not all are derivable from `en.json`.
 | Deal | 5 cards each; dealer rotates per game; play starts left of the dealer. **Confirmed intentional** -- unlike two-player's 5/6, later players get no extra card, since acting later in a 1v1v1 carries its own advantage. |
 | Jokers | **In scope at launch**, for balance: the lower win thresholds put a player in check after a single King, and jokers add answers to Royals. Two jokers, ids `XR`/`XB`, rank 14. Cutthroat's rule set turns them on; the `ruleVariants` flag is kept for a future 2v2 variant but not exposed as a toggle. See [Stacks and jokers](#stacks-and-jokers). |
 | Buried stealers | Only the **top** stealer of a stack (jack or joker) may be targeted, by anything. This keeps the existing top-jack-only rule and extends it to jokers. After 1a it is no longer required by the representation, so it stands as a deliberate rule. |
-| Targeting scope | `targetPNum` must be an **opponent, never yourself**. The Nine may hit any opponent's card. Applies equally to the Two, the Jack, the Joker and scuttles. |
+| Targeting scope | A target must belong to an **opponent, never yourself**. The Nine may hit any opponent's card. Applies equally to the Two, the Jack, the Joker and scuttles, whose target card says which opponent they hit, and to the Four, whose request names its victim (see 3b). |
 | Seven reveals | The top two cards are revealed to **every** player, not just the caster. |
 | Rematch agreement | **Unanimous** -- all N players must accept. Generalizes `p0Rematch && p1Rematch`. |
 | Rematch series name | Players in **first-game seating order**, then each player's wins in that same order, then stalemates: `A VS B VS C 0-2-1-1` means A has 0 wins, B 2, C 1, with 1 stalemate. This is the current two-player name generalized, so two-player names are unchanged. |
@@ -223,17 +223,26 @@ effective rule set**. `Game.playerCount` and `Game.ruleVariants` (e.g. `{ jokers
 single place composition and interaction rules live -- jokers change deck size, which in turn
 affects stalemate dynamics.
 
+**Flags have a policy per player count.** Each `ruleVariants` flag is a boolean with, per player
+count, a `default` and whether it is `toggleable` (`VARIANT_FLAGS` in `utils/variants`). A flag that
+isn't toggleable at a player count only ever takes its default, so it is fixed there; jokers are
+fixed off at two players and on at three. Creation fills in every flag, so a stored game says what it
+was played with and never depends on a later default. A game created before a flag existed lacks it,
+and reads its default: that is each flag's legacy read rule, so a new flag's default must be what
+those games were played with. Each base rule set is built with its player count's defaults; a flag
+that becomes toggleable needs the resolver to compose its effects (for jokers, the deck) first.
+
 **Not every rule value is a flag.** Some are derived by the resolver rather than chosen.
 `revealHandsOnEmptyDeck` is `playerCount === 2`: the reveal is a convenience for information a
 player could already deduce, and the deduction only holds when exactly one opponent's hand is
 hidden (see the settled-decisions table). No player count makes both settings sensible, so it is
 not a `ruleVariants` option. It stays a named value on the resolved rule set, though, rather than
-being computed inside its accessor the way `whoseTurn` reads the player count from the state: turn
+being computed from the state the way `whoseTurn` reads the player count from the state: turn
 order is a fact of seating, while the reveal is a rule decision, and naming it keeps it visible in
 a logged rule set and leaves one place to change if a future variant decides otherwise.
 
 **The rule set is pure data.** Keep behaviour in free functions that *take* the rule set --
-`revealsHandsOnEmptyDeck(state, ruleSet)` rather than `ruleSet.revealsHandsOnEmptyDeck()` -- so it stays
+`pointsToWin(ruleSet, kingCount)` rather than `ruleSet.pointsToWin(kingCount)` -- so it stays
 serializable, loggable and diffable, which matters for the analysis use case behind the 6.0.0
 bump.
 
@@ -248,8 +257,13 @@ The move helpers are the one layer without the game: `validate` and `execute` re
 `currentState`, `requestedMove`, `playedBy` and `priorStates`. The rule set crosses that boundary
 the way `priorStates` already does — `move.js:52` and `:57` pass `game.gameStates` to every
 `validate` and `execute` — as one more argument resolved from the game. `updateRevealedCards` and
-`checkGameStateForWinSync` take it as an argument too, and every other caller of the move helpers,
+`checkGameStateForWin` take it as an argument too, and every other caller of the move helpers,
 including the AI's search for legal moves, must pass it.
+
+Saving and unpacking are the same kind of layer: `saveGamestate` and `unpackGamestate` receive a
+state or a row, not the game, yet both run `validateGamestate`, whose `validateAllCards` checks the
+state against the rule set's `deckIds`. So all four take the rule set as a required argument (3a),
+and their callers resolve it from the game.
 
 It is **not** attached to the state. The state passes through two fixed field lists, in
 `validateGamestate` and in pack, and config riding on it can be silently dropped by either: review
@@ -258,14 +272,20 @@ a fixed list. Keeping config off the state also keeps the standing rule for new 
 [Pending items](#standing-rule-every-new-gamestate-field-goes-through-unpack-validation-and-pack))
 about state only.
 
-**The argument is optional, with a guard.** Existing callers and specs pass four arguments, e.g.
-`moves.resolve.validate(state, resolveMove, 1, [])`, so an omitted rule set defaults to the
-standard two-player rules. To stop a forgotten argument from silently applying two-player rules to
-a three-player game, **reading a rule value throws** when the state's player count disagrees with
-the rule set's. Helpers never read the rule set directly: every rule value goes through an accessor
-in `utils/variants` (`revealsHandsOnEmptyDeck` today; 1d adds the hand limit and win table), and the
-accessors share one internal check. A forgotten argument is harmless until something reads a rule
-value from it, so that is where the check sits.
+**The argument is required.** Every helper that takes the rule set declares it `required: true`,
+so Sails rejects a call that forgets it, at whichever layer drops it, before the helper runs. There
+is no default: a default would silently apply two-player rules to a three-player game. The rule set
+is chosen in one place, `resolveRuleSet(game)` at the controller boundary, and that is where it is
+checked against its game (3a's resolver rejects invalid combinations). Below that boundary helpers
+trust it and read its values directly, e.g. `ruleSet.handLimit`. Only lookups with logic of their
+own are functions in `utils/variants`, such as `pointsToWin(ruleSet, kingCount)`.
+`createSocketEvents` and `publishGameState`, which hold the game, resolve the rule set from it when
+it is omitted.
+
+1e first shipped the argument as optional, defaulting to the standard rules, with every rule value
+read through an accessor that threw when the state's player count disagreed with the rule set's.
+1d replaced that with the required argument: the guard existed only to catch the default, and a
+required input catches a forgotten argument sooner, at the call rather than at the first read.
 
 **The parser stays variant-blind.** Jokers require extending the id alphabet -- `convertIdToCard`
 demands exactly 2 characters today -- but the parser never needs to know whether jokers are
@@ -276,13 +296,16 @@ those ids. Same self-describing principle as the encoding discriminator and the 
 | Layer | Variant-aware? |
 |---|---|
 | `convertStrToCard` / `convertCardToStr` | **No** -- accepts the full possible alphabet |
-| `deal-cards.js`, `validate-all-cards.js` | **Yes** -- which cards exist. `validate-all-cards.js` currently builds its expected set from the static `DeckIds` import, a hardcoded 52 |
+| `deal-cards.js`, `validate-all-cards.js` | **Yes** -- which cards exist, from the rule set's `deckIds` (3a). Save and unpack take the rule set so `validate-all-cards.js` can check against it |
 | Rules helpers | **Yes** -- how cards behave |
 
 **Two properties to enforce.** `ruleVariants` is frozen at creation, like `rulesVersion` --
 toggling jokers mid-game would make already-stored rows uninterpretable. And the resolver must
 **reject invalid combinations** at creation rather than producing nonsense at move time: the rules
-text defines jokers for 3- and 4-player, not for 1v1.
+text defines jokers for 3- and 4-player, not for 1v1. Both are enforced on the `Game` model, so they
+hold on every path that creates or updates a game: `beforeCreate` resolves the flags, refusing an
+invalid combination and storing every flag's value, and `beforeUpdate` refuses any change to
+`playerCount` or `ruleVariants` (3a).
 
 Rationale for sharing over forking:
 
@@ -325,8 +348,9 @@ cards now sit, never from the move's output, so a client cannot mark a card as s
 other player, so every glasses reveal is promoted on the spot: `seenCards` is always empty and
 `revealedCards` is exactly what 5.0.0 computes.
 
-**Storage.** One `jsonb` column per seat, `p0SeenCards` / `p1SeenCards` / `p2SeenCards`, default
-`[]`, following the `pXHand` pattern so unpack maps each straight onto `players[i].seenCards`. The
+**Storage.** One `jsonb` column per seat, `p0SeenCards` / `p1SeenCards` / `p2SeenCards`, following
+the `pXHand` pattern: `[]` by default for p0 and p1, and null in two-player rows for p2, like every
+other `p2*` column, so unpack maps each straight onto `players[i].seenCards`. The
 legacy read rule is *empty*, which is exact, since promotion keeps the sets empty at two players.
 The columns land in **2a** with the other `p2*` columns, because nothing can fill them before a
 third seat exists, and adding a column needs a manual `ALTER TABLE` at deploy (production runs
@@ -875,10 +899,21 @@ at any player count, in O(1), with no column and no walk back through prior stat
 **Change.** Carry a single new nullable column, `oneOffTargetPNum`, set when the one-off is cast in
 `one-off/execute.js` and `seven-one-off/execute.js` — with one opponent that is
 `defaultOpponentPNum(state, playedBy)` (1e) until 3b lets the caster choose.
-It must be cleared wherever `resolve/execute.js` already clears `oneOffTarget`/`oneOffTargetType`.
+It must be cleared wherever `resolve/execute.js` already clears `oneOffTarget`/`oneOffTargetType`,
+and when `discard-four` completes a Four.
 Every resolve helper then reads it, and derives the caster from `turn`, instead of inverting
 `playedBy` — replacing 1e's `defaultOpponentPNum` calls in `resolve/{two,four,nine}.js` and
-`discard-four`; likewise the log flip at `create-socket-events.js:63`.
+`discard-four`; likewise the log flip at `create-socket-events.js:63`, which takes the caster from
+the turn of the row before the resolve, since the resolve has usually advanced the turn already.
+`reveal-four/validate.js` checks the revealer against it too: it only rejected the caster, so at
+three players any other player could have revealed.
+
+**Only the Two, Four and Nine set it.** They act on one other player: the Two and Nine on a card on
+that player's board, the Four on their hand. The other one-offs hit every board (Ace, Six) or only
+the caster's (Three, Five, Seven), so they have no target player, and storing the default opponent
+for them would record a target that means nothing. `oneOffTargetPNum` is therefore null for them,
+and `validateGamestate` checks that it is set exactly while a Two, Four or Nine is pending, and
+never names the caster.
 
 **Why the target does need storing, unlike the caster.** A Four's target is a *player*, not a
 card: `oneOffTarget` is null for it, so nothing else records the victim. For the Two and Nine the
@@ -889,8 +924,8 @@ introducing a new pattern.
 
 **Legacy rows need a read rule.** 1c deploys separately from 1a-write's sweep, so a game paused
 mid-countering, or awaiting a Four's reveal or discard (`oneOff` stays set through both phases),
-will hold a row with `oneOff` set and `oneOffTargetPNum` null. Unpack fills it with the two-player
-answer, the non-caster `(whoseTurn(state) + 1) % 2` — exact, because every legacy row is
+will hold a row with `oneOff` set and `oneOffTargetPNum` null. When that one-off is a Two, Four or
+Nine, unpack fills it with the two-player answer, the non-caster `(whoseTurn(state) + 1) % 2` — exact, because every legacy row is
 two-player. Review caught this. See also the standing rule in
 [Pending items](#standing-rule-every-new-gamestate-column-declares-a-legacy-read-rule).
 
@@ -913,8 +948,8 @@ because the thing being countered is never itself a Queen, so the "may only targ
 herself" exemption cannot apply. Keep it blanket.
 
 **Acceptance criteria:** existing suite passes; no resolve helper references `playedBy` to
-identify a victim or a caster; `oneOffTargetPNum` is populated on every state where `oneOff` is
-non-null and cleared wherever `oneOffTarget` is; the counter Queen check resolves its player from
+identify a victim or a caster; `oneOffTargetPNum` is populated on every state where the pending
+one-off is a Two, Four or Nine, and null otherwise; the counter Queen check resolves its player from
 `stackTopOwner` rather than from `playedBy`; a test resumes a paused legacy one-off — in the
 countering phase and in the Four's reveal phase — after 1c deploys, and resolves it against the
 right victim.
@@ -937,29 +972,35 @@ settled-decisions table); only the plumbing is deferred.
 Move the following out of hard-coded constants into the variant object:
 
 - **Win thresholds.** Currently duplicated in three places:
-  `check-game-state-for-win-sync.js:22-38`, `GameView.vue:880-893`, `ScoreGoalToolTip.vue:72`.
+  `check-game-state-for-win.js:27-44`, `GameView.vue:880-893`, `ScoreGoalToolTip.vue:72`.
 - **Hand limit.** `utils/GameConstants.json` is a single global.
 - **Empty-deck reveal.** The `revealHandsOnEmptyDeck` flag, true at two players and false for
   cutthroat. It is implemented in **two independent places**, and both must read it. 1e added the
   flag to the standard rule set and gated the first, `update-revealed-cards.js`, which adds every
-  hand to `revealedCards`. 1d gates the second, `create-socket-events.js:98-102`, where
-  `hideOpponentHand` unhides every hand whenever `deckIsEmpty` — a live path that ignores
-  `revealedCards` entirely. Leaving it ungated would still leak every hand at three players. The client has no implementation of
+  hand to `revealedCards`. 1f gated the second, in `create-socket-events.js`, where
+  `hideOpponentHand` unhid every hand whenever `deckIsEmpty` — a live path that ignores
+  `revealedCards` entirely; 1f was already rewriting that function. Leaving it ungated would still leak every hand at three players. The client has no implementation of
   its own; it only renders the server's `isHidden` placeholders.
 
 **The stalemate threshold is deliberately not extracted.** It is three passes in both variants
 (review pointed out that nothing changes). The values coincide for different reasons — two-player's
 rule is three consecutive passes, cutthroat's is one full round of three — so leave
-`numPasses >= 3` at `check-game-state-for-win-sync.js:51` and the three-row window at
-`create-socket-events.js:37-48` as they are. Add a comment saying why 3 holds for both, and warning
+`numPasses >= 3` at `check-game-state-for-win.js:56` and the three-row window at
+`count-passes.js:24-34` as they are. Add a comment saying why 3 holds for both, and warning
 against rewriting it as `numPasses >= playerCount`, which would drop two-player stalemates to two
 passes. Extract it only when a variant actually differs, such as a future 2v2.
+
+**Makes the rule-set argument required.** Every helper's `ruleSet` input becomes `required: true`,
+and helpers read rule values straight off the rule set rather than through checking accessors. See
+[Composing orthogonal variants](#composing-orthogonal-variants) for why. Every caller, including the
+specs, passes the rule set explicitly.
 
 **Acceptance criteria:** no literal win thresholds (`21`/`14`/`10`/`5`) remain in server or client
 code; `HAND_LIMIT` is read from the resolved rule set rather than imported from
 `GameConstants.json`; both empty-deck reveal sites read `revealHandsOnEmptyDeck`; `GameView.vue`
 and `ScoreGoalToolTip.vue` derive their table from the same
-source as `check-game-state-for-win-sync.js`; existing suite passes unchanged.
+source as `check-game-state-for-win.js`; every helper that takes the rule set requires it; existing
+specs pass, changed only to pass the rule set.
 
 **Depends on:** 1e for the server side, since the move helpers read these values from the rule set
 1e threads through to them; the client-side win table is independent. Note this spans server *and*
@@ -991,7 +1032,7 @@ into `revealedCards`, pruning. `validatePlayerData` defaults `seenCards` to `[]`
 non-empty one until 2a adds the columns, and `create-socket-events.js` strips it from payloads.
 The empty-deck branch is different: it must be **gated** on `revealHandsOnEmptyDeck`, not merely
 iterated, since cutthroat does not reveal on an empty deck. 1e introduces that flag on the standard
-rule set for this one site; 1d gates the second site in `create-socket-events.js`.
+rule set for this one site; 1f gates the second site in `create-socket-events.js`.
 
 **Threads the rule set to the move helpers.** Turn order reads the player count from the state, so
 `whoseTurn` needs no rule set. But the move helpers will read rule values — the hand limit and win
@@ -999,7 +1040,7 @@ table from 1d onward — so every validate and execute gains the rule-set argume
 [Composing orthogonal variants](#composing-orthogonal-variants), and `move.js` and the AI pass it.
 Doing it here costs almost nothing, since 1e already edits every one of those helpers. 1e threads
 the argument only: no move helper reads a rule value yet, and they keep reading `HAND_LIMIT` from
-`GameConstants.json` until 1d moves it onto the rule set behind an accessor.
+`GameConstants.json` until 1d moves it onto the rule set.
 
 **A named stand-in for "the opponent".** Most helpers need *the* opponent, which at three players
 means the player the move targets — information that does not exist until 1c
@@ -1026,8 +1067,9 @@ alternation except those explicitly deferred to Phase 3; stored column names are
 existing suite passes; **a synthetic three-entry `players` array can be passed to any move helper
 without error** — this is what unblocks the 1b and 1c correctness tests; `update-revealed-cards.js`
 iterates players; `validateGamestate` keeps every player; every move helper takes the rule set as
-an optional argument, defaulting to two-player rules; rule values are read only through accessors
-in `utils/variants`, which throw on a player-count mismatch; `whoseTurn` reads the player count
+an optional argument, defaulting to two-player rules, with rule values read only through accessors
+in `utils/variants` that throw on a player-count mismatch (1d later made the argument required and
+removed the accessors); `whoseTurn` reads the player count
 from the state; `move.js` and the AI's callers pass the rule set, resolved from the game; every
 opponent derived by alternation goes through `defaultOpponentPNum`. Glasses, tested over synthetic
 three-player states: the holder sees both other hands and the third player sees neither; cards
@@ -1047,7 +1089,10 @@ two-player-safe refactor, and it is the enabler for proving 1b and 1c at all.
 seat ladder.
 
 `broadcast-game-event.js:27-29` hard-codes the same three rooms for its pass-through events, so a
-p2 room would silently miss them; it is in scope here too.
+p2 room would silently miss them; it is in scope here too. Its callers hold a `gameId` and at most
+the Game record (`ready.js` runs before any gamestate exists, and `spectate/leave.js` never loads
+the game), so it sends to every seat room up to `MAX_PLAYER_COUNT` from `utils/variants`. A seat
+room nobody has joined receives nothing.
 
 **Showing private glasses.** Persistent reveals are computed in `update-revealed-cards.js` (1e);
 this item shows them, per [Private glasses](#private-glasses). Marking revealed cards moves out of
@@ -1057,8 +1102,9 @@ seen carry `knownBy`. `hideOpponentHand` (`create-socket-events.js:96-107`) unhi
 glasses holder in their own payload; that is the live half of the private rule and stays.
 Its `deckIsEmpty`
 branch (lines 98-102) is **not** redundant and must not be left: it is a second, independent
-implementation of the empty-deck reveal and must read `revealHandsOnEmptyDeck` (1d), or it unhides
-every hand at three players even after `update-revealed-cards.js` is gated.
+implementation of the empty-deck reveal and must read `revealHandsOnEmptyDeck`, or it unhides
+every hand at three players even after `update-revealed-cards.js` is gated. 1f gates it, rather
+than 1d, since it rewrites that function anyway.
 
 **Acceptance criteria:** `createSocketEvents` returns one state per player plus a spectator state,
 derived from player count rather than a fixed `{ p0State, p1State, spectatorState }`;
@@ -1079,14 +1125,38 @@ and per-perspective visibility, passes unchanged. That spec is the natural regre
 #### 2a. Schema and lobby for N seats
 
 `Game.playerCount` / `ruleVariants` / `p2` / `p2Ready` /
-`p2Rematch`; `GameStateRow.p2*` nullable, `playedBy` relaxed. Create / join / `isGameFull`
-(currently `game.p0 && game.p1`) / ready-up for N seats. Both migrations additive.
+`p2Rematch`; `GameStateRow.p2*` nullable, `playedBy` and `oneOffTargetPNum` relaxed to
+`[0, 1, 2]`. Both migrations additive.
 
-Also adds the `p0SeenCards` / `p1SeenCards` / `p2SeenCards` columns for
-[private glasses](#private-glasses) (`jsonb`, default `[]`), threads them through unpack and pack,
-and removes pack's guard against a non-empty `seenCards`. Deploy runs the `ALTER TABLE ... ADD
-COLUMN IF NOT EXISTS` for each before merge. Acceptance includes a save-and-reload of a
-three-player state that keeps every player's `seenCards`.
+**Lobby.** Create accepts `playerCount` (2 or 3). The seats come from `Game.playerCount` through
+one `seatsOf(game)` helper in `utils/variants`, which 2b's `seatOf` builds on. Join, `isGameFull`
+(currently `game.p0 && game.p1`), ready-up, leaving the lobby and `lock-game.js:46-47` (populate)
+all go through it; `lock-game` is here rather than in 2c because join reads the populated p2.
+A three-player game fills and readies, but **does not start**: dealing is 3a's, so ready refuses to
+start it with a 4xx, and `resolveRuleSet` throws for a player count no rule set seats yet. That
+lets create accept a three-player game before Phase 4 without anything playing it under standard
+rules. Both stops lasted until 3a, which defined cutthroat's rule set and dealing and removed them.
+
+**Ranked is rejected here, not in 2c.** This item makes a ranked three-player game expressible, so
+it forbids it in the same change (see [the recurring pattern](#a-recurring-pattern-worth-carrying-into-the-issues)).
+`add-game-to-match.js` builds a Match from p0 and p1 and counts any other winner as player2, so a
+ranked three-player game would corrupt season scoring. Create and `set-is-ranked` reject
+`isRanked` on a game with more than two seats, enforced server-side rather than by hiding the
+toggle. Rematch copies `isRanked` from a game that already passed the check, so needs nothing.
+
+**Storage.** Two-player rows store **every** `p2*` column as null, not `[]`, and unpack reads the
+seat count from whether `p2Hand` is null. `[]` would mean a third seat with an empty hand, which a
+three-player game can have, and a `DEFAULT '[]'` would make every existing row look like one. Also
+adds the `p0SeenCards` / `p1SeenCards` / `p2SeenCards` columns for
+[private glasses](#private-glasses) (`jsonb`; p0's and p1's default `[]`, p2's has no default),
+threads them through unpack and pack, and removes pack's guard against a non-empty `seenCards`. Deploy runs
+the `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` for each before merge.
+
+**Acceptance:** a save-and-reload of a three-player state keeps every player's `seenCards`; a legacy
+two-player row reads as two players with empty `seenCards`; three users join a three-player game in
+seat order and a fourth is refused; all three ready and the start is refused; p2 can leave the
+lobby; creating a ranked three-player game, and setting ranked on one, are rejected, while
+two-player ranked is unchanged.
 
 #### 2b. Seat lookup, and the fail-open seat checks
 
@@ -1113,13 +1183,11 @@ three-player live game, each seated player's game load joins their own perspecti
 `archive.js:26-28` checks membership against `[p0, p1]` only — p2 must be added, or the third
 player cannot dismiss their own abandoned game.
 
-The fail-closed sites still need p2: `ready.js:13-31`, `leave-lobby.js:16-22`, `lock-game.js:46-47`
-(populate), `find-open-games.js:19-35` (lobby list), `get-history.js:15-47` (p2's games would be
-absent from their own history), `StatsController.js:13-14` (unique-player counts), and
-`load-fixture-gamestate.js`, which must accept p2 fields before any three-player e2e test can be
-staged. `set-is-ranked.js:8` checks membership too — but since cutthroat is casual-only, it should
-**reject** `isRanked` on three-player games outright, enforced server-side rather than by hiding
-the toggle.
+The fail-closed sites still need p2: `find-open-games.js:19-35` (lobby list), `get-history.js:15-47`
+(p2's games would be absent from their own history), `StatsController.js:13-14` (unique-player
+counts), `set-is-ranked.js:8` (membership; rejecting ranked on three-player games shipped in 2a),
+and `load-fixture-gamestate.js`, which must accept p2 fields before any three-player e2e test can be
+staged. `ready.js`, `leave-lobby.js` and `lock-game.js` moved to 2a with the rest of the lobby.
 
 #### 2d. Rematch under seat rotation
 
@@ -1160,26 +1228,46 @@ the 14/9/5/0 win table, a 5/5/5 deal from the 54-card deck, concede and stalemat
 disallowed, no empty-deck reveal (derived from `playerCount`, not a flag), and jokers on. The
 resolver rejects invalid combinations when a
 game is created, and `ruleVariants` is frozen from then on. `deal-cards.js` deals by the rule set,
-and `move.js` enforces `disallowedMoveTypes`. The winner write in `check-game-state-for-win.js:66-69` maps the winning pNum to `game.p0.id`/`game.p1.id`, so a p2
+and `move.js` enforces `disallowedMoveTypes`. The winner write in `finish-game.js:28-32` maps the winning pNum to `game.p0.id`/`game.p1.id`, so a p2
 win needs a seat lookup (sweep C8).
+
+Dealing the jokers means the deck check moves here from 3d: `validate-all-cards.js` runs inside
+`validateGamestate` on every save and unpack, so `saveGamestate`, `unpackGamestate`,
+`validateGamestate` and `validateAllCards` all take the rule set as a required argument, and the
+expected set is the rule set's `deckIds`. Until 3d the jokers are dealt but cannot be played.
 
 #### 3b. Cross-board targeting
 
-Cross-board targeting is where `targetPNum` enters the move request bodies for `jack`, `scuttle`,
-`one-off` and the `seven-*` equivalents, defaulting to the sole opponent at two players. It
-replaces the remaining `defaultOpponentPNum` calls (1e) and deletes the function. Deferred
-from 1c deliberately: it has no observable effect at two players. It writes into the
+Cross-board targeting lets `jack`, `scuttle`, `one-off` and the `seven-*` equivalents hit any
+opponent. It replaces the remaining `defaultOpponentPNum` calls (1e) and deletes the function.
+Deferred from 1c deliberately: it has no observable effect at two players. It writes into the
 `oneOffTargetPNum` slot that 1c already established, so 1c is its only prerequisite.
 
-**Self-targeting must be explicitly rejected.** Today it is impossible *by construction* —
-`one-off/validate.js:42` scopes the lookup to `opponent`, and `find-target-card.js` takes a single
-player, so there is no way to express it. Once `targetPNum` exists a player can request their own
-pNum, so a shared validation must reject it. This covers the Two, the Jack and scuttles as well as
-the Nine, all of which are opponent-scoped by construction today.
+**A card target needs no target player.** Card ids are unique, so the target card alone says which
+board it is on, and where. Moves that target a card — the Jack, scuttles, the Two and the Nine —
+name only `targetId`; a single helper, `locateTarget`, finds it on whichever opponent's board holds
+it, returning the card, that opponent and their pNum, and its position (point, face card or jack).
+The card and the opponent are live references into the state searched, so an execute helper changes
+them in place and must search its own clone, never `currentState`. The request
+drops `targetType` too, for the same reason. A redundant field could only contradict the card, and
+every contradiction would need its own check. The **Four** is the exception: it targets a hand, not a
+card, so its request names its victim with a required `targetPNum`. Requiring it, rather than
+defaulting to the sole opponent, keeps the move helpers from guessing: `validate` checks it once and
+`execute` reads it as is.
 
-> A future 2v2 variant would invert this: its rule 4 explicitly permits stealing a point card from
-> yourself to hand to your partner. That makes self-targeting a `ruleSet` flag rather than a fixed
-> rule — but do not add the flag until that variant is real; just keep the check in one place.
+`oneOffTargetPNum` and `oneOffTargetType` stay on the state. Unlike request fields, which are
+untrusted input, the server writes them, from one lookup at cast time, so they cannot disagree; they
+spare the resolve helpers a second search and record the target in the row.
+
+**Self-targeting stays impossible by construction for card targets.** `locateTarget` searches only
+the moving player's opponents, so a card on your own board is simply not found, as before 3b, when
+every lookup was scoped to the single opponent. The Four's `targetPNum` can name yourself, so a
+shared check, `validateTargetPNum`, rejects it.
+
+> A future 2v2 variant would invert this for card targets: its rule 4 explicitly permits stealing a
+> point card from yourself to hand to your partner. That widens `locateTarget`'s search, behind a
+> `ruleSet` flag — but do not add the flag until that variant is real. The Four's check stays as it
+> is: nobody fours themselves, in any variant.
 
 #### 3c. Counter priority
 
@@ -1221,6 +1309,13 @@ Acceptance includes the **end-of-round** case (p0 casts; p1 and p2 decline; it r
 mid-countering when this deploys reads correctly, since the rule gives the same answer as today's
 `twos` parity check.
 
+As built, the rule is `counterPriority(state)` in `utils/variants`, returning the next to act and
+whether they are the last in line. Only the last in line may `resolve`, and only someone before them
+may `declineCounter`; each validator rejects the other, so no request is reinterpreted. The client
+reads priority from `activePlayerPNum`, which now also rides on the payload's `game`, and still sends
+`resolve`, which is always right at two players; choosing between the two at three players is 4a's.
+The fixture loader stages a pending one-off with its caster as `playedBy`, since the rule reads it.
+
 #### 3d. Jokers
 
 Settled in [Stacks and jokers](#stacks-and-jokers); the engine work:
@@ -1230,9 +1325,9 @@ Settled in [Stacks and jokers](#stacks-and-jokers); the engine work:
   to the target's base and move the base to the joker player's array.
 - `seven-discard`: "both jacks are unplayable" becomes "neither revealed card can legally be
   played", which also supersedes the sweep's C4 note.
-- `validate-all-cards.js`: a 54-card expected set from the rule set's `deckIds` rather than the
-  static `DeckIds`, and attachments allowed on face-card bases (it currently throws on any
-  non-point card with attachments).
+- `validate-all-cards.js`: attachments allowed on face-card bases (it currently throws on any
+  non-point card with attachments). Its expected set already comes from the rule set's `deckIds`
+  (3a).
 - `find-target-card.js` and `is-top-jack.js` search face-card stacks too; today both look only at
   `player.points`.
 - `oneOffTargetType` (`GameStateRow.js:156`, `isIn: ['point', 'jack', 'faceCard']`) gains
@@ -1250,8 +1345,9 @@ client work.
 #### 4a. Seat-based board and target picker
 
 Seat-based board component; `opponents[]` in the store; seat-scoped
-`data-cy` contract leaving the existing two-player selectors untouched; player picker in the
-jack / two / nine / four target dialogs. `owner` reaches the client for free via
+`data-cy` contract leaving the existing two-player selectors untouched; a player picker for the
+Four, the only move whose target is a player rather than a card (picking a card on a seat's board
+already picks that seat; see 3b). `owner` reaches the client for free via
 `create-socket-events`, and is needed to attribute jacks per player — `GameView.vue:240` currently
 hardcodes `controlled-by="opponent"`, which is meaningless with two opponents. Private glasses
 need a second indicator: "everyone knows this" (the existing eye icon) versus "known to pX", from
@@ -1335,8 +1431,10 @@ legacy game across the deploy:
 | `owner` on hand and field cards | the column; parity reconstruction for legacy stacks (1a) |
 | `owner` on `twos` | alternation from the caster (1a) |
 | owners in snapshot slots | none — never reconstructed (1a) |
-| `oneOffTargetPNum` | the non-caster, when `oneOff` is set (1c) |
+| `oneOffTargetPNum` | the non-caster, when `oneOff` is a Two, Four or Nine (1c) |
 | `pXSeenCards` | empty — exact, since promotion keeps the sets empty at two players (2a) |
+| `p2*` | null, meaning no third seat — exact, since every row before 2a is two-player (2a) |
+| a `ruleVariants` flag on `Game` | the flag's default for the game's player count (3a) |
 
 ### Found along the way
 
@@ -1405,11 +1503,13 @@ Phase 3. Not twelve separate problems.
 `jack/{validate:41,execute:44}`, `seven-jack/{validate:43,execute:44}`,
 `scuttle/{validate:41,execute:42}`, `seven-scuttle/{validate:43,execute:41}`.
 
-**C2 — "the one-off's victim". Resolved by `oneOffTargetPNum` (1c).**
+**C2 — "the one-off's victim". Done in 1c, by `oneOffTargetPNum`.**
 `resolve/four.js:29`, `resolve/nine.js:24-25`, `resolve/two.js:25-26`,
-`discard-four/execute.js:42`, `create-socket-events.js:62`.
+`discard-four/execute.js:42`, `create-socket-events.js:62`. 1c also found
+`reveal-four/validate.js`, which allowed any player but the caster to reveal, and the reveal phase
+of `get-active-player-p-num.js`.
 
-**C3 — "the stack-top owner". Resolved by `twos` ownership (1a) + caster-from-turn (1c).**
+**C3 — "the stack-top owner". Done in 1c, by `stackTopOwner`: `twos` ownership (1a) + caster-from-turn.**
 `counter/validate.js:61`. The sweep confirms this is the **only** instance of this sub-class.
 
 **C4 — "all opponents" — needs iteration, not a different single pick.**
@@ -1420,7 +1520,7 @@ Phase 3. Not twelve separate problems.
 - **`update-revealed-cards.js:32-69` — found by the per-file pass.** Pairwise-by-name throughout;
   glasses, `publicIds` and the empty-deck branch all name `p0` and `p1`. 1e rewrote it to iterate
   players and gated the empty-deck branch on `revealHandsOnEmptyDeck`. Its twin, the `deckIsEmpty`
-  branch of `create-socket-events.js`, must be gated too — see 1d and 1f.
+  branch of `create-socket-events.js`, was gated in 1f.
 - **`seven-discard/validate.js:69-73` — NEW.** A revealed double-jack may only be discarded when
   the jacks are unplayable, tested as *the opponent has a Queen or has no points*. At three
   players this must hold against **every** opponent: `opponents.every(o => hasQueen(o) ||
@@ -1445,7 +1545,7 @@ Phase 3. Not twelve separate problems.
 
 **C7 — parity encodings already covered.** `convert-card-to-str.js:18` (1a),
 `resolve/six.js:29` (done in 1b), `your-turn-to-counter.js:25` with `src/stores/game.js:220,225`
-(Phase 3 counter priority).
+(done in 3c).
 
 **C8 — seat enumeration. Phase 2.** Found by the per-file pass. Fails **open**, into full
 visibility: `get-game.js:22-26`, `spectate/join.js:26` — see 2b. Fails closed or

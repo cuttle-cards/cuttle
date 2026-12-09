@@ -2,16 +2,16 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { Card } from '../../fixtures/Card';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
-import DeckIds from '../../../../utils/DeckIds.json';
 import {
   STANDARD,
-  revealsHandsOnEmptyDeck,
+  CUTTHROAT,
   whoseTurn,
   opponentsOf,
-  defaultOpponentPNum,
+  soleOpponentPNum,
 } from '../../../../utils/variants';
 
-// Three-player rules for synthetic states; the cutthroat rule set itself arrives in 3a (#1504)
+// Three players under otherwise standard rules, so these tests isolate the player count from
+// cutthroat's other rule changes
 const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
 
 const withAttachments = (card, ...attachments) => ({ ...card, attachments });
@@ -91,6 +91,13 @@ const scenarios = [
   threePlayerState({ turn: 1, deck: [] }),
   ...[ Card.ACE_OF_SPADES, Card.SIX_OF_SPADES ].map((oneOff) =>
     threePlayerState({ phase: GamePhase.COUNTERING, oneOff, moveType: MoveType.ONE_OFF, playedBy: 0 })),
+  // p1 has declined, so p2 is the last in line and may resolve
+  threePlayerState({
+    phase: GamePhase.COUNTERING,
+    oneOff: Card.ACE_OF_SPADES,
+    moveType: MoveType.DECLINE_COUNTER,
+    playedBy: 1,
+  }),
   threePlayerState({ phase: GamePhase.RESOLVING_THREE, oneOff: Card.THREE_OF_DIAMONDS, moveType: MoveType.RESOLVE }),
   threePlayerState({ phase: GamePhase.RESOLVING_FIVE, oneOff: Card.FIVE_OF_CLUBS, moveType: MoveType.RESOLVE }),
   threePlayerState({ phase: GamePhase.RESOLVING_SEVEN, oneOff: Card.SEVEN_OF_SPADES, moveType: MoveType.RESOLVE }),
@@ -100,19 +107,27 @@ const scenarios = [
     moveType: MoveType.RESOLVE,
     deck: [ Card.TEN_OF_SPADES, Card.JACK_OF_SPADES, Card.FOUR_OF_SPADES ],
   }),
-  // Both revealed cards are jacks, and p0's default opponent has a queen, so neither can be played
+  // Both revealed cards are jacks, and both of p0's opponents have a queen, so neither can be played
   threePlayerState({
     phase: GamePhase.RESOLVING_SEVEN,
     oneOff: Card.SEVEN_OF_SPADES,
     moveType: MoveType.RESOLVE,
     deck: [ Card.JACK_OF_SPADES, Card.JACK_OF_HEARTS, Card.FOUR_OF_SPADES ],
-    players: threePlayerState().players.map((player, pNum) =>
-      (pNum === 1 ? { ...player, faceCards: [ Card.QUEEN_OF_SPADES ] } : player)),
+    players: threePlayerState().players.map((player, pNum) => {
+      const queen = [ null, Card.QUEEN_OF_SPADES, Card.QUEEN_OF_CLUBS ][pNum];
+      return queen ? { ...player, faceCards: [ ...player.faceCards, queen ] } : player;
+    }),
   }),
-  threePlayerState({ phase: GamePhase.RESOLVING_FOUR_REVEAL, oneOff: Card.FOUR_OF_SPADES, moveType: MoveType.RESOLVE }),
+  threePlayerState({
+    phase: GamePhase.RESOLVING_FOUR_REVEAL,
+    oneOff: Card.FOUR_OF_SPADES,
+    oneOffTargetPNum: 1,
+    moveType: MoveType.RESOLVE,
+  }),
   threePlayerState({
     phase: GamePhase.RESOLVING_FOUR_DISCARD,
     oneOff: Card.FOUR_OF_SPADES,
+    oneOffTargetPNum: 1,
     moveType: MoveType.REVEAL_FOUR,
     playedBy: 1,
     fourRevealedCards: [ Card.ACE_OF_DIAMONDS, Card.TWO_OF_DIAMONDS, Card.THREE_OF_DIAMONDS ],
@@ -153,53 +168,38 @@ describe('GameState players array', () => {
       expect(opponentsOf(threePlayerState(), 1)).to.deep.eq([ 0, 2 ]);
     });
 
-    it('Defaults the opponent to the next player clockwise', () => {
-      const state = threePlayerState();
-      expect([ 0, 1, 2 ].map((pNum) => defaultOpponentPNum(state, pNum))).to.deep.eq([ 1, 2, 0 ]);
-    });
-
-    it('Reads a rule value from the rule set, defaulting to the standard rules', () => {
-      expect(revealsHandsOnEmptyDeck(threePlayerState(), { ...THREE_PLAYERS, revealHandsOnEmptyDeck: false }))
-        .to.eq(false);
-      const { players } = threePlayerState();
-      expect(revealsHandsOnEmptyDeck(threePlayerState({ players: players.slice(0, 2) }))).to.eq(true);
-    });
-
-    it('Throws when reading a rule value from a rule set for a different number of players', () => {
-      expect(() => revealsHandsOnEmptyDeck(threePlayerState()))
-        .to.throw('Rule set is for 2 players, but the game state has 3');
+    it('Names a sole opponent only when there is one', () => {
+      expect(soleOpponentPNum(threePlayerState(), 1)).to.eq(null);
+      const twoPlayers = threePlayerState();
+      twoPlayers.players.pop();
+      expect([ 0, 1 ].map((pNum) => soleOpponentPNum(twoPlayers, pNum))).to.deep.eq([ 1, 0 ]);
     });
   });
 
   describe('Validating a GameState', () => {
     it('Keeps every player', () => {
       // validateGamestate checks every card is accounted for, so deal the whole deck
-      const deck = DeckIds.map((id) => gameStates.convertStrToCard(id));
+      const deck = CUTTHROAT.deckIds.map((id) => gameStates.convertStrToCard(id));
       const players = [ 0, 1, 2 ].map(() => ({ hand: deck.splice(0, 5), points: [], faceCards: [] }));
       const state = threePlayerState({ players, deck, scrap: [], playedBy: 2 });
 
-      const validated = gameStates.validateGamestate(state);
+      const validated = gameStates.validateGamestate(state, CUTTHROAT);
       expect(validated.players).to.have.length(3);
       expect(validated.players[2]).to.deep.eq({ ...players[2], seenCards: [] });
       expect(validated.playedBy).to.eq(2);
     });
 
     it('Rejects a playedBy outside the players', () => {
-      expect(() => gameStates.validateGamestate(threePlayerState({ playedBy: 3 })))
+      expect(() => gameStates.validateGamestate(threePlayerState({ playedBy: 3 }), STANDARD))
         .to.throw('The playedBy attribute must be a number in [0,2]');
-    });
-
-    it('Refuses to pack seenCards, which has no column until 2a (#1500)', () => {
-      const state = threePlayerState();
-      state.players[0].seenCards = [ Card.ACE_OF_DIAMONDS ];
-      expect(() => gameStates.packGamestate(state)).to.throw('Cannot save seenCards');
     });
   });
 
   describe('Move helpers at three players', () => {
-    it('Throws when a rule value is read from a three-player state without a rule set', () => {
+    it('Rejects a call without a rule set, rather than assuming two-player rules', () => {
       const state = threePlayerState();
-      expect(() => gameStates.updateRevealedCards(state, state)).to.throw('Rule set is for 2 players');
+      expect(() => gameStates.updateRevealedCards(state, state)).to.throw(/ruleSet/);
+      expect(() => gameStates.moves.draw.execute(state, { moveType: MoveType.DRAW }, 0, [])).to.throw(/ruleSet/);
     });
 
     it('Validates and executes every move type without misreading the players', () => {
@@ -210,7 +210,7 @@ describe('GameState players array', () => {
           for (const moveType of playerMoveTypes) {
             const { validate, execute } = gameStates.moves[moveType];
             const bodies = AI_MOVE_TYPES.includes(moveType)
-              ? gameStates.ai.getMoveBodiesForMoveType(state, playedBy, moveType)
+              ? gameStates.ai.getMoveBodiesForMoveType(state, playedBy, moveType, THREE_PLAYERS)
               : [ { moveType, playedBy } ];
 
             for (const body of bodies) {
@@ -232,7 +232,7 @@ describe('GameState players array', () => {
       expect([ ...executedMoveTypes ].sort()).to.deep.eq([ ...playerMoveTypes ].sort());
     });
 
-    it('Lets a jack steal from the next player clockwise, so tests can chain steals across three players', () => {
+    it('Lets a jack steal from whichever opponent holds its target, so tests can chain steals across three players', () => {
       const tenOfHearts = Card.TEN_OF_HEARTS;
       const base = threePlayerState({ turn: 2 });
       base.players[0].points = [ tenOfHearts ];

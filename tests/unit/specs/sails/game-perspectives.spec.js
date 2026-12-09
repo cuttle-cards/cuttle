@@ -5,7 +5,9 @@ import { gameFixture } from '../../fixtures/Game';
 const require = createRequire(import.meta.url);
 const getGame = require('../../../../api/controllers/game/get-game');
 const joinSpectate = require('../../../../api/controllers/game/spectate/join');
+const move = require('../../../../api/controllers/game/move');
 const GameStatus = require('../../../../utils/GameStatus.json');
+const { STANDARD, CUTTHROAT } = require('../../../../utils/variants');
 
 // Waterline queries are chainable and awaitable. Keep database access out of
 // these controller tests; socket delivery is exercised by the Cypress regression.
@@ -47,6 +49,8 @@ describe('Game visibility and socket room membership', () => {
     });
     vi.spyOn(sails.sockets, 'join').mockReturnValue(true);
     vi.spyOn(sails.helpers.gameStates, 'unpackGamestate').mockReturnValue({ id: 'unpacked' });
+    vi.spyOn(sails.helpers.gameStates, 'countPasses').mockReturnValue(0);
+    vi.spyOn(sails.helpers.gameStates, 'checkGameStateForWin').mockReturnValue({ gameOver: false });
     vi.spyOn(sails.helpers.gameStates, 'createSocketEvents').mockResolvedValue(socketEvents);
     vi.spyOn(sails.helpers, 'broadcastGameEvent').mockReturnValue(undefined);
     vi.spyOn(sails.helpers, 'getMatchGames').mockResolvedValue([]);
@@ -69,7 +73,7 @@ describe('Game visibility and socket room membership', () => {
         expect(res.ok).toHaveBeenCalledExactlyOnceWith(socketEvents[`${perspective}State`]);
         expect(UserSpectatingGame.create).not.toHaveBeenCalled();
         const expectedState = game.gameStates[status === GameStatus.STARTED ? 1 : 0];
-        expect(sails.helpers.gameStates.unpackGamestate).toHaveBeenCalledWith(expectedState);
+        expect(sails.helpers.gameStates.unpackGamestate).toHaveBeenCalledWith(expectedState, STANDARD);
       });
     }
   }
@@ -102,7 +106,7 @@ describe('Game visibility and socket room membership', () => {
 
     await getGame(req, res);
 
-    expect(sails.helpers.gameStates.unpackGamestate).toHaveBeenCalledWith(game.gameStates[1]);
+    expect(sails.helpers.gameStates.unpackGamestate).toHaveBeenCalledWith(game.gameStates[1], STANDARD);
     expect(res.ok).toHaveBeenCalledWith(socketEvents.spectatorState);
   });
 
@@ -158,5 +162,115 @@ describe('Game visibility and socket room membership', () => {
 
     expect(res.badRequest).toHaveBeenCalledWith({ message: 'home.snackbar.spectateNoGamestates' });
     expect(sails.sockets.join).not.toHaveBeenCalled();
+  });
+
+  // The spectator room sees every hand and the deck, so a third player must never land in it
+  describe('Three-player game', () => {
+    beforeEach(() => {
+      game.playerCount = 3;
+      game.p2 = { ...game.p1, id: 19, username: 'thirdPlayer', pNum: 2 };
+    });
+
+    for (const status of [ GameStatus.STARTED, GameStatus.FINISHED ]) {
+      for (const role of [ 'p0', 'p1', 'p2' ]) {
+        it(`Keeps ${role} in their player room when loading a game with status ${status}`, async () => {
+          game.status = status;
+          req.session.usr = game[role].id;
+
+          await getGame(req, res);
+
+          expect(sails.sockets.join).toHaveBeenCalledExactlyOnceWith(req, `game_${game.id}_${role}`);
+          expect(UserSpectatingGame.create).not.toHaveBeenCalled();
+        });
+      }
+    }
+
+    it('Still puts a non-player in the spectator room', async () => {
+      req.session.usr = 99;
+
+      await getGame(req, res);
+
+      expect(sails.sockets.join).toHaveBeenCalledExactlyOnceWith(req, `game_${game.id}_spectator`);
+    });
+
+    it('Refuses to load a live game for a player whose seat is outside the game\'s seats', async () => {
+      game.playerCount = 2;
+      req.session.usr = game.p2.id;
+
+      await getGame(req, res);
+
+      expect(res.serverError).toHaveBeenCalledOnce();
+      expect(sails.sockets.join).not.toHaveBeenCalled();
+      expect(UserSpectatingGame.create).not.toHaveBeenCalled();
+    });
+
+    it('Sends the lobby only usernames for every seat', async () => {
+      game.status = GameStatus.CREATED;
+      game.gameStates = [];
+      req.session.usr = game.p2.id;
+
+      await getGame(req, res);
+
+      expect(sails.sockets.join).toHaveBeenCalledExactlyOnceWith(req, `game_${game.id}_p2`);
+      expect(res.ok).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        p0: game.p0.username,
+        p1: game.p1.username,
+        p2: game.p2.username,
+      }));
+    });
+
+    for (const role of [ 'p0', 'p1', 'p2' ]) {
+      it(`Prevents ${role} from spectating their live game`, async () => {
+        req.session.usr = game[role].id;
+
+        await joinSpectate(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(409);
+        expect(sails.sockets.join).not.toHaveBeenCalled();
+        expect(sails.helpers.gameStates.createSocketEvents).not.toHaveBeenCalled();
+      });
+    }
+
+    it('Rejects spectating while the third seat is empty', async () => {
+      game.p2 = null;
+      req.session.usr = 99;
+
+      await joinSpectate(req, res);
+
+      expect(res.badRequest).toHaveBeenCalledWith({ message: 'home.snackbar.spectateTwoPlayers' });
+      expect(sails.sockets.join).not.toHaveBeenCalled();
+    });
+
+    describe('Making a move', () => {
+      beforeEach(() => {
+        req.body = { moveType: 'draw' };
+        res.forbidden = vi.fn();
+        vi.spyOn(sails.helpers, 'lockGame').mockResolvedValue(game);
+        vi.spyOn(sails.helpers, 'unlockGame').mockResolvedValue(undefined);
+      });
+
+      it('Refuses a user with no seat', async () => {
+        req.session.usr = 99;
+
+        await move(req, res);
+
+        expect(res.forbidden).toHaveBeenCalledOnce();
+      });
+
+      it('Seats the third player, whose move is validated under the cutthroat rules', async () => {
+        req.session.usr = game.p2.id;
+        const validate = vi.spyOn(sails.helpers.gameStates.moves.draw, 'validate').mockImplementation(() => {
+          throw new Error('Stopped after validating');
+        });
+
+        await move(req, res);
+
+        expect(res.forbidden).not.toHaveBeenCalled();
+        expect(sails.helpers.gameStates.unpackGamestate).toHaveBeenCalledWith(game.gameStates.at(-1), CUTTHROAT);
+        expect(validate).toHaveBeenCalledExactlyOnceWith(
+          { id: 'unpacked' }, req.body, 2, game.gameStates, CUTTHROAT,
+        );
+      });
+    });
   });
 });

@@ -45,6 +45,7 @@ module.exports = {
         const updatedGame = await Game.findOne({ id: gameId })
           .populate('p0')
           .populate('p1')
+          .populate('p2')
           .populate('gameStates', { sort: 'createdAt ASC' });
 
         if (!updatedGame) {

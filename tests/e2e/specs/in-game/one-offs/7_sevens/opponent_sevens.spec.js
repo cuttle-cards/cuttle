@@ -407,7 +407,7 @@ describe('Opponent playing SEVENS', () => {
       cy.get('#waiting-for-opponent-play-from-deck-scrim').should('be.visible');
 
       // Opponent plays two of spades
-      cy.playTargetedOneOffFromSevenOpponent(Card.TWO_OF_SPADES, Card.QUEEN_OF_CLUBS, 'faceCard');
+      cy.playTargetedOneOffFromSevenOpponent(Card.TWO_OF_SPADES, Card.QUEEN_OF_CLUBS);
       cy.get('[data-cy=cannot-counter-resolve]').should('be.visible')
         .click();
 
@@ -460,7 +460,7 @@ describe('Opponent playing SEVENS', () => {
       // Waiting for opponent
       cy.get('#waiting-for-opponent-play-from-deck-scrim').should('be.visible');
 
-      cy.playTargetedOneOffFromSevenOpponent(Card.TWO_OF_CLUBS, Card.JACK_OF_CLUBS, 'jack');
+      cy.playTargetedOneOffFromSevenOpponent(Card.TWO_OF_CLUBS, Card.JACK_OF_CLUBS);
 
       // Player resolves
       cy.get('[data-cy=cannot-counter-resolve]').should('be.visible')
@@ -499,7 +499,7 @@ describe('Opponent playing SEVENS', () => {
       // Waiting for opponent
       cy.get('#waiting-for-opponent-play-from-deck-scrim').should('be.visible');
 
-      cy.playTargetedOneOffFromSevenOpponent(Card.NINE_OF_DIAMONDS, Card.QUEEN_OF_CLUBS, 'faceCard');
+      cy.playTargetedOneOffFromSevenOpponent(Card.NINE_OF_DIAMONDS, Card.QUEEN_OF_CLUBS);
       cy.get('[data-cy=cannot-counter-resolve]').should('be.visible')
         .click();
 
@@ -566,7 +566,7 @@ describe('Opponent playing SEVENS', () => {
       // Waiting for opponent
       cy.get('#waiting-for-opponent-play-from-deck-scrim').should('be.visible');
 
-      cy.playTargetedOneOffFromSevenOpponent(Card.NINE_OF_CLUBS, Card.JACK_OF_CLUBS, 'jack');
+      cy.playTargetedOneOffFromSevenOpponent(Card.NINE_OF_CLUBS, Card.JACK_OF_CLUBS);
 
       // Player resolves
       cy.get('[data-cy=cannot-counter-resolve]').should('be.visible')

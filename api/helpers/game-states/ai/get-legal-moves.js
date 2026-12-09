@@ -23,7 +23,8 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
@@ -31,12 +32,13 @@ module.exports = {
     // RESOLVE_FOUR is retained in the enum so stored games still render, but its move helper is
     // gone -- fours now complete through revealFour and discardFour -- so it must not be looked up here.
     const disallowedMoveTypes = [ 'DEAL', 'CONCEDE', 'STALEMATE_REQUEST', 'STALEMATE_ACCEPT', 'FIZZLE', 'LOADFIXTURE', 'RESOLVE_FOUR' ];
-    const moveTypes = Object.values(_.omit(MoveType, disallowedMoveTypes));
+    const moveTypes = Object.values(_.omit(MoveType, disallowedMoveTypes))
+      .filter((moveType) => !ruleSet.disallowedMoveTypes.includes(moveType));
     const res = [];
     for (let moveType of moveTypes) {
       const { execute, validate } = sails.helpers.gameStates.moves[moveType];
       const possibleCardsAndTargets = sails.helpers.gameStates.ai
-        .getMoveBodiesForMoveType(currentState, playedBy, moveType);
+        .getMoveBodiesForMoveType(currentState, playedBy, moveType, ruleSet);
       for (let possibleMove of possibleCardsAndTargets) {
         try {
           validate(currentState, possibleMove, playedBy, priorStates, ruleSet);

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { Card } from '../../fixtures/Card';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
+import { STANDARD } from '../../../../utils/variants';
 
 // p0 plays a four on turn 0 against p1's hand
 function fourState(victimHand, overrides = {}) {
@@ -18,6 +19,7 @@ function fourState(victimHand, overrides = {}) {
     oneOff: Card.FOUR_OF_CLUBS,
     oneOffTarget: null,
     oneOffTargetType: null,
+    oneOffTargetPNum: 1,
     resolved: null,
     playedCard: null,
     targetCard: null,
@@ -41,8 +43,8 @@ describe('Four one-off', () => {
   describe('Resolving', () => {
     const resolveMove = { moveType: MoveType.RESOLVE };
     const resolve = (state) => {
-      expect(() => moves.resolve.validate(state, resolveMove, 1, [])).not.to.throw();
-      return moves.resolve.execute(state, resolveMove, 1, []);
+      expect(() => moves.resolve.validate(state, resolveMove, 1, [], STANDARD)).not.to.throw();
+      return moves.resolve.execute(state, resolveMove, 1, [], STANDARD);
     };
 
     it('Awaits the victim\'s reveal when they hold more than three cards', () => {
@@ -79,8 +81,8 @@ describe('Four one-off', () => {
     const validReveal = { moveType: MoveType.REVEAL_FOUR, fourRevealedCards: [ 'AH', 'TH', 'KS' ] };
 
     it('Records the revealed cards, leaving them in hand', () => {
-      expect(() => moves.revealFour.validate(state, validReveal, 1, [])).not.to.throw();
-      const result = moves.revealFour.execute(state, validReveal, 1, []);
+      expect(() => moves.revealFour.validate(state, validReveal, 1, [], STANDARD)).not.to.throw();
+      const result = moves.revealFour.execute(state, validReveal, 1, [], STANDARD);
       expect(result.phase).to.eq(GamePhase.RESOLVING_FOUR_DISCARD);
       expect(result.fourRevealedCards).to.deep.eq([ Card.ACE_OF_HEARTS, Card.TEN_OF_HEARTS, Card.KING_OF_SPADES ]);
       expect(result.players[1].hand).to.deep.eq(fourCardHand);
@@ -94,11 +96,11 @@ describe('Four one-off', () => {
         [ 'a repeated card', { ...validReveal, fourRevealedCards: [ 'AH', 'AH', 'TH' ] }, 1, 'game.snackbar.oneOffs.four.mustRevealThree' ],
         [ 'a card not in hand', { ...validReveal, fourRevealedCards: [ 'AH', 'TH', 'QS' ] }, 1, 'game.snackbar.oneOffs.four.mustRevealThree' ],
       ])('Rejects revealing by/with %s', (_description, move, playedBy, message) => {
-        expect(() => moves.revealFour.validate(state, move, playedBy, [])).to.throw(message);
+        expect(() => moves.revealFour.validate(state, move, playedBy, [], STANDARD)).to.throw(message);
       });
 
       it('Rejects revealing outside the reveal phase', () => {
-        expect(() => moves.revealFour.validate({ ...state, phase: GamePhase.MAIN }, validReveal, 1, []))
+        expect(() => moves.revealFour.validate({ ...state, phase: GamePhase.MAIN }, validReveal, 1, [], STANDARD))
           .to.throw('game.snackbar.oneOffs.four.notRevealingPhase');
       });
     });
@@ -115,8 +117,8 @@ describe('Four one-off', () => {
     const validDiscard = { moveType: MoveType.DISCARD_FOUR, discardedCards: [ 'AH', 'KS' ] };
 
     it('Discards the chosen cards and completes the four', () => {
-      expect(() => moves.discardFour.validate(state, validDiscard, 0, [])).not.to.throw();
-      const result = moves.discardFour.execute(state, validDiscard, 0, []);
+      expect(() => moves.discardFour.validate(state, validDiscard, 0, [], STANDARD)).not.to.throw();
+      const result = moves.discardFour.execute(state, validDiscard, 0, [], STANDARD);
       expect(result.phase).to.eq(GamePhase.MAIN);
       expect(result.turn).to.eq(1);
       expect(result.players[1].hand).to.deep.eq([ Card.ACE_OF_DIAMONDS, Card.TEN_OF_HEARTS ]);
@@ -134,12 +136,12 @@ describe('Four one-off', () => {
         [ 'a repeated card', { ...validDiscard, discardedCards: [ 'AH', 'AH' ] }, 0, 'game.snackbar.oneOffs.four.mustChooseTwoRevealed' ],
         [ 'an unrevealed card', { ...validDiscard, discardedCards: [ 'AH', 'AD' ] }, 0, 'game.snackbar.oneOffs.four.mustChooseTwoRevealed' ],
       ])('Rejects choosing by/with %s', (_description, move, playedBy, message) => {
-        expect(() => moves.discardFour.validate(state, move, playedBy, [])).to.throw(message);
+        expect(() => moves.discardFour.validate(state, move, playedBy, [], STANDARD)).to.throw(message);
       });
 
       it('Rejects choosing outside the discard phase', () => {
         const revealingState = { ...state, phase: GamePhase.RESOLVING_FOUR_REVEAL };
-        expect(() => moves.discardFour.validate(revealingState, validDiscard, 0, []))
+        expect(() => moves.discardFour.validate(revealingState, validDiscard, 0, [], STANDARD))
           .to.throw('game.snackbar.oneOffs.four.notChoosingDiscardsPhase');
       });
     });
@@ -172,6 +174,14 @@ describe('Four one-off', () => {
         rulesVersion,
         gameStates,
       });
+
+    it('Narrates playing a four on one line', () => {
+      const log = logFor([ row({ moveType: MoveType.ONE_OFF, playedBy: 0, playedCard: '4C', resolved: null }) ]);
+      expect(log).to.deep.eq([
+        'caster played the 4♣️ as a one-off to Your opponent reveals three cards from their hand, ' +
+          'and you choose two for them to discard.',
+      ]);
+    });
 
     it('Narrates each step of a four', () => {
       const log = logFor([

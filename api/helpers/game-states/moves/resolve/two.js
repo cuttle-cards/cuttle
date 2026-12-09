@@ -11,19 +11,14 @@ module.exports = {
       description: 'The latest GameState before the two resolves',
       required: true,
     },
-    playedBy: {
-      type: 'number',
-      description: 'Player number of player requesting move.',
-    }
   },
 
   sync: true, // synchronous helper
-  fn: ({ currentState, playedBy }, exits) => {
+  fn: ({ currentState }, exits) => {
     let result = _.cloneDeep(currentState);
     result.targetCard = result.oneOffTarget;
 
-    // the user resolving the one off is its target, until oneOffTargetPNum records the target (1c, #1497)
-    const opponent = result.players[playedBy];
+    const opponent = result.players[result.oneOffTargetPNum];
 
     // Checks if target card is facecard or jack
     if (result.oneOffTargetType === TargetType.jack) {

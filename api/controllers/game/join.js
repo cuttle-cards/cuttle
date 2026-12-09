@@ -1,6 +1,7 @@
 const ForbiddenError = require('../../errors/forbiddenError');
 const NotFoundError = require('../../errors/notFoundError');
 const CustomErrorType = require('../../errors/customErrorType.js');
+const { seatsOf } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   let { gameId } = req.params;
@@ -22,24 +23,26 @@ module.exports = async function (req, res) {
       throw new NotFoundError(`Can't find user ${ userId }`);
     }
 
-    const players = [];
-    if (game.p0) {
-      players.push({ username: game.p0.username, pNum: 0 });
-    }
-    if (game.p1) {
-      players.push({ username: game.p1.username, pNum: 1 });
-    }
-    game.players = players;
-    // Player already in game; re-subscribe and early return
-    if ([ game.p0?.id, game.p1?.id ].includes(userId)) {
-      const pNum = user.id === game.p0.id ? 0 : 1;
+    const seats = seatsOf(game);
+    game.players = seats
+      .filter((pNum) => game[`p${pNum}`])
+      .map((pNum) => ({ username: game[`p${pNum}`].username, pNum }));
 
+    // Player already in game; re-subscribe and early return
+    const existingPNum = seats.find((pNum) => game[`p${pNum}`]?.id === userId);
+
+    // players carries the usernames, so reduce every seat to its username rather than send the
+    // populated user records
+    for (const pNum of seats) {
+      game[`p${pNum}`] = game[`p${pNum}`]?.username ?? null;
+    }
+    if (existingPNum !== undefined) {
       // Join socket room for the correct player perspective for this game
-      const roomName = `game_${gameId}_p${pNum}`;
+      const roomName = `game_${gameId}_p${existingPNum}`;
       sails.sockets.join(req, roomName);
 
       await sails.helpers.unlockGame(game.lock);
-      return res.ok({ game, username: user.username, pNum });
+      return res.ok({ game, username: user.username, pNum: existingPNum });
     }
 
     // Fast fail if game is full
@@ -48,19 +51,17 @@ module.exports = async function (req, res) {
       throw new ForbiddenError('home.snackbar.cannotJoin');
     }
 
-    // First player to join is p0
-    let pNum;
-    let gameUpdates = {};
-    if (!game.p0) {
-      pNum = 0;
-      gameUpdates = { p0: userId };
-    // Second player is p1
-    } else if (!game.p1) {
-      pNum = 1;
-      gameUpdates = { p1: userId };
+    // Players take the first empty seat
+    const emptySeats = seats.filter((pNum) => !game[`p${pNum}`]);
+    const [ pNum ] = emptySeats;
+    if (pNum === undefined) {
+      throw new ForbiddenError('home.snackbar.cannotJoin');
+    }
+    const gameUpdates = { [`p${pNum}`]: userId };
+    if (emptySeats.length === 1) {
       sails.sockets.blast('gameFull', { id: game.id });
     }
-    
+
     game.players.push({ username: user.username, pNum });
     game.players.sort((p1, p2) => p1.pNum - p2.pNum);
 

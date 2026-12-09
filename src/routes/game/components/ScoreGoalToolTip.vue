@@ -24,7 +24,7 @@
           <v-list-item 
             v-for="(explanation, index) in kingsPoints" 
             :key="index" 
-            :class="{ 'current-goal': kingCount === index }"
+            :class="{ 'current-goal': currentGoalIndex === index }"
           >
             {{ explanation }}
           </v-list-item>
@@ -38,6 +38,7 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseMenu from '@/components/BaseMenu.vue';
+import { useGameStore } from '@/stores/game';
 
 export default {
   name: 'ScoreGoalTooltip',
@@ -47,7 +48,7 @@ export default {
   props: {
     kingCount: {
       required: true,
-      type: Number, // 0-4
+      type: Number,
     },
     pointsToWin: {
       required: true,
@@ -61,21 +62,23 @@ export default {
   setup() {
     const { t } = useI18n();
     const show = ref(false);
-    return { t, show };
+    const gameStore = useGameStore();
+    return { t, show, gameStore };
   },
   computed: {
     dataCyName() {
       return this.isPlayer ? 'player-player-points-to-win' : 'opponent-points-to-win';
     },
+    winThresholds() {
+      return this.gameStore.ruleSet.winThresholds;
+    },
     kingsPoints() {
-      return  [
-        `${this.t('game.score.kings', 0)}: 21pts`,
-        `${this.t('game.score.kings', 1)}: 14pts`,
-        `${this.t('game.score.kings', 2)}: 10pts`,
-        `${this.t('game.score.kings', 3)}: 5pts`,
-        `${this.t('game.score.kings', 4)}: 0pts`
-      ];
-    }
+      return this.winThresholds.map((points, kings) => `${this.t('game.score.kings', kings)}: ${points}pts`);
+    },
+    // More Kings than the win table covers fall in its last row
+    currentGoalIndex() {
+      return Math.min(this.kingCount, this.winThresholds.length - 1);
+    },
   },
 };
 </script>

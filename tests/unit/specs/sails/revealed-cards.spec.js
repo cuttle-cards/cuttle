@@ -3,7 +3,7 @@ import { Card } from '../../fixtures/Card';
 import { points } from '../../fixtures/gameStates/points';
 import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
-import { STANDARD } from '../../../../utils/variants';
+import { STANDARD, CUTTHROAT } from '../../../../utils/variants';
 
 // A main-phase state on turn 0 (p0's turn) with nothing revealed yet. p0 and p1 override each player
 function baseState({ p0, p1, ...overrides } = {}) {
@@ -45,7 +45,8 @@ function threePlayerState(overrides = {}) {
   });
 }
 
-// Three-player rules for synthetic states; the cutthroat rule set itself arrives in 3a (#1504)
+// Three players under otherwise standard rules, so these tests isolate the player count from
+// cutthroat's other rule changes
 const THREE_PLAYERS = { ...STANDARD, playerCount: 3 };
 
 const ids = (cards) => cards.map(({ id }) => id);
@@ -59,7 +60,7 @@ describe('Revealed cards', () => {
   });
 
   // Runs a move's execute() and the reveal tracking on its result, as the move controller does
-  const play = (state, move, playedBy, ruleSet) =>
+  const play = (state, move, playedBy, ruleSet = STANDARD) =>
     updateRevealedCards(state, moves[move.moveType].execute(state, move, playedBy, [], ruleSet), ruleSet);
 
   describe('Revealing cards', () => {
@@ -81,6 +82,7 @@ describe('Revealed cards', () => {
         oneOff: Card.NINE_OF_CLUBS,
         oneOffTarget: Card.TEN_OF_SPADES,
         oneOffTargetType: 'point',
+        oneOffTargetPNum: 1,
         phase: GamePhase.COUNTERING,
         moveType: MoveType.ONE_OFF,
         playedBy: 0,
@@ -102,6 +104,7 @@ describe('Revealed cards', () => {
         oneOff: Card.NINE_OF_CLUBS,
         oneOffTarget: Card.JACK_OF_HEARTS,
         oneOffTargetType: 'jack',
+        oneOffTargetPNum: 1,
         phase: GamePhase.COUNTERING,
         moveType: MoveType.ONE_OFF,
         playedBy: 0,
@@ -141,6 +144,7 @@ describe('Revealed cards', () => {
       const state = baseState({
         p1: { hand, points: [], faceCards: [] },
         oneOff: Card.FOUR_OF_HEARTS,
+        oneOffTargetPNum: 1,
         phase: GamePhase.RESOLVING_FOUR_REVEAL,
         moveType: MoveType.RESOLVE,
       });
@@ -157,6 +161,7 @@ describe('Revealed cards', () => {
       const state = baseState({
         p1: { hand, points: [], faceCards: [] },
         oneOff: Card.FOUR_OF_HEARTS,
+        oneOffTargetPNum: 1,
         phase: GamePhase.COUNTERING,
         moveType: MoveType.ONE_OFF,
         playedBy: 0,
@@ -191,7 +196,7 @@ describe('Revealed cards', () => {
       const [ p0, p1 ] = drawn.players;
       expect(seenBy(drawn)).to.deep.eq([ [], [] ]);
       const withoutGlasses = { ...drawn, players: [ { ...p0, faceCards: [] }, p1 ], turn: 2 };
-      const result = updateRevealedCards(withoutGlasses, withoutGlasses);
+      const result = updateRevealedCards(withoutGlasses, withoutGlasses, STANDARD);
       expect(ids(result.revealedCards)).to.deep.eq([ 'AH', '2C' ]);
     });
 
@@ -258,9 +263,9 @@ describe('Revealed cards', () => {
       expect(seenBy(result)).to.deep.eq([ [ 'AH' ], [ 'AC' ], [] ]);
     });
 
-    it('Keeps hands hidden on an empty deck when the rule set doesn\'t reveal them', () => {
+    it('Keeps hands hidden on an empty deck in cutthroat', () => {
       const state = threePlayerState({ deck: [ Card.TWO_OF_CLUBS ], turn: 1 });
-      const result = play(state, { moveType: MoveType.DRAW }, 1, { ...THREE_PLAYERS, revealHandsOnEmptyDeck: false });
+      const result = play(state, { moveType: MoveType.DRAW }, 1, CUTTHROAT);
       expect(result.deck).to.deep.eq([]);
       expect(result.revealedCards).to.deep.eq([]);
     });

@@ -1,6 +1,5 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to reveal cards for a four',
@@ -37,14 +36,15 @@ module.exports = {
     },
     ruleSet: {
       type: 'ref',
-      description: 'Rule set the game is played under; defaults to the standard two-player rules',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
     },
   },
   sync: true,
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      // The four's victim reveals on the four player's turn
-      if (whoseTurn(currentState) === playedBy) {
+      // Only the four's victim reveals
+      if (currentState.oneOffTargetPNum !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 

@@ -1,4 +1,5 @@
 const GamePhase = require('../../../utils/GamePhase.json');
+const { targetsPlayer, whoseTurn } = require('../../../utils/variants');
 
 function validateGameId(param) {
   if (param === null || param === undefined || Number.isNaN(param)) {
@@ -87,6 +88,32 @@ function validateFieldOwners(player, pNum) {
   });
 }
 
+/**
+ * Checks that oneOffTargetPNum is set exactly while a one-off that targets a player is pending, and
+ * that it names another player than the caster, whose turn it is
+ *
+ * @param { GameState } gameState - the formatted gamestate to check
+ */
+function validateOneOffTargetPNum(gameState) {
+  const { oneOff, oneOffTargetPNum, players } = gameState;
+  const expectsTarget = !!oneOff && targetsPlayer(oneOff);
+
+  if (!expectsTarget) {
+    if (oneOffTargetPNum !== null) {
+      throw new Error(`oneOffTargetPNum is ${oneOffTargetPNum}, but no pending one-off targets a player`);
+    }
+    return;
+  }
+
+  if (!Number.isInteger(oneOffTargetPNum) || oneOffTargetPNum < 0 || oneOffTargetPNum >= players.length) {
+    throw new Error(`The ${oneOff.id} targets a player, so oneOffTargetPNum must be a number in [0,${players.length - 1}]`);
+  }
+
+  if (oneOffTargetPNum === whoseTurn(gameState)) {
+    throw new Error(`The ${oneOff.id} cannot target the player who played it`);
+  }
+}
+
 module.exports = {
   friendlyName: 'Format and validate a GameState',
 
@@ -100,10 +127,15 @@ module.exports = {
       description: 'gamestate',
       required: true,
     },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
 
-  fn: ({ gameState }, exits) => {
+  fn: ({ gameState, ruleSet }, exits) => {
     try {
       const players = validatePlayers(gameState.players);
       const gameStateUpdated = {
@@ -128,11 +160,13 @@ module.exports = {
         oneOff: gameState.oneOff ?? null,
         oneOffTarget: gameState.oneOffTarget ?? null,
         oneOffTargetType: gameState.oneOffTargetType ?? null,
+        oneOffTargetPNum: gameState.oneOffTargetPNum ?? null,
         resolved: gameState.resolved ?? null,
       };
 
-      sails.helpers.gameStates.validateAllCards(gameStateUpdated);
+      sails.helpers.gameStates.validateAllCards(gameStateUpdated, ruleSet);
       gameStateUpdated.players.forEach(validateFieldOwners);
+      validateOneOffTargetPNum(gameStateUpdated);
 
       return exits.success(gameStateUpdated);
     } catch (err) {
