@@ -1,5 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { defaultOpponentPNum, targetsPlayer } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Play One-Off',
@@ -15,11 +14,11 @@ module.exports = {
     /**
      * @param { Object } requestedMove - The move being requested.
      * Specifies that the move is a one-off, which card is being played,
-     * and if applicable, what target and targetType
+     * and if applicable, what it targets
      * @param { MoveType.ONE_OFF } requestedMove.moveType
      * @param { String } requestedMove.cardId - Card Played for points
-     * @param { String } [ requestedMove.targetId ] - OPTIONAL target of one-off
-     * @param { 'point' | 'faceCard' | 'jack' } [ requestedMove.targetType ] - OPTIONAL where to locate target
+     * @param { String } [ requestedMove.targetId ] - Target card of 2's and 9's, on any opponent's board
+     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose hand a 4 discards from
      */
     requestedMove: {
       type: 'ref',
@@ -46,18 +45,16 @@ module.exports = {
     let result = _.cloneDeep(currentState);
 
     const player = result.players[playedBy];
-    // 3b (#1505) lets the caster choose among their opponents
-    const opponentPNum = defaultOpponentPNum(result, playedBy);
-    const opponent = result.players[opponentPNum];
 
     const cardIndex = player.hand.findIndex(({ id }) => id === cardId);
     const [ playedCard ] = player.hand.splice(cardIndex, 1);
 
-    const targetCard = requestedMove.targetId ? sails.helpers.gameStates.findTargetCard(
-      requestedMove.targetId,
-      requestedMove.targetType,
-      opponent,
-    ) : null;
+    // Twos and nines target a card, on whichever opponent's board holds it; a four targets the player
+    // it names
+    const target = [ 2, 9 ].includes(playedCard.rank)
+      ? sails.helpers.gameStates.locateTarget(result, playedBy, requestedMove.targetId)
+      : null;
+    const targetCard = target?.card ?? null;
 
     result = {
       ...result,
@@ -70,8 +67,8 @@ module.exports = {
       discardedCards: [],
       resolved: null,
       oneOffTarget: targetCard,
-      oneOffTargetType: requestedMove.targetType ?? null,
-      oneOffTargetPNum: targetsPlayer(playedCard) ? opponentPNum : null,
+      oneOffTargetType: target?.targetType ?? null,
+      oneOffTargetPNum: playedCard.rank === 4 ? requestedMove.targetPNum : target?.pNum ?? null,
     };
 
     return exits.success(result);

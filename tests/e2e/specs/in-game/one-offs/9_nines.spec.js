@@ -324,7 +324,7 @@ describe('Playing NINES', () => {
       });
 
       // Opponent nines the jack that is now on top of the player's ace
-      cy.playTargetedOneOffOpponent(Card.NINE_OF_HEARTS, Card.JACK_OF_SPADES, 'jack');
+      cy.playTargetedOneOffOpponent(Card.NINE_OF_HEARTS, Card.JACK_OF_SPADES);
       cy.get('[data-cy=cannot-counter-resolve]').click();
 
       assertGameState(0, {
@@ -648,7 +648,7 @@ describe('Playing NINES', () => {
       assertDeckCount(49);
 
       // opponent plays nine to topdeck the player's seven
-      cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.SEVEN_OF_CLUBS, 'point');
+      cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.SEVEN_OF_CLUBS);
 
       // Player resolves
       cy.get('#cannot-counter-dialog').should('be.visible')
@@ -734,7 +734,7 @@ describe('Playing NINES', () => {
         p1FaceCards: [],
       });
 
-      cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.JACK_OF_CLUBS, 'jack');
+      cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.JACK_OF_CLUBS);
 
       // Player resolves
       cy.get('#cannot-counter-dialog').should('be.visible')
@@ -804,7 +804,7 @@ describe('Playing NINES', () => {
       });
 
       // opponent plays nine to topdeck the player's seven
-      cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.SEVEN_OF_CLUBS, 'point');
+      cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.SEVEN_OF_CLUBS);
 
       // Player resolves
       cy.get('#cannot-counter-dialog').should('be.visible')
@@ -881,7 +881,7 @@ describe('Playing NINES', () => {
       assertDeckCount(42);
 
       // Opponent (P0) plays nine targeting player's (P1's) point card
-      cy.playTargetedOneOffOpponent(Card.NINE_OF_SPADES, Card.TEN_OF_CLUBS, 'point');
+      cy.playTargetedOneOffOpponent(Card.NINE_OF_SPADES, Card.TEN_OF_CLUBS);
       cy.get('#cannot-counter-dialog').should('be.visible')
         .get('[data-cy=cannot-counter-resolve]')
         .click();

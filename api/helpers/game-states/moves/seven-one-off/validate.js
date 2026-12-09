@@ -1,6 +1,7 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
+const TargetType = require('../../../../../utils/TargetType.json');
 const BadRequestError = require('../../../../errors/badRequestError');
-const { whoseTurn, defaultOpponentPNum } = require('../../../../../utils/variants');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate sevenOneOff',
@@ -18,6 +19,8 @@ module.exports = {
      * @param { Object } requestedMove - Object describing the request to play one-off via seven
      * @param { String } requestedMove.cardId - Card Played as one-off
      * @param { MoveType.SEVEN_ONE_OFF } requestedMove.moveType - Specifies that this a sevenOneOff move
+     * @param { String } [ requestedMove.targetId ] - Target card of 2's and 9's, on any opponent's board
+     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose hand a 4 discards from. Required for 4's
      */
     requestedMove: {
       type: 'ref',
@@ -45,7 +48,6 @@ module.exports = {
     try {
       const topTwoCards = currentState.deck.slice(0, 2);
       const playedCard = topTwoCards.find(({ id }) => id === requestedMove.cardId);
-      const opponent = currentState.players[defaultOpponentPNum(currentState, playedBy)];
 
       if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
@@ -59,6 +61,11 @@ module.exports = {
         throw new BadRequestError('game.snackbar.seven.pickAndPlay');
       }
 
+      // Twos and nines name a card, whose board says who they target; the rest target nobody
+      if (playedCard.rank !== 4 && requestedMove.targetPNum !== undefined) {
+        throw new BadRequestError('Only a four names a target player');
+      }
+
       switch (playedCard.rank) {
         // Ace and Six are always allowed
         case 1:
@@ -68,23 +75,20 @@ module.exports = {
         // 2 and 9 require legal target
         case 2:
         case 9: {
-          const targetCard = sails.helpers.gameStates.findTargetCard(
-            requestedMove.targetId,
-            requestedMove.targetType,
-            opponent,
-          );
+          const target = sails.helpers.gameStates.locateTarget(currentState, playedBy, requestedMove.targetId);
           // Must have target
-          if (!targetCard) {
-            throw new BadRequestError(`Can't find the ${requestedMove.targetId} on opponent's board`);
+          if (!target) {
+            throw new BadRequestError(`Can't find the ${requestedMove.targetId} on an opponent's board`);
           }
+          const { card: targetCard, targetType, opponent } = target;
 
-          if (playedCard.rank === 2 && ![ 'faceCard', 'jack' ].includes(requestedMove.targetType)) {
+          if (playedCard.rank === 2 && ![ TargetType.faceCard, TargetType.jack ].includes(targetType)) {
             throw new BadRequestError('Twos can only target royals or glasses');
           }
 
           // Only the top attachment can be targeted
           if (
-            requestedMove.targetType === 'jack' &&
+            targetType === TargetType.jack &&
             !sails.helpers.gameStates.isTopJack(requestedMove.targetId, opponent)
           ) {
             throw new BadRequestError('game.snackbar.oneOffs.onlyTopJack');
@@ -122,7 +126,9 @@ module.exports = {
         // Four requires opponent to have cards in hand
         // Fours discard at random, so an empty hand just discards nothing. The arm has to
         // stay: the default below rejects any rank that isn't explicitly allowed here.
+        // The victim must still be an opponent
         case 4:
+          sails.helpers.gameStates.validateTargetPNum(currentState, requestedMove, playedBy);
           return exits.success();
 
         // Five and sevens require cards in deck

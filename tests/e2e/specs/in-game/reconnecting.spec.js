@@ -148,7 +148,7 @@ describe('Reconnecting to a game', () => {
         p1FaceCards: [ Card.KING_OF_CLUBS ],
       });
 
-      cy.playTargetedOneOffOpponent(Card.TWO_OF_CLUBS, Card.KING_OF_CLUBS, 'faceCard');
+      cy.playTargetedOneOffOpponent(Card.TWO_OF_CLUBS, Card.KING_OF_CLUBS);
 
       cy.get('#cannot-counter-dialog').should('be.visible');
 
@@ -268,7 +268,7 @@ describe('Reconnecting to a game', () => {
         .get('[data-cy=cannot-counter-resolve]')
         .click();
       // Opponent plays two of clubs
-      cy.playTargetedOneOffFromSevenOpponent(Card.TWO_OF_CLUBS, Card.KING_OF_CLUBS, 'faceCard');
+      cy.playTargetedOneOffFromSevenOpponent(Card.TWO_OF_CLUBS, Card.KING_OF_CLUBS);
 
       // Player reconnects and cannot counter
       cy.reload();
@@ -374,7 +374,7 @@ describe('Reconnecting to a game', () => {
         p1FaceCards: [ Card.KING_OF_CLUBS ],
       });
 
-      cy.playTargetedOneOffOpponent(Card.TWO_OF_SPADES, Card.KING_OF_CLUBS, 'faceCard');
+      cy.playTargetedOneOffOpponent(Card.TWO_OF_SPADES, Card.KING_OF_CLUBS);
 
       cy.get('#counter-dialog').should('be.visible');
 
@@ -416,7 +416,7 @@ describe('Reconnecting to a game', () => {
         p1FaceCards: [ Card.KING_OF_CLUBS ],
       });
 
-      cy.playTargetedOneOffOpponent(Card.TWO_OF_SPADES, Card.KING_OF_CLUBS, 'faceCard');
+      cy.playTargetedOneOffOpponent(Card.TWO_OF_SPADES, Card.KING_OF_CLUBS);
 
       cy.get('#counter-dialog').should('be.visible');
 
@@ -563,7 +563,7 @@ describe('Reconnecting to a game', () => {
       cy.get('#counter-dialog').should('be.visible')
         .get('[data-cy=decline-counter-resolve]')
         .click();
-      cy.playTargetedOneOffFromSevenOpponent(Card.TWO_OF_CLUBS, Card.KING_OF_CLUBS, 'faceCard');
+      cy.playTargetedOneOffFromSevenOpponent(Card.TWO_OF_CLUBS, Card.KING_OF_CLUBS);
 
       // Reconnect & proceed
       cy.reload();

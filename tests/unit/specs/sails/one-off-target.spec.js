@@ -117,9 +117,9 @@ describe('One-off target player', () => {
     });
 
     it.each([
-      [ 'Two', Card.TWO_OF_CLUBS, { targetId: 'TS', targetType: TargetType.point } ],
-      [ 'Four', Card.FOUR_OF_CLUBS, {} ],
-      [ 'Nine', Card.NINE_OF_CLUBS, { targetId: 'TS', targetType: TargetType.point } ],
+      [ 'Two', Card.TWO_OF_CLUBS, { targetId: 'TS' } ],
+      [ 'Four', Card.FOUR_OF_CLUBS, { targetPNum: 1 } ],
+      [ 'Nine', Card.NINE_OF_CLUBS, { targetId: 'TS' } ],
     ])('Records the opponent as the target of a %s', (_name, card, target) => {
       const move = { moveType: MoveType.ONE_OFF, cardId: card.id, ...target };
       const result = moves.oneOff.execute(casterWith(card), move, 0, [], STANDARD);
@@ -142,7 +142,7 @@ describe('One-off target player', () => {
 
     it('Records the target of a one-off played from the top of the deck with a seven', () => {
       const state = makeState({ oneOff: Card.SEVEN_OF_CLUBS, phase: GamePhase.RESOLVING_SEVEN });
-      const move = { moveType: MoveType.SEVEN_ONE_OFF, cardId: Card.FOUR_OF_HEARTS.id };
+      const move = { moveType: MoveType.SEVEN_ONE_OFF, cardId: Card.FOUR_OF_HEARTS.id, targetPNum: 1 };
       const result = moves.sevenOneOff.execute(state, move, 0, [], STANDARD);
       expect(result.oneOff.id).to.eq('4H');
       expect(result.oneOffTargetPNum).to.eq(1);

@@ -53,7 +53,7 @@ Enum designating which kind of move was made.
 * scuttle  
 * faceCard (king, queen, or glasses eight)  
 * jack  
-* oneOff \- a one-off played from hand. Covers both targeted and untargeted one-offs; targeting is expressed by `targetCard`/`targetType` on the move body rather than by a separate MoveType  
+* oneOff \- a one-off played from hand. Covers both targeted and untargeted one-offs; targeting is expressed by `targetId` (or a four's `targetPNum`) on the move body rather than by a separate MoveType  
 * counter  
 * resolve  
 * fizzle \- a one-off was countered, so it and everything played on it are scrapped  
@@ -345,6 +345,8 @@ module.exports \= async function (req, res) {
 The `validate` helper functions (e.g. `sails.helpers.gameStates.moves.draw.validate()`) will be MoveType-specific utilities that throw errors if the move is illegal e.g. because it is not your turn or because another move e.g. countering is ongoing.  
 
 Every `validate` and `execute` helper takes the same arguments: `currentState`, `requestedMove`, `playedBy`, `priorStates` and a required `ruleSet`, the plain-data rule set from `utils/variants` (resolved from the game with `resolveRuleSet(game)`). There is no default, so a forgotten rule set fails at the call rather than silently applying two-player rules. Read rule values straight off the rule set (e.g. `ruleSet.handLimit`), or through the few lookups in `utils/variants` that carry logic of their own (e.g. `pointsToWin(ruleSet, kingCount)`). Turn order needs no rule set: use `whoseTurn(state)` rather than `turn % 2`, and index players directly with `players[playedBy]`.  
+
+Moves that target a card name only the card, as `targetId`: `jack`, `scuttle`, a Two or Nine `oneOff`, and their `seven*` equivalents. Card ids are unique, so the card alone says which opponent's board it is on and where. Both their validate and execute helpers find it with `sails.helpers.gameStates.locateTarget()`, which searches only the moving player's opponents' boards, so a move can't target its own player's cards. It returns the card and the opponent holding it as live references into the state it searched, so an execute helper passes its clone, never `currentState`. A Four targets a hand rather than a card, so its request names its victim with a required `targetPNum`. The `hasValidMoveBody` policy checks that it is an integer, as it checks the other moves' required fields, and validate checks with `sails.helpers.gameStates.validateTargetPNum()` (an opponent, never yourself) and execute then reads as is; any other one-off rejects a `targetPNum`. The one-off helpers store the target's owner and position as `oneOffTargetPNum` and `oneOffTargetType`, worked out once at cast time, so the resolve helpers needn't search. A `targetType` sent by older clients is ignored.  
 ```javascript
 // api/helpers/game-states/moves/draw/validate.js  
 const GameStatus \= require('../../utils/GameStatus.json');  

@@ -19,7 +19,7 @@ describe('Clean-up of One-Off Targets', () => {
     });
 
     // Opponent plays NINE
-    cy.playTargetedOneOffOpponent(Card.NINE_OF_SPADES, Card.ACE_OF_DIAMONDS, 'point');
+    cy.playTargetedOneOffOpponent(Card.NINE_OF_SPADES, Card.ACE_OF_DIAMONDS);
 
     // Player resolves
     cy.get('#cannot-counter-dialog').should('be.visible')
@@ -65,7 +65,7 @@ describe('Clean-up of One-Off Targets', () => {
     });
 
     // Opponent plays NINE
-    cy.playTargetedOneOffOpponent(Card.NINE_OF_SPADES, Card.QUEEN_OF_HEARTS, 'faceCard');
+    cy.playTargetedOneOffOpponent(Card.NINE_OF_SPADES, Card.QUEEN_OF_HEARTS);
 
     // Player resolves
     cy.get('#cannot-counter-dialog')
@@ -131,7 +131,7 @@ describe('Clean-up of One-Off Targets', () => {
     });
 
     // Opponent plays TWO
-    cy.playTargetedOneOffOpponent(Card.TWO_OF_SPADES, Card.JACK_OF_CLUBS, 'jack');
+    cy.playTargetedOneOffOpponent(Card.TWO_OF_SPADES, Card.JACK_OF_CLUBS);
 
     // Player resolves
     cy.get('#cannot-counter-dialog')
@@ -178,7 +178,7 @@ describe('Clean-up of One-Off Targets', () => {
     });
 
     // Opponent plays NINE
-    cy.playTargetedOneOffOpponent(Card.NINE_OF_SPADES, Card.ACE_OF_DIAMONDS, 'point');
+    cy.playTargetedOneOffOpponent(Card.NINE_OF_SPADES, Card.ACE_OF_DIAMONDS);
 
     // Player counters
     cy.get('#counter-dialog').should('be.visible')

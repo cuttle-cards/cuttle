@@ -1,5 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { defaultOpponentPNum } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Play a Jack via a seven',
@@ -46,7 +45,8 @@ module.exports = {
     const { cardId, targetId } = requestedMove;
 
     const player = result.players[playedBy];
-    const opponent = result.players[defaultOpponentPNum(result, playedBy)];
+    // Located in result, so the opponent is the one this move changes
+    const { opponent } = sails.helpers.gameStates.locateTarget(result, playedBy, targetId);
 
     const cardIndex = result.deck.findIndex(({ id }) => id === cardId);
     const targetIndex = opponent.points.findIndex(({ id }) => id === targetId);

@@ -7,7 +7,7 @@ import {
   CUTTHROAT,
   whoseTurn,
   opponentsOf,
-  defaultOpponentPNum,
+  soleOpponentPNum,
 } from '../../../../utils/variants';
 
 // Three players under otherwise standard rules, so these tests isolate the player count from
@@ -100,14 +100,16 @@ const scenarios = [
     moveType: MoveType.RESOLVE,
     deck: [ Card.TEN_OF_SPADES, Card.JACK_OF_SPADES, Card.FOUR_OF_SPADES ],
   }),
-  // Both revealed cards are jacks, and p0's default opponent has a queen, so neither can be played
+  // Both revealed cards are jacks, and both of p0's opponents have a queen, so neither can be played
   threePlayerState({
     phase: GamePhase.RESOLVING_SEVEN,
     oneOff: Card.SEVEN_OF_SPADES,
     moveType: MoveType.RESOLVE,
     deck: [ Card.JACK_OF_SPADES, Card.JACK_OF_HEARTS, Card.FOUR_OF_SPADES ],
-    players: threePlayerState().players.map((player, pNum) =>
-      (pNum === 1 ? { ...player, faceCards: [ Card.QUEEN_OF_SPADES ] } : player)),
+    players: threePlayerState().players.map((player, pNum) => {
+      const queen = [ null, Card.QUEEN_OF_SPADES, Card.QUEEN_OF_CLUBS ][pNum];
+      return queen ? { ...player, faceCards: [ ...player.faceCards, queen ] } : player;
+    }),
   }),
   threePlayerState({
     phase: GamePhase.RESOLVING_FOUR_REVEAL,
@@ -159,9 +161,11 @@ describe('GameState players array', () => {
       expect(opponentsOf(threePlayerState(), 1)).to.deep.eq([ 0, 2 ]);
     });
 
-    it('Defaults the opponent to the next player clockwise', () => {
-      const state = threePlayerState();
-      expect([ 0, 1, 2 ].map((pNum) => defaultOpponentPNum(state, pNum))).to.deep.eq([ 1, 2, 0 ]);
+    it('Names a sole opponent only when there is one', () => {
+      expect(soleOpponentPNum(threePlayerState(), 1)).to.eq(null);
+      const twoPlayers = threePlayerState();
+      twoPlayers.players.pop();
+      expect([ 0, 1 ].map((pNum) => soleOpponentPNum(twoPlayers, pNum))).to.deep.eq([ 1, 0 ]);
     });
   });
 
@@ -221,7 +225,7 @@ describe('GameState players array', () => {
       expect([ ...executedMoveTypes ].sort()).to.deep.eq([ ...playerMoveTypes ].sort());
     });
 
-    it('Lets a jack steal from the next player clockwise, so tests can chain steals across three players', () => {
+    it('Lets a jack steal from whichever opponent holds its target, so tests can chain steals across three players', () => {
       const tenOfHearts = Card.TEN_OF_HEARTS;
       const base = threePlayerState({ turn: 2 });
       base.players[0].points = [ tenOfHearts ];

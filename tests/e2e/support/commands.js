@@ -394,24 +394,33 @@ Cypress.Commands.add('scuttleOpponent', (card, target, gameId = null) => {
   }, 'POST', gameId);
 });
 
+/**
+ * Yields body, naming the player as the victim when the opponent plays a four: the player is the
+ * opponent's only opponent, and their page holds their pNum
+ */
+const withFourTarget = (card, body) =>
+  card.rank === 4
+    ? cy.window()
+      .its('cuttle.gameStore.myPNum')
+      .then((targetPNum) => ({ ...body, targetPNum }))
+    : cy.wrap(body, { log: false });
+
 Cypress.Commands.add('playOneOffOpponent', (card, gameId = null) => {
   if (!hasValidSuitAndRank(card)) {
     throw new Error(`Cannot play one-off as opponent with invalid card ${card}`);
   }
 
   const moveType = MoveType.ONE_OFF;
-  cy.makeSocketRequest('game', 'untargetedOneOff', {
-    moveType,
-    cardId: card.id,
-  }, 'POST', gameId);
+  withFourTarget(card, { moveType, cardId: card.id }).then((body) => {
+    cy.makeSocketRequest('game', 'untargetedOneOff', body, 'POST', gameId);
+  });
 });
 
 /**
  * @param card {suit: number, rank: number}
- * @param target {suit: number, rank: number}
- * @param targetType string 'faceCard' | 'point' | 'jack'
+ * @param target {suit: number, rank: number} - the opponent's target, on the player's board
  */
-Cypress.Commands.add('playTargetedOneOffOpponent', (card, target, targetType) => {
+Cypress.Commands.add('playTargetedOneOffOpponent', (card, target) => {
   if (!hasValidSuitAndRank(card)) {
     throw new Error(`Cannot play targeted one-off with invalid card ${card}`);
   }
@@ -425,7 +434,6 @@ Cypress.Commands.add('playTargetedOneOffOpponent', (card, target, targetType) =>
     moveType,
     targetId: target.id,
     cardId: card.id,
-    targetType,
   });
 });
 
@@ -620,14 +628,12 @@ Cypress.Commands.add('playOneOffFromSevenOpponent', (card) => {
     message: printCard(card),
   });
 
-  const cardId = card.id;
-  cy.makeSocketRequest('game', 'seven/untargetedOneOff', {
-    moveType: MoveType.SEVEN_ONE_OFF,
-    cardId,
+  withFourTarget(card, { moveType: MoveType.SEVEN_ONE_OFF, cardId: card.id }).then((body) => {
+    cy.makeSocketRequest('game', 'seven/untargetedOneOff', body);
   });
 });
 
-Cypress.Commands.add('playTargetedOneOffFromSevenOpponent', (card, target, targetType) => {
+Cypress.Commands.add('playTargetedOneOffFromSevenOpponent', (card, target) => {
   if (!hasValidSuitAndRank(card)) {
     throw new Error(`Cannot play targeted one-off via seven with invalid card ${card}`);
   }
@@ -646,7 +652,6 @@ Cypress.Commands.add('playTargetedOneOffFromSevenOpponent', (card, target, targe
     moveType: MoveType.SEVEN_ONE_OFF,
     cardId,
     targetId,
-    targetType,
   });
 });
 
