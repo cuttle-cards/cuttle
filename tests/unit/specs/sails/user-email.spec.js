@@ -294,6 +294,32 @@ describe('User preferred email', () => {
     const secondRace = await Promise.all([ sendCode(), sendCode(), sendCode() ]);
     expect(secondRace.filter((res) => res.statusCode === 200)).toHaveLength(1);
     expect(secondRace.filter((res) => res.statusCode === 429)).toHaveLength(2);
+    // Requests that lose the race give back the send they reserved against the daily cap
+    expect(await EmailSend.count({})).toBe(2);
+  });
+
+  it('Does not let parallel requests exceed the daily cap', async () => {
+    const agents = [];
+    for (let i = 0; i < 5; i++) {
+      agents.push((await signup(`user${i}`)).agent);
+    }
+    const previousCap = process.env.EMAIL_SEND_DAILY_CAP;
+    process.env.EMAIL_SEND_DAILY_CAP = '2';
+    try {
+      const results = await Promise.all(agents.map((agent, i) =>
+        agent.post('/api/user/email/request-code').send({ email: `user${i}@example.com` })));
+      const sent = results.filter((res) => res.statusCode === 200);
+      expect(sent.length).toBeLessThanOrEqual(2);
+      expect(results.filter((res) => res.statusCode === 503)).toHaveLength(results.length - sent.length);
+      // Only sends that went out stay reserved
+      expect(await EmailSend.count({})).toBe(sent.length);
+    } finally {
+      if (previousCap === undefined) {
+        delete process.env.EMAIL_SEND_DAILY_CAP;
+      } else {
+        process.env.EMAIL_SEND_DAILY_CAP = previousCap;
+      }
+    }
   });
 
   it('Does not allow parallel guesses past the attempt limit', async () => {

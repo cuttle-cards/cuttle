@@ -45,15 +45,23 @@ module.exports = async function (req, res) {
     }
 
     // Stop all sends once the daily cap is reached, before the provider cuts us off and before
-    // more unwanted emails go out
+    // more unwanted emails go out. Reserve this send first, then count: each request's count
+    // includes its own row and every row reserved before it, so parallel requests can't all see
+    // room under the cap and overshoot it
     const dailyCap = Number(process.env.EMAIL_SEND_DAILY_CAP) || DEFAULT_DAILY_SEND_CAP;
     const windowStart = now.subtract(24, 'hour').toDate();
     await EmailSend.destroy({ createdAt: { '<': windowStart } });
+    const sendLog = await EmailSend.create({ user: userId }).fetch();
     const sentToday = await EmailSend.count({ createdAt: { '>=': windowStart } });
-    if (sentToday >= dailyCap) {
-      sails.log.error(`Verification emails paused: ${sentToday} sent in the last 24 hours (cap ${dailyCap})`);
+    if (sentToday > dailyCap) {
+      await EmailSend.destroyOne({ id: sendLog.id });
+      sails.log.error(`Verification emails paused: ${sentToday - 1} sent in the last 24 hours (cap ${dailyCap})`);
       return res.status(503).json({ message: 'emailPreference.error.sendingPaused' });
     }
+
+    // Give the reserved send back unless a code actually goes out. This happens before responding,
+    // so a rejected request never still counts against the cap
+    const releaseSend = () => EmailSend.destroyOne({ id: sendLog.id });
 
     const code = crypto.randomInt(0, 1_000_000).toString()
       .padStart(6, '0');
@@ -71,27 +79,32 @@ module.exports = async function (req, res) {
     // Claim the cooldown before sending. Every send writes a new code hash, so the update only
     // matches if no parallel request has sent a code since we read the row
     let claimed;
-    if (userEmail) {
-      claimed = await UserEmail.updateOne({ id: userEmail.id, verificationCode: userEmail.verificationCode })
-        .set(updates);
-    } else {
-      try {
-        claimed = await UserEmail.create({ user: userId, ...updates }).fetch();
-      } catch (err) {
-        // A parallel request created this user's row first
-        if (err.code !== 'E_UNIQUE') {
-          throw err;
+    try {
+      if (userEmail) {
+        claimed = await UserEmail.updateOne({ id: userEmail.id, verificationCode: userEmail.verificationCode })
+          .set(updates);
+      } else {
+        try {
+          claimed = await UserEmail.create({ user: userId, ...updates }).fetch();
+        } catch (err) {
+          // A parallel request created this user's row first
+          if (err.code !== 'E_UNIQUE') {
+            throw err;
+          }
         }
       }
+    } catch (err) {
+      await releaseSend();
+      throw err;
     }
     if (!claimed) {
+      await releaseSend();
       return res.status(429).json({
         message: 'emailPreference.error.tooManyRequests',
         retryAfter: cooldownAfter(unverifiedSends + 1),
       });
     }
 
-    const sendLog = await EmailSend.create({ user: userId }).fetch();
     try {
       await sails.helpers.email.sendVerificationEmail(email, code);
     } catch (err) {
@@ -100,7 +113,7 @@ module.exports = async function (req, res) {
       // leaving the hash in place keeps the claim above guarding parallel requests
       await UserEmail.updateOne({ id: claimed.id, verificationCode: claimed.verificationCode })
         .set({ codeSentAt: null, unverifiedSends });
-      await EmailSend.destroyOne({ id: sendLog.id });
+      await releaseSend();
       throw err;
     }
 
