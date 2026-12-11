@@ -69,8 +69,8 @@ and 4h.
 - [**4a** — seat-based board and target picker](#4a-seat-based-board-and-target-picker) ([#1508](https://github.com/cuttle-cards/cuttle/issues/1508)): a three-seat board, and a picker for
   choosing which opponent a targeted card hits. Tracks the five PRs that deliver it:
   - [**4a-1** — store and payload for three seats](#4a-1-store-and-payload-for-three-seats) ([#1539](https://github.com/cuttle-cards/cuttle/issues/1539)): a second
-    opponent in the client store, and the rule set, the Four's target and the third seat's
-    readiness in the payload.
+    opponent in the client store; the rule set on every game sent to the client; and the Four's
+    target and the third seat's readiness in the payload.
   - [**4a-2** — three-player e2e harness](#4a-2-three-player-e2e-harness) ([#1540](https://github.com/cuttle-cards/cuttle/issues/1540)): Cypress commands and assertions
     that set up, drive and check a three-player game.
   - [**4a-3** — seat-based board](#4a-3-seat-based-board) ([#1541](https://github.com/cuttle-cards/cuttle/issues/1541)): the board with two opponent seats, and card
@@ -87,8 +87,8 @@ and 4h.
   and playing a joker from your hand.
 - [**4f** — rules page lines](#4f-rules-page-lines) ([#1513](https://github.com/cuttle-cards/cuttle/issues/1513)): explain glasses, the empty deck and jokers for cutthroat,
   in all five locales.
-- [**4g** — three-player lobby and game creation](#4g-three-player-lobby-and-game-creation) ([#1544](https://github.com/cuttle-cards/cuttle/issues/1544)): create a three-player
-  game from the home page, and show three seats in the lobby.
+- [**4g** — three-player lobby and game creation](#4g-three-player-lobby-and-game-creation) ([#1544](https://github.com/cuttle-cards/cuttle/issues/1544)): create and join a
+  three-player game from the home page, show each game's rules, and show three seats in the lobby.
 - [**4h** — spectate from any seat](#4h-spectate-from-any-seat) ([#1545](https://github.com/cuttle-cards/cuttle/issues/1545)): let spectators watch a three-player game
   from any of the three seats. Lands after the first release.
 
@@ -1411,11 +1411,21 @@ two-player games onto it is a separate decision, for later.
   cutthroat game shows 21-point goals and an 8-card hand limit. Send the resolved rule set, which
   is pure data (see [Composing orthogonal variants](#composing-orthogonal-variants)), and have
   `ruleSet` read it. `pointsToWin`, `handLimit` and `ScoreGoalToolTip` already read the rule set,
-  so they follow.
+  so they follow. The rule set is sent whole, `deckIds` included (well under a kilobyte), rather
+  than derived on the client from the player count: no flag is toggleable yet, so today the player
+  count would be enough, but a client lookup would silently go wrong once one is, and the server
+  has already resolved it.
 - **`oneOffTargetPNum`.** Unpack computes it but `create-socket-events.js` does not copy it onto
   `game`. The counter and Four dialogs (4a-4) need it to name the victim.
 - **`p2Ready`.** The payload carries `p0Ready`/`p1Ready` only. Rematch flags stay two-seat, since
   rematch is deferred (2d).
+
+**The rule set goes wherever a game does.** Not just the in-game payload: every response and
+event that hands the client a game carries its resolved rule set, so the client never has to work
+one out. Today those are the socket payload (`create-socket-events.js`), `get-game.js`'s lobby
+response before the game starts (lines 55-61, the raw game), the open-games list
+(`find-open-games.js`) and the `gameCreated` broadcast (`create.js:18-24`). The lobby and the
+home-page list (4g) read seats and rules from it.
 
 **Store.** Add `opponents[]`: every other player, in clockwise order from you, so `opponents[0]` is
 the next to act after you. Keep `opponent` as an alias for `opponents[0]`, which is the sole
@@ -1434,7 +1444,8 @@ the two-player arithmetic:
 three-player payload show `opponents[]` in clockwise order, `isPlayersTurn` true for exactly one
 seat per turn, the cutthroat rule set's goals and hand limit, and a scuttle animating out of the
 right opponent's points; a two-player payload gives `opponents.length === 1` and
-`opponent === opponents[0]`.
+`opponent === opponents[0]`; the socket payload, the lobby's `get-game` response, the open-games
+list and the `gameCreated` broadcast each carry the game's resolved rule set.
 
 **Depends on:** nothing open.
 
@@ -1583,23 +1594,31 @@ All in the `3Players` section, across all five locale files:
 #### 4g. Three-player lobby and game creation
 
 Found while planning 4a: the server has accepted three-player games since 2a, but nothing in the
-client can create or ready one, so without this item nobody can start a game.
+client can create, find or ready one, so without this item nobody can start a game. Seats and rules
+come from the rule set each game carries (4a-1), never from a hard-coded two.
 
 - **Creation.** `CreateGameDialog.vue` sends `isRanked` and no player count. It gains a choice of
-  two or three players. Ranked is not offered for three, using `canBeRanked` from
+  two or three players. Ranked is offered only for two, the same rule as `canBeRanked` in
   `utils/variants`; the server already rejects it (2a), so this is presentation only.
+- **The home-page list.** `GameListItem.vue` shows `numPlayers / 2` (line 179) and counts a game as
+  full at two players (183), so the third player could never join from the list. It reads the seat
+  count from the game's rule set. Each game also shows its rules, so a player can see what they
+  are joining before they join: at least the player count and that it is cutthroat, with the win
+  thresholds, hand limit and jokers a click or hover away.
 - **Lobby.** `LobbyView.vue` shows two `PlayerReadyIndicator`s, "you" and `opponentUsername`
   (lines 12-30), and `iAmReady` is `myPNum === 0 ? p0Ready : p1Ready` (127-129). It shows one
   indicator per seat, readiness per seat from 4a-1's `p2Ready`, and plays the join and leave sound
-  for any seat.
+  for any seat. It shows the game's rules the same way the home-page list does.
 - **Waiting to start.** `GameOverlays.vue:194` waits on `p0Ready && p1Ready`; it waits on every
   seat.
 
-**Acceptance criteria:** three users create, join and ready a three-player game from the UI, and it
-starts; the ranked toggle is unavailable for three players; two-player creation and the lobby are
-unchanged.
+**Acceptance criteria:** three users create, find, join and ready a three-player game from the UI,
+and it starts; the home-page list shows a three-player game's seats as `n / 3` and its rules, and
+lets a third player join; the ranked toggle is unavailable for three players; two-player creation,
+the list and the lobby are otherwise unchanged.
 
-**Depends on:** 4a-1, for the store's seats and `p2Ready`.
+**Depends on:** 4a-1, for the store's seats, `p2Ready`, and the rule set on the lobby and list
+responses.
 
 #### 4h. Spectate from any seat
 
