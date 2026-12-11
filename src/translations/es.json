@@ -324,7 +324,7 @@
         "playFromHand": "Solo puedes jugar una carta que se encuentre en tu mano",
         "counterWithTwoOnly": "Solo puedes contrarrestar con un Dos",
         "blockedByQueen": "La Reina de tu oponente evita que puedas seleccionar como objetivo sus otras cartas",
-        "blockedByMultipleQueens": "No puedes jugar una carta de habilidad única con objetivo (Dos, Nueve) cuando tu oponente tiene más de una reina",
+        "blockedByMultipleQueens": "No puedes seleccionar las cartas de tu oponente mientras tenga más de una reina",
         "notInMainPhase": "Solo puedes hacer eso en la fase principal"
       },
       "draw": {
@@ -344,6 +344,10 @@
         "stealOnlyWithJack": "Solo puedes robar los puntos de tu oponente con una Sota",
         "stealOnlyPointCards": "Solo puedes robar las cartas de puntos de tu oponente",
         "noJackWithQueen": "No puedes usar una Sota mientras tu oponente tiene una Reina."
+      },
+      "joker": {
+        "stealOnlyWithJoker": "Solo puedes robar una Figura con un comodín",
+        "stealOnlyRoyals": "Un comodín solo puede robar una Figura de un oponente, o la Jota o el comodín superior de una pila"
       },
       "scuttle": {
         "rankTooLow": "Solo puedes hundir si el rango de tu carta es mayor, o si el rango es igual y tu palo es mayor (Tréboles < Diamantes < Corazones < Picas)",
@@ -389,10 +393,10 @@
           "oneCardInDeck": "No puedes jugar un 7 como carta de habilidad única si es la última carta del mazo",
           "pickAndPlay": "Solo puedes jugar las cartas superiores del mazo mientras se resuelve un Siete",
           "wrongPhase": "No puedes jugar desde el mazo en este momento",
-          "mustBeDoubleJacks": "No puedes descartar desde un siete a menos que ambas cartas sean jotas",
-          "jacksMustBeUnplayable": "No puedes descartar porque las jotas se pueden jugar"
+          "mustBeDoubleJacks": "No puedes descartar desde un siete a menos que ambas cartas sean jotas o comodines",
+          "jacksMustBeUnplayable": "No puedes descartar porque una de las cartas se puede jugar"
         },
-        "onlyTopJack": "Solo puedes seleccionar la Jota superior de una pila"
+        "onlyTopJack": "Solo puedes seleccionar la Jota o el comodín superior de una pila"
       }
     }
   },

@@ -190,7 +190,7 @@ module.exports = {
     oneOffTargetType: {
       type: 'string',
       allowNull: true,
-      isIn: [ 'point', 'jack', 'faceCard' ],
+      isIn: [ 'point', 'jack', 'faceCard', 'joker' ],
     },
     // Player the pending one-off targets, when it targets one (a Two, Four or Nine). Rows written
     // before this column existed read it as null; unpack fills in the two-player answer

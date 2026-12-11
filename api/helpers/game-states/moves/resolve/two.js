@@ -1,5 +1,5 @@
 const TargetType = require('../../../../../utils/TargetType.json');
-const { controllerOf } = require('../../../../../utils/game-utils');
+const { controllerOf, findStack } = require('../../../../../utils/game-utils');
 module.exports = {
   friendlyName: 'Resolve Two One-Off',
 
@@ -20,53 +20,34 @@ module.exports = {
 
     const opponent = result.players[result.oneOffTargetPNum];
 
-    // Checks if target card is facecard or jack
-    if (result.oneOffTargetType === TargetType.jack) {
+    // Checks if target card is a stealer (jack or joker) or a face card
+    if ([ TargetType.jack, TargetType.joker ].includes(result.oneOffTargetType)) {
+      const stack = findStack(opponent, result.targetCard.id);
 
-      let pointCard = null;  // To store the point card when found
-      let pointIndex = -1;   // To store the index of the point card in opponent's points
-      let jackIndex = -1;    // To store the index of the jack in the point card's attachments
-      
-      // Loop through the opponent's points
-      for (let i = 0; i < opponent.points.length; i++) {
-        const card = opponent.points[i];
-      
-        // Loop through the card's attachments to find the jack
-        for (let j = 0; j < card.attachments.length; j++) {
-          if (card.attachments[j].id === result.targetCard.id) {
-            // Jack found, store the indices and the card
-            pointIndex = i;
-            jackIndex = j;
-            pointCard = card;
-            break; // Exit inner loop once jack is found
-          }
-        }
-      
-        // Exit outer loop once both point and jack are found
-        if (pointCard) {
-          break;
-        }
+      if (stack) {
+        const { column, index, base } = stack;
+        // Remove the stack from the opponent's field
+        opponent[column].splice(index, 1);
+
+        // Both one-off validators reject any stealer that isn't the top of its stack,
+        // so the targeted stealer is the last attachment
+        base.attachments.pop();
+
+        // Return the base to the next stealer down, or to its owner
+        result.players[controllerOf(base)][column].push(base);
       }
-      
-      // If a point card with the jack was found
-      if (pointCard) {
-        // Remove the point card from the opponent's points (p1)
-        opponent.points.splice(pointIndex, 1);
-      
-        // Remove the jack from the point card's attachments
-        pointCard.attachments.splice(jackIndex, 1); // Remove the attachment by index
-      
-        // Return the point card to the next stealer down, or to its owner
-        result.players[controllerOf(pointCard)].points.push(pointCard);
-      }
+      // add target card in scrap
+      result.scrap.push(result.targetCard);
     } else {
-      // remove target card from opponent hand 
-      const targetPlayedIndex = opponent.faceCards.findIndex(({ id }) => id === result.targetCard.id);
-      opponent.faceCards.splice(targetPlayedIndex, 1);
+      // Scrap the face card along with any stealers on it
+      const targetIndex = opponent.faceCards.findIndex(({ id }) => id === result.targetCard.id);
+      // Sanity check: targets can't disappear mid-resolution, but no-op rather than splice(-1)
+      if (targetIndex >= 0) {
+        const [ targetCard ] = opponent.faceCards.splice(targetIndex, 1);
+        result.scrap.push({ ...targetCard, attachments: [] }, ...targetCard.attachments);
+      }
     }
-    // add target card in scrap
-    result.scrap.push(result.targetCard);
-    
+
     return exits.success(result);
   },
 };

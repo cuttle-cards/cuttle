@@ -30,7 +30,7 @@ module.exports = {
   },
   sync: true,
   /**
-   * @returns {{ pNum: number, opponent: Player, card: Card, targetType: 'point' | 'faceCard' | 'jack' } | null}
+   * @returns {{ pNum: number, opponent: Player, card: Card, targetType: TargetType } | null}
    */
   fn: ({ currentState, playedBy, targetId }, exits) => {
     if (typeof targetId !== 'string') {

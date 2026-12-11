@@ -49,10 +49,8 @@ module.exports = {
     // A card that moves from the field or scrap into a hand or the deck was seen on its way there,
     // e.g. picked from the scrap with a three or returned to the deck with a nine
     const publicIds = new Set([
-      ...previousState.players.flatMap(({ points, faceCards }) => [
-        ...points.flatMap((card) => [ card, ...(card.attachments ?? []) ]),
-        ...faceCards,
-      ]),
+      ...previousState.players.flatMap(({ points, faceCards }) =>
+        [ ...points, ...faceCards ].flatMap((card) => [ card, ...(card.attachments ?? []) ])),
       ...previousState.scrap,
       ...previousState.twos,
       ...(previousState.oneOff ? [ previousState.oneOff ] : []),
