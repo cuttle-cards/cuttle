@@ -1348,8 +1348,9 @@ representation can express but the rules can't reach: a stealer that isn't a jac
 stealer with stealers of its own, a jack on a face card, and a joker directly on an unstolen point
 card. `hasValidMoveBody` checks ids against every id in any variant, `DeckIds` plus `JokerIds`,
 since it runs before the game is loaded; it rejected jokers anywhere before 3d, including discards
-to the hand limit. The joker log lines find the victim in the previous row, since `get-log.js` still
-derives `opponent` by alternation for every other line.
+to the hand limit. The joker log lines read the victim off the row's own stack: the owner of the
+stealer beneath the joker, or of the base when there is none, which pack always records (1a).
+`get-log.js` still derives `opponent` by alternation for every other line (#1536).
 
 ### Phase 4 — client
 

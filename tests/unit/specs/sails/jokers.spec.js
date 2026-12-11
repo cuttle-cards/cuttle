@@ -502,20 +502,30 @@ describe('Jokers', () => {
   });
 
   describe('Log', () => {
-    it('Names the player the joker stole from', () => {
-      const before = makeState({ players: boards({ hand: [ Card.RED_JOKER ], p1: p1JackedTen, p2: p2JokeredKing }) });
-      const after = execute(before, joker('XB'));
-      const log = gameStates.getLog({
+    // The log line for a joker played on targetId, from the row it writes alone
+    const logLine = (opponents, targetId) => {
+      const row = gameStates.packGamestate(execute(
+        makeState({ players: boards({ hand: [ Card.RED_JOKER ], ...opponents }) }),
+        joker(targetId),
+      ));
+      const [ line ] = gameStates.getLog({
         p0: { username: 'thief' },
-        p1: { username: 'bystander' },
-        p2: { username: 'victim' },
+        p1: { username: 'p1' },
+        p2: { username: 'p2' },
         rulesVersion: '6.0.0',
-        gameStates: [
-          gameStates.packGamestate(before),
-          { ...gameStates.packGamestate(after), moveType: MoveType.JOKER, playedBy: 0 },
-        ],
+        gameStates: [ row ],
       });
-      expect(log.at(-1)).to.eq('thief stole victim\'s Black Joker with the Red Joker.');
+      return line;
+    };
+
+    it('Names the owner of the stealer the joker covered', () => {
+      // p2's joker held p1's king, so p2 is the victim rather than the king's owner
+      expect(logLine({ p2: p2JokeredKing }, 'XB')).to.eq('thief stole p2\'s Black Joker with the Red Joker.');
+    });
+
+    it('Names the owner of an unstolen Royal', () => {
+      expect(logLine({ p2: { faceCards: [ owned(Card.KING_OF_HEARTS, 2) ] } }, 'KH'))
+        .to.eq('thief stole p2\'s K♥️ with the Red Joker.');
     });
   });
 });
