@@ -1427,25 +1427,53 @@ response before the game starts (lines 55-61, the raw game), the open-games list
 (`find-open-games.js`) and the `gameCreated` broadcast (`create.js:18-24`). The lobby and the
 home-page list (4g) read seats and rules from it.
 
-**Store.** Add `opponents[]`: every other player, in clockwise order from you, so `opponents[0]` is
-the next to act after you. Keep `opponent` as an alias for `opponents[0]`, which is the sole
-opponent at two players, so the two-player board and its overlays keep working unchanged. Replace
-the two-player arithmetic:
+**Store (decided): one store, for any number of players.** The state is the same in both
+variants, and almost every getter is the same logic with one opponent or two, so the store is
+generalized rather than split per player count, just as the server shares its engine and forks only
+the view. Splitting it would make every one of its 29 consumers, from the socket handlers to
+Cypress's `window.cuttle.gameStore`, choose a store before the player count is known.
 
-- `opponentPNum` (`game.js:186`, `(myPNum + 1) % 2`) goes, in favour of `opponents[]`.
+- Add `opponents[]`: every other player, in clockwise order from you, so `opponents[0]` is the next
+  to act after you.
+- Anything about one player is a lookup by seat, such as `pointTotalOf(pNum)`,
+  `queenCountOf(pNum)` and `pointsToWinFor(pNum)`, which the three-player board's seats call with
+  their own pNum.
 - `isPlayersTurn` (`game.js:205`, `turn % 2`) becomes `whoseTurn` (`turn % players.length`), as
   the server already does. Every phase getter for the Three, Four, Five, Seven and hand limit is
   built on it.
 - `processScuttle` (`game.js:442`) finds its victim with `(playedBy + 1) % 2`; take it from the
-  board the target card was on.
-- `opponentIsReady` and `findFieldZone` generalize from p0/p1 to every seat.
+  board the target card was on. `showOpponentDiscards` (`game.js:608-627`) animates the Four's
+  victim's hand rather than `opponent`'s.
+- `opponentJoined`/`opponentLeft` (`game.js:360-421`) become per-seat `playerJoined`/`playerLeft`,
+  and `opponentIsReady` and `findFieldZone` generalize from p0/p1 to every seat.
 
-**Acceptance criteria:** the existing unit and e2e suites pass unchanged; client unit tests over a
-three-player payload show `opponents[]` in clockwise order, `isPlayersTurn` true for exactly one
+**The single-opponent conveniences leave the store (decided).** `opponent`, `opponentPNum`,
+`opponentUsername`, `opponentPointTotal`, `opponentQueenCount` and `opponentIsReady` are a
+two-player view's way of reading the store, so the existing `GameView.vue` defines them as
+computeds over `opponents[0]`, the sole opponent at two players, and passes them as props to the
+children that use them (`GameOverlays`, `MoveChoiceOverlay`, `GameDialogs` and the counter and
+Four dialogs), as it already passes `opponentQueenCount` to `MoveChoiceOverlay`. Components both
+boards render take what they need as props, so each board supplies its own values. Outside the
+game view:
+
+- The two-player lobby (`LobbyView.vue:12-30`) reads its one other seat locally until 4g gives it
+  every seat.
+- The game-over dialog (`gameOver/composables/playerData.js`, `GameOverDialog.vue`,
+  `MatchStatusBanner.vue`) is two-player only until 4b, and reads its opponent locally too.
+- The rematch getters (`iWantRematch`, `opponentWantsRematch`, `opponentDeclinedRematch`) stay as
+  they are: rematch is deferred (2d) and two-player only.
+
+Three e2e files read these getters off `window.cuttle.gameStore` and change to read the player by
+seat: `support/helpers.js:728`, `one-offs/0_countering.spec.js` (five reads of `opponentUsername`)
+and `game-over/rematch.spec.js:283`.
+
+**Acceptance criteria:** the existing unit and e2e suites pass, changed only where they read the
+removed getters off the store; the store exposes no single-opponent getter; client unit tests over
+a three-player payload show `opponents[]` in clockwise order, `isPlayersTurn` true for exactly one
 seat per turn, the cutthroat rule set's goals and hand limit, and a scuttle animating out of the
-right opponent's points; a two-player payload gives `opponents.length === 1` and
-`opponent === opponents[0]`; the socket payload, the lobby's `get-game` response, the open-games
-list and the `gameCreated` broadcast each carry the game's resolved rule set.
+right opponent's points; a two-player payload gives `opponents.length === 1`; the socket payload,
+the lobby's `get-game` response, the open-games list and the `gameCreated` broadcast each carry the
+game's resolved rule set.
 
 **Depends on:** nothing open.
 
