@@ -1445,7 +1445,12 @@ Cypress's `window.cuttle.gameStore`, choose a store before the player count is k
   board the target card was on. `showOpponentDiscards` (`game.js:608-627`) animates the Four's
   victim's hand rather than `opponent`'s.
 - `opponentJoined`/`opponentLeft` (`game.js:360-421`) become per-seat `playerJoined`/`playerLeft`,
-  and `opponentIsReady` and `findFieldZone` generalize from p0/p1 to every seat.
+  and `opponentIsReady` and `findFieldZone` generalize from p0/p1 to every seat. Leaving needs the
+  seat from the server: `leave-lobby.js:35` sends `leftGame` with only the game id, and
+  `opponentLeft` assumes the opponent left and keeps only you in `players`, which at three seats
+  would also drop the opponent who stayed. `leftGame` carries the leaver's `pNum`, as `join` already
+  does (`join.js:78`), and `handleLeftGame` (`gameListEvents.js:37-45`) passes it to
+  `playerLeft(pNum)`, which removes that seat's player and clears its readiness.
 
 **The single-opponent conveniences leave the store (decided).** `opponent`, `opponentPNum`,
 `opponentUsername`, `opponentPointTotal`, `opponentQueenCount` and `opponentIsReady` are a
@@ -1471,7 +1476,8 @@ and `game-over/rematch.spec.js:283`.
 removed getters off the store; the store exposes no single-opponent getter; client unit tests over
 a three-player payload show `opponents[]` in clockwise order, `isPlayersTurn` true for exactly one
 seat per turn, the cutthroat rule set's goals and hand limit, and a scuttle animating out of the
-right opponent's points; a two-player payload gives `opponents.length === 1`; the socket payload,
+right opponent's points; a `leftGame` from one of two opponents removes only that seat and its
+readiness; a two-player payload gives `opponents.length === 1`; the socket payload,
 the lobby's `get-game` response, the open-games list and the `gameCreated` broadcast each carry the
 game's resolved rule set.
 
