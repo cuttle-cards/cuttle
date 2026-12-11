@@ -44,6 +44,18 @@ module.exports = {
         return `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`;
       };
 
+      // The player a joker stole from: whoever controlled its stack before it landed on top, i.e. the
+      // owner of the stealer beneath it, or of the base when there is none. The column records every
+      // owner in a stack but the top stealer's, so this row alone says who it was
+      const getJokerVictim = () => {
+        const jokerId = playedCardObj.id;
+        const stack = [ ...row[`p${row.playedBy}Points`], ...row[`p${row.playedBy}FaceCards`] ]
+          .map((card) => convertStrToCard(card))
+          .find(({ attachments }) => attachments.at(-1)?.id === jokerId);
+        const victim = stack?.attachments.at(-2)?.owner ?? stack?.owner;
+        return game[`p${victim}`]?.username;
+      };
+
       const getResolveFiveMessage = () => {
         const previousRow = game.gameStates[i - 1] ?? null;
         let amountOfCardsDrawn =
@@ -73,6 +85,9 @@ module.exports = {
 
         case MoveType.JACK:
           return `${player} stole ${opponent}'s ${targetCardName} with the ${playedCardName}.`;
+
+        case MoveType.JOKER:
+          return `${player} stole ${getJokerVictim()}'s ${targetCardName} with the ${playedCardName}.`;
 
         case MoveType.ONE_OFF: {
           const effect = gameText.moves.effects[playedCardObj.rank];
@@ -201,6 +216,9 @@ module.exports = {
             return `${player} scrapped ${playedCardName}, since there are no point cards to steal on ${opponent}'s field.`;
           }
           return `${player} stole ${opponent}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
+
+        case MoveType.SEVEN_JOKER:
+          return `${player} stole ${getJokerVictim()}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
 
         case MoveType.SEVEN_DISCARD:
           return `${player} discarded the ${playedCardName} since neither of the top two cards could be played.`;

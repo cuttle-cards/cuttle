@@ -14,7 +14,7 @@ module.exports = {
     },
     targetType: {
       type: 'ref', // TargetType enum
-      description: 'Whether the target card is a point card, face card, or jack',
+      description: 'Whether the target card is a point card, face card, jack or joker',
       default: null,
       required: false,
       example: TargetType.jack,
@@ -23,7 +23,7 @@ module.exports = {
      * @param { Player } player - the player whose board should contain the target card
      * @param { Card[] } player.hand - cards in the player's hand
      * @param { Card[] } player.points - the player's point cards -- can contain attachments
-     * @param { Card[] } player.faceCards - the player's face cards
+     * @param { Card[] } player.faceCards - the player's face cards -- can contain attachments (jokers)
      */
     player: {
       type: 'ref',
@@ -40,15 +40,15 @@ module.exports = {
       case TargetType.faceCard:
         return exits.success(player.faceCards.find((card) => card.id === targetId) ?? null);
 
+      // Stealers sit on point cards and, for jokers, on face cards too
       case TargetType.jack:
-        for (let point of player.points) {
-          for (let jack of point.attachments) {
-            if (jack.id === targetId) {
-              return exits.success(jack);
-            }
-          }
-        }
-        return exits.success(null);
+      case TargetType.joker: {
+        const rank = targetType === TargetType.jack ? 11 : 14;
+        const stealer = [ ...player.points, ...player.faceCards ]
+          .flatMap(({ attachments }) => attachments)
+          .find((card) => card.id === targetId && card.rank === rank);
+        return exits.success(stealer ?? null);
+      }
 
       default:
         return exits.success(null);

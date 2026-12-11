@@ -324,7 +324,7 @@
         "playFromHand": "Du kannst nur eine Karte spielen, die in deiner Hand ist",
         "counterWithTwoOnly": "Du kannst nur mit einer Zwei kontern",
         "blockedByQueen": "Die Dame deines Gegners verhindert, dass du seine anderen Karten anvisierst",
-        "blockedByMultipleQueens": "Du kannst kein Ziel-One-Off (Zwei, Neun) spielen, wenn dein Gegner mehr als eine Dame hat",
+        "blockedByMultipleQueens": "Du kannst keine Karten deines Gegners als Ziel wählen, während er mehr als eine Dame hat",
         "notInMainPhase": "Du kannst das nur in der Hauptphase tun"
       },
       "draw": {
@@ -344,6 +344,10 @@
         "stealOnlyWithJack": "Du kannst nur mit einem Buben die Punktkarten deines Gegners stehlen",
         "stealOnlyPointCards": "Du kannst nur die Punktkarten deines Gegners stehlen",
         "noJackWithQueen": "Du kannst keinen Buben verwenden, während dein Gegner eine Dame hat."
+      },
+      "joker": {
+        "stealOnlyWithJoker": "Du kannst eine Royal nur mit einem Joker stehlen",
+        "stealOnlyRoyals": "Ein Joker kann nur eine Royal eines Gegners oder den obersten Buben oder Joker eines Stapels stehlen"
       },
       "scuttle": {
         "rankTooLow": "Du kannst nur scutteln, wenn der Rang deiner Karte höher ist oder der Rang der gleiche ist und dein Farbsymbol höher (Kreuz < Karo < Herz < Pik)",
@@ -389,10 +393,10 @@
           "oneCardInDeck": "Du kannst eine 7 als ONE-OFF nicht spielen, wenn es die letzte Karte im Deck ist",
           "pickAndPlay": "Du kannst nur Karten von oben des Decks spielen, während du eine sieben auflöst.",
           "wrongPhase": "Du kannst jetzt nicht vom Deck spielen",
-          "mustBeDoubleJacks": "Du kannst keine Karten von einer Sieben abwerfen, es sei denn, beide Karten sind Buben",
-          "jacksMustBeUnplayable": "Du kannst nicht abwerfen, weil die Buben gespielt werden können"
+          "mustBeDoubleJacks": "Du kannst keine Karten von einer Sieben abwerfen, es sei denn, beide Karten sind Buben oder Joker",
+          "jacksMustBeUnplayable": "Du kannst nicht abwerfen, weil eine der Karten gespielt werden kann"
         },
-        "onlyTopJack": "Du kannst nur den obersten Buben eines Stapels als Ziel wählen"
+        "onlyTopJack": "Du kannst nur den obersten Buben oder Joker eines Stapels als Ziel wählen"
       }
     }
   },

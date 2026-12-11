@@ -324,7 +324,7 @@
         "playFromHand": "Vous ne pouez jouer que des cartes de votre main.",
         "counterWithTwoOnly": "Vous ne pouvez contrer qu'avec un Deux",
         "blockedByQueen": "La Dame de votre adversaire empêche ses autres cartes d'être ciblées.",
-        "blockedByMultipleQueens": "Impossible de jouer une capacité cible (2 ou 9) quand votre adversaire a plus d'une dame.",
+        "blockedByMultipleQueens": "Impossible de cibler les cartes de votre adversaire quand il a plus d'une dame.",
         "notInMainPhase": "Vous ne pouvez faire cela qu'en phase principale"
       },
       "draw": {
@@ -344,6 +344,10 @@
         "stealOnlyWithJack": "Vous ne pouvez voler une carte points de votre adversaire qu'avec un Valet.",
         "stealOnlyPointCards": "Seules les cartes à points peuvent être volées.",
         "noJackWithQueen": "Vous ne pouvez pas jouer un Valet car votre adversaire a une Reine."
+      },
+      "joker": {
+        "stealOnlyWithJoker": "Vous ne pouvez voler une Figure qu'avec un joker",
+        "stealOnlyRoyals": "Un joker ne peut voler qu'une Figure adverse, ou le Valet ou le joker du dessus d'une pile"
       },
       "scuttle": {
         "rankTooLow": "Pour faire un scuttle, votre carte doit être d'un rang ou une couleur plus élevé que la carte ciblée. (trèfle < carreau < coeur < pique)",
@@ -389,10 +393,10 @@
           "oneCardInDeck": "Impossible de jouer la capacité du Sept si c'était la dernière carte de la pioche.",
           "pickAndPlay": "Après avoir joué un Sept, vous ne pouvez jouer qu'une carte de la pioche.",
           "wrongPhase": "Vous ne pouvez pas jouer depuis le paquet pour le moment",
-          "mustBeDoubleJacks": "Vous ne pouvez pas défausser depuis un sept sauf si les deux cartes sont des valets",
-          "jacksMustBeUnplayable": "Vous ne pouvez pas défausser parce que les valets peuvent être joués"
+          "mustBeDoubleJacks": "Vous ne pouvez pas défausser depuis un sept sauf si les deux cartes sont des valets ou des jokers",
+          "jacksMustBeUnplayable": "Vous ne pouvez pas défausser parce qu'une des cartes peut être jouée"
         },
-        "onlyTopJack": "Vous ne pouvez cibler que le Valet du dessus d'une pile"
+        "onlyTopJack": "Vous ne pouvez cibler que le Valet ou le joker du dessus d'une pile"
       }
     }
   },
