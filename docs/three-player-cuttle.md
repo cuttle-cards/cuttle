@@ -1488,7 +1488,8 @@ game's resolved rule set.
 No Cypress command can drive a third seat today:
 
 - There is no `setupGameAsP2`; only `setupGameAsP0`/`P1` and the spectator setup.
-- The opponent commands share one `io.socket`, so they can act as only one opponent at a time.
+- The opponent commands share one `io.socket`, logged in as one opponent; nothing says which seat a
+  command should act as.
 - The `loadGameFixture` command reads only `p0Hand`/`p1Hand` (`commands.js:802`), though the
   server's fixture loader already accepts p2.
 - `assertGameState` maps p0/p1 to `player`/`opponent`, throws for any other pNum, loops the store
@@ -1496,16 +1497,48 @@ No Cypress command can drive a third seat today:
 - `withFourTarget` assumes you are the only opponent, and there is no command to decline a
   counter.
 
-Add a three-seat setup command for each seat, with one socket per opponent seat so a spec can act
-as either opponent; teach `loadGameFixture` the p2 fields; give `assertGameState` a role per seat,
-an N-seat store loop and the rule set's win table; add `declineCounterOpponent`; and let
-`withFourTarget` take the victim. The DOM half of `assertGameState` needs the board's
-seat-scoped selectors, so it is written against the contract fixed here and first exercised in
-4a-3.
+**Acting as either opponent (decided): one socket, logged in as whoever acts.** The `*Opponent`
+move commands stay one set and gain no parameter. A block helper names the opponent for the
+commands inside it:
+
+```js
+cy.asOpponent(2, () => {
+  cy.playPointsOpponent(Card.TEN_OF_HEARTS);
+});
+```
+
+`asOpponent(pNum, fn)` logs the test's socket in as the user in that seat, through the `reLogin`
+route that `recoverSessionOpponent` already uses, then runs the block. The setup commands record
+which user sits in each seat, and the helper skips the login when that seat is already the one
+logged in. Outside any block the commands act as they do today, so every two-player spec is
+unchanged. In a three-player game a move command outside a block throws, rather than act as
+whichever opponent happened to be logged in last.
+
+The 35 commands don't share an argument shape (some take a trailing `gameId`, three take any
+number of cards, `rematchOpponent` takes an object), so a per-command opponent argument would sit
+in a different place on each. The block keeps the choice in one place, and a turn of several moves
+reads as one block.
+
+**One socket per opponent was tried and rejected.** A proof of concept found that a socket's
+session comes from whatever cookie the browser holds when it connects. Sockets opened during a test
+connect after the page has signed in, so they share the page's session: in the proof, a second
+socket and then the page itself acted as the last opponent to sign up. Sockets opened when the spec
+file loads, before the page sets a cookie, do get sessions of their own, and that worked too. It is
+left aside because it holds only if every handshake beats the page's first cookie, and a reconnect
+would quietly rejoin the page's session. Logging the one socket in as each player is what the
+spectating specs already do (`live-spectating.spec.js`), and the proof drove a three-player game
+that way: p0 and p1 each drew on their own turn while the page held p2.
+
+Add a three-seat setup command for each seat; teach `loadGameFixture` the p2 fields; give
+`assertGameState` a role per seat, an N-seat store loop and the rule set's win table; add
+`declineCounterOpponent`; and let `withFourTarget` take the victim. The DOM half of
+`assertGameState` needs the board's seat-scoped selectors, so it is written against the contract
+fixed here and first exercised in 4a-3.
 
 **Acceptance criteria:** the existing suite passes unchanged; a spec sets up a three-player game as
-each seat, loads a fixture with three hands, has each opponent seat move in turn, and passes
-`assertStoreMatchesFixture` for all three players.
+each seat, loads a fixture with three hands, has each opponent move in turn inside `asOpponent`,
+and passes `assertStoreMatchesFixture` for all three players; a move command outside `asOpponent`
+in a three-player game throws.
 
 **Depends on:** nothing open. Test-only.
 
