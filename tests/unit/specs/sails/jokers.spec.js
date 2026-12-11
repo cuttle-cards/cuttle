@@ -5,6 +5,7 @@ import MoveType from '../../../../utils/MoveType.json';
 import TargetType from '../../../../utils/TargetType.json';
 import hasValidMoveBody from '../../../../api/policies/hasValidMoveBody';
 import { CUTTHROAT } from '../../../../utils/variants';
+import { controllerOf } from '../../../../utils/game-utils';
 
 // A card on the field with its owner and stealers, bottom to top
 const owned = (card, owner, ...attachments) => ({ ...card, owner, attachments });
@@ -13,9 +14,19 @@ const emptyPlayer = () => ({ hand: [], points: [], faceCards: [], seenCards: [] 
 
 const ids = (cards) => cards.map(({ id }) => id);
 
-// A card's id with its stealers' ids, bottom to top: 'TH(JH,XR)'
-const stackOf = (card) => (card.attachments.length ? `${card.id}(${ids(card.attachments).join(',')})` : card.id);
-const stacks = (cards) => cards.map(stackOf);
+/**
+ * The row pack writes for state, in the spec's notation: TH-p0(JH-p1,XR) in p0Points. Pack writes no
+ * owner for what a column records (an unstacked card's owner, a stack's top stealer's), so first check
+ * every field card's controller is its column's player, as validateGamestate does for a full deck
+ */
+const rowOf = (state) => {
+  state.players.forEach(({ points, faceCards }, pNum) => {
+    [ ...points, ...faceCards ].forEach((card) => {
+      expect(controllerOf(card), `controller of ${card.id} in p${pNum}'s field`).to.eq(pNum);
+    });
+  });
+  return sails.helpers.gameStates.packGamestate(state);
+};
 
 /**
  * A synthetic three-player state, p0 to act on turn 0. The move helpers are pure functions of the
@@ -107,33 +118,31 @@ describe('Jokers', () => {
 
     it('Steals an opponent\'s Royal, attaching the joker to it', () => {
       const next = play(stateWith({ p2: { faceCards: [ owned(Card.KING_OF_HEARTS, 2) ] } }), joker('KH'));
-      expect(stacks(next.players[0].faceCards)).to.deep.eq([ 'KH(XR)' ]);
-      expect(next.players[0].faceCards[0].attachments[0].owner).to.eq(0);
-      expect(next.players[2].faceCards).to.deep.eq([]);
-      expect(next.players[0].hand).to.deep.eq([]);
+      const row = rowOf(next);
+      expect(row.p0FaceCards).to.deep.eq([ 'KH-p2(XR)' ]);
+      expect(row.p2FaceCards).to.deep.eq([]);
+      expect(row.p0Hand).to.deep.eq([]);
       expect(next.turn).to.eq(1);
       expect(next.targetCard.id).to.eq('KH');
     });
 
     it('Steals back a jacked point card by jokering the jack', () => {
       // TH-p0(JH) in p1Points becomes TH-p0(JH-p1,XR) in p0Points
-      const next = play(stateWith({ p1: p1JackedTen }), joker('JH'));
-      expect(stacks(next.players[0].points)).to.deep.eq([ 'TH(JH,XR)' ]);
-      const [ ten ] = next.players[0].points;
-      expect([ ten.owner, ...ten.attachments.map(({ owner }) => owner) ]).to.deep.eq([ 0, 1, 0 ]);
-      expect(next.players[1].points).to.deep.eq([]);
+      const row = rowOf(play(stateWith({ p1: p1JackedTen }), joker('JH')));
+      expect(row.p0Points).to.deep.eq([ 'TH-p0(JH-p1,XR)' ]);
+      expect(row.p1Points).to.deep.eq([]);
     });
 
     it('Attaches to the base of a joker it steals, so stacks never nest', () => {
-      const next = play(stateWith({ p2: p2JokeredKing }), joker('XB'));
-      expect(stacks(next.players[0].faceCards)).to.deep.eq([ 'KS(XB,XR)' ]);
-      expect(next.players[2].faceCards).to.deep.eq([]);
+      const row = rowOf(play(stateWith({ p2: p2JokeredKing }), joker('XB')));
+      expect(row.p0FaceCards).to.deep.eq([ 'KS-p1(XB-p2,XR)' ]);
+      expect(row.p2FaceCards).to.deep.eq([]);
     });
 
     it('Steals glasses and queens as Royal bases', () => {
       [ Card.EIGHT_OF_HEARTS, Card.QUEEN_OF_HEARTS ].forEach((royal) => {
         const next = play(stateWith({ p2: { faceCards: [ owned(royal, 2) ] } }), joker(royal.id));
-        expect(stacks(next.players[0].faceCards)).to.deep.eq([ `${royal.id}(XR)` ]);
+        expect(rowOf(next).p0FaceCards).to.deep.eq([ `${royal.id}-p2(XR)` ]);
       });
     });
 
@@ -212,7 +221,7 @@ describe('Jokers', () => {
       const jokered = { points: [ stolenTen(owned(Card.JACK_OF_HEARTS, 1), owned(Card.BLACK_JOKER, 2)) ] };
       const state = makeState({ players: boards({ hand: [ Card.JACK_OF_CLUBS ], p2: jokered }) });
       const next = play(state, { moveType: MoveType.JACK, cardId: 'JC', targetId: 'TH' });
-      expect(stacks(next.players[0].points)).to.deep.eq([ 'TH(JH,XB,JC)' ]);
+      expect(rowOf(next).p0Points).to.deep.eq([ 'TH-p0(JH-p1,XB-p2,JC)' ]);
     });
 
     it('Wins on the spot by stealing a King', () => {
@@ -241,11 +250,11 @@ describe('Jokers', () => {
 
     it('Steals a Royal with the joker from the top of the deck, and scraps the seven', () => {
       const next = play(stateWith([ Card.FOUR_OF_SPADES, Card.RED_JOKER, Card.ACE_OF_SPADES ]), sevenJoker('KH'));
-      expect(stacks(next.players[0].faceCards)).to.deep.eq([ 'KH(XR)' ]);
-      expect(next.players[0].faceCards[0].attachments[0].owner).to.eq(0);
-      expect(ids(next.deck)).to.deep.eq([ '4S', 'AS' ]);
-      expect(ids(next.scrap)).to.deep.eq([ '7S' ]);
-      expect(next.oneOff).to.eq(null);
+      const row = rowOf(next);
+      expect(row.p0FaceCards).to.deep.eq([ 'KH-p2(XR)' ]);
+      expect(row.deck).to.deep.eq([ '4S', 'AS' ]);
+      expect(row.scrap).to.deep.eq([ '7S' ]);
+      expect(row.oneOff).to.eq(null);
       expect(next.phase).to.eq(GamePhase.MAIN);
     });
 
@@ -310,23 +319,23 @@ describe('Jokers', () => {
     };
 
     it('Two on the top joker scraps it, and control drops to the next stealer down', () => {
-      const next = resolveOneOff(makeState({ players: boards({ p2: twiceJokeredKing }) }), Card.TWO_OF_CLUBS, 'XR');
-      expect(stacks(next.players[0].faceCards)).to.deep.eq([ 'KS(XB)' ]);
-      expect(next.players[2].faceCards).to.deep.eq([]);
-      expect(ids(next.scrap)).to.include('XR');
+      const row = rowOf(resolveOneOff(makeState({ players: boards({ p2: twiceJokeredKing }) }), Card.TWO_OF_CLUBS, 'XR'));
+      expect(row.p0FaceCards).to.deep.eq([ 'KS-p1(XB)' ]);
+      expect(row.p2FaceCards).to.deep.eq([]);
+      expect(row.scrap).to.include('XR');
     });
 
     it('Two on the top joker returns the base to its owner when no stealer is left', () => {
-      const next = resolveOneOff(makeState({ players: boards({ p2: p2JokeredKing }) }), Card.TWO_OF_CLUBS, 'XB');
-      expect(stacks(next.players[1].faceCards)).to.deep.eq([ 'KS' ]);
-      expect(ids(next.scrap)).to.include('XB');
+      const row = rowOf(resolveOneOff(makeState({ players: boards({ p2: p2JokeredKing }) }), Card.TWO_OF_CLUBS, 'XB'));
+      expect(row.p1FaceCards).to.deep.eq([ 'KS' ]);
+      expect(row.scrap).to.include('XB');
     });
 
     it('Two on a jokered King scraps the King and its whole stack', () => {
-      const next = resolveOneOff(makeState({ players: boards({ p2: p2JokeredKing }) }), Card.TWO_OF_CLUBS, 'KS');
-      expect(next.players.flatMap(({ faceCards }) => faceCards)).to.deep.eq([]);
-      expect(ids(next.scrap)).to.include.members([ 'KS', 'XB' ]);
-      next.scrap.forEach((card) => expect(card.attachments).to.deep.eq([]));
+      const row = rowOf(resolveOneOff(makeState({ players: boards({ p2: p2JokeredKing }) }), Card.TWO_OF_CLUBS, 'KS'));
+      expect([ row.p0FaceCards, row.p1FaceCards, row.p2FaceCards ].flat()).to.deep.eq([]);
+      // Each scrapped card alone, with no stealers left attached
+      expect(row.scrap).to.include.members([ 'KS', 'XB' ]);
     });
 
     it('Two can\'t hit a buried joker', () => {
@@ -343,9 +352,9 @@ describe('Jokers', () => {
     });
 
     it('Nine on the top joker puts it on top of the deck, and control drops a level', () => {
-      const next = resolveOneOff(makeState({ players: boards({ p2: p2JokeredKing }) }), Card.NINE_OF_CLUBS, 'XB');
-      expect(next.deck[0]).to.include({ id: 'XB' });
-      expect(stacks(next.players[1].faceCards)).to.deep.eq([ 'KS' ]);
+      const row = rowOf(resolveOneOff(makeState({ players: boards({ p2: p2JokeredKing }) }), Card.NINE_OF_CLUBS, 'XB'));
+      expect(row.deck[0]).to.eq('XB');
+      expect(row.p1FaceCards).to.deep.eq([ 'KS' ]);
     });
 
     it('Nine on the top joker leaves it revealed on the deck', () => {
@@ -359,9 +368,9 @@ describe('Jokers', () => {
     });
 
     it('Nine on a jokered King puts the King on top of the deck and scraps its stealers', () => {
-      const next = resolveOneOff(makeState({ players: boards({ p2: p2JokeredKing }) }), Card.NINE_OF_CLUBS, 'KS');
-      expect(stackOf(next.deck[0])).to.eq('KS');
-      expect(ids(next.scrap)).to.include('XB');
+      const row = rowOf(resolveOneOff(makeState({ players: boards({ p2: p2JokeredKing }) }), Card.NINE_OF_CLUBS, 'KS'));
+      expect(row.deck[0]).to.eq('KS');
+      expect(row.scrap).to.include('XB');
     });
 
     it('Six scraps every Royal, and returns each point card to its owner', () => {
@@ -372,24 +381,25 @@ describe('Jokers', () => {
           p2: { points: [ stolenTen(owned(Card.JACK_OF_HEARTS, 1), owned(Card.BLACK_JOKER, 2)) ] },
         }),
       });
-      const next = resolveOneOff(state, Card.SIX_OF_CLUBS);
-      expect(next.players.flatMap(({ faceCards }) => faceCards)).to.deep.eq([]);
-      expect(stacks(next.players[0].points)).to.deep.eq([ 'TH' ]);
-      expect(ids(next.scrap)).to.include.members([ 'KS', 'XR', 'JH', 'XB' ]);
-      next.scrap.forEach((card) => expect(card.attachments).to.deep.eq([]));
+      const row = rowOf(resolveOneOff(state, Card.SIX_OF_CLUBS));
+      expect([ row.p0FaceCards, row.p1FaceCards, row.p2FaceCards ].flat()).to.deep.eq([]);
+      expect(row.p0Points).to.deep.eq([ 'TH' ]);
+      // Each scrapped card alone, with no stealers left attached
+      expect(row.scrap).to.include.members([ 'KS', 'XR', 'JH', 'XB' ]);
     });
 
     it('Ace scraps point stacks with their jokers, and leaves face-card stacks', () => {
       const state = makeState({
         players: boards({
-          p1: p2JokeredKing,
+          // p1 has jokered p2's king
+          p1: { faceCards: [ owned(Card.KING_OF_SPADES, 2, owned(Card.BLACK_JOKER, 1)) ] },
           p2: { points: [ stolenTen(owned(Card.JACK_OF_HEARTS, 1), owned(Card.RED_JOKER, 2)) ] },
         }),
       });
-      const next = resolveOneOff(state, Card.ACE_OF_CLUBS);
-      expect(next.players.flatMap(({ points }) => points)).to.deep.eq([]);
-      expect(ids(next.scrap)).to.include.members([ 'TH', 'JH', 'XR' ]);
-      expect(stacks(next.players[1].faceCards)).to.deep.eq([ 'KS(XB)' ]);
+      const row = rowOf(resolveOneOff(state, Card.ACE_OF_CLUBS));
+      expect([ row.p0Points, row.p1Points, row.p2Points ].flat()).to.deep.eq([]);
+      expect(row.scrap).to.include.members([ 'TH', 'JH', 'XR' ]);
+      expect(row.p1FaceCards).to.deep.eq([ 'KS-p2(XB)' ]);
     });
   });
 
@@ -467,15 +477,16 @@ describe('Jokers', () => {
         deck: CUTTHROAT.deckIds.filter((id) => !placed.includes(id)).map((id) => gameStates.convertStrToCard(id)),
       });
 
-      const row = gameStates.packGamestate(state);
+      const row = rowOf(state);
       expect(row.p0Points).to.deep.eq([ 'TH-p0(JH-p1,XR)' ]);
       expect(row.p2FaceCards).to.deep.eq([ 'KS-p1(XB)' ]);
 
+      // Every card comes back whole, owners included
       const unpacked = gameStates.unpackGamestate(row, CUTTHROAT);
-      expect(stacks(unpacked.players[0].points)).to.deep.eq([ 'TH(JH,XR)' ]);
-      expect(stacks(unpacked.players[2].faceCards)).to.deep.eq([ 'KS(XB)' ]);
-      expect(unpacked.players[2].faceCards[0].owner).to.eq(1);
-      expect(unpacked.players[2].faceCards[0].attachments[0].owner).to.eq(2);
+      unpacked.players.forEach(({ points, faceCards }, pNum) => {
+        expect(points).to.deep.eq(players[pNum].points);
+        expect(faceCards).to.deep.eq(players[pNum].faceCards);
+      });
     });
   });
 
