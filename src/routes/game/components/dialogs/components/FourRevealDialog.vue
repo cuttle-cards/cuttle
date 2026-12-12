@@ -7,7 +7,7 @@
   >
     <template #body>
       <p class="mb-4">
-        {{ t('game.dialogs.fourReveal.body', { opponentUsername: gameStore.opponentUsername }) }}
+        {{ t('game.dialogs.fourReveal.body', { opponentUsername }) }}
       </p>
       <!-- Cards in hand -->
       <div class="d-flex flex-wrap card-container">
@@ -51,6 +51,11 @@ const props = defineProps({
   modelValue: {
     required: true,
     type: Boolean,
+  },
+  // The four's caster, who chooses from the cards revealed here
+  opponentUsername: {
+    required: true,
+    type: String,
   },
 });
 

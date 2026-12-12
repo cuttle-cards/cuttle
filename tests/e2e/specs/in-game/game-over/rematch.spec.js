@@ -280,7 +280,7 @@ describe('Creating And Updating Casual Games With Rematch', () => {
 
       cy.location('pathname').should('equal', oldGamePath);
       cy.get('#game-over-dialog').should('be.visible');
-      cy.window().its('cuttle.gameStore.opponent.hand')
+      cy.window().its('cuttle.gameStore.opponents.0.hand')
         .should((hand) => {
           expect(hand.length).to.be.greaterThan(0);
           expect(hand.every((card) => !card.isHidden && card.rank && card.suit != null)).to.eq(true);
@@ -298,8 +298,8 @@ describe('Creating And Updating Casual Games With Rematch', () => {
       cy.window().its('cuttle.gameStore')
         .should((game) => {
           expect(game.id).not.to.eq(oldGameId);
-          expect(game.opponent.hand).to.have.length(5);
-          expect(game.opponent.hand.every(
+          expect(game.opponents[0].hand).to.have.length(5);
+          expect(game.opponents[0].hand.every(
             (card) => card.isHidden && !card.id && !card.rank && card.suit == null,
           )).to.eq(true);
         });

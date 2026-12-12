@@ -9,6 +9,7 @@ import { seatsOf, seatOf, canBeRanked, resolveRuleSet, STANDARD, CUTTHROAT } fro
 
 const require = createRequire(import.meta.url);
 const leaveLobby = require('../../../../api/controllers/game/leave-lobby');
+const getGame = require('../../../../api/controllers/game/get-game');
 
 const PASSWORD = 'myPassword1';
 
@@ -232,10 +233,61 @@ describe('Three-player lobby', () => {
       expect(updatedGame.p0).to.eq(players[0].user.id);
     });
 
+    it('Tells the lobby which seat left', async () => {
+      const game = await fillGame();
+      await leave(game, players[1].user.id);
+      expect(sails.sockets.blast).toHaveBeenCalledWith('leftGame', { id: game.id, pNum: 1 }, expect.anything());
+    });
+
     it('Refuses a user who has no seat', async () => {
       const game = await fillGame();
       const res = await leave(game, players[3].user.id);
       expect(res.forbidden).toHaveBeenCalled();
+    });
+  });
+
+  describe('Sending the rule set with every game', () => {
+    // As the client receives it, over JSON
+    const asSent = (ruleSet) => JSON.parse(JSON.stringify(ruleSet));
+
+    it('Announces a new game with its rule set', async () => {
+      const broadcast = vi.spyOn(sails.sockets, 'broadcast').mockImplementation(() => {});
+      await createGame(players[0].agent, { playerCount: 3 });
+      await createGame(players[0].agent, {});
+
+      const announced = broadcast.mock.calls
+        .filter(([ room, event ]) => room === 'GameList' && event === 'gameCreated')
+        .map(([ , , payload ]) => payload.ruleSet);
+      expect(announced).to.deep.eq([ CUTTHROAT, STANDARD ]);
+    });
+
+    it('Sends the rule set with the lobby when a player joins or rejoins', async () => {
+      const game = await createGame(players[0].agent, { playerCount: 3 });
+      const { body: joined } = await players[0].agent.post(`/api/game/${game.id}/join`).expect(200);
+      const { body: rejoined } = await players[0].agent.post(`/api/game/${game.id}/join`).expect(200);
+      expect(joined.game.ruleSet).to.deep.eq(asSent(CUTTHROAT));
+      expect(rejoined.game.ruleSet).to.deep.eq(asSent(CUTTHROAT));
+    });
+
+    it('Sends the rule set with a game that has not started', async () => {
+      const game = await createGame(players[0].agent, { playerCount: 3 });
+      await players[0].agent.post(`/api/game/${game.id}/join`).expect(200);
+      // get-game only answers sockets, so call it directly
+      const req = { params: { gameId: game.id }, session: { usr: players[0].user.id }, query: {} };
+      const res = { ok: vi.fn(), status: vi.fn(), serverError: vi.fn() };
+      await getGame(req, res);
+      expect(res.ok).toHaveBeenCalledOnce();
+      expect(res.ok.mock.calls[0][0].ruleSet).to.deep.eq(CUTTHROAT);
+    });
+
+    it('Lists open games with their rule sets', async () => {
+      const threePlayerGame = await createGame(players[0].agent, { playerCount: 3 });
+      const twoPlayerGame = await createGame(players[0].agent, {});
+
+      const openGames = await sails.helpers.findOpenGames();
+      const ruleSetOf = (game) => openGames.find(({ id }) => id === game.id).ruleSet;
+      expect(ruleSetOf(threePlayerGame)).to.deep.eq(CUTTHROAT);
+      expect(ruleSetOf(twoPlayerGame)).to.deep.eq(STANDARD);
     });
   });
 

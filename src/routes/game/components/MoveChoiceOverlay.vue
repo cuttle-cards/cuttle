@@ -74,6 +74,11 @@ export default {
       type: Boolean,
       required: true,
     },
+    // The opponent whose board the selected card's moves would target
+    opponent: {
+      type: Object,
+      required: true,
+    },
     opponentQueenCount: {
       type: Number,
       required: true,
@@ -128,7 +133,7 @@ export default {
     scuttleMove() {
       const scuttleDisabled = this.allMovesAreDisabled || !this.hasValidScuttleTarget;
       let scuttleDisabledExplanation = this.t('game.moves.scuttle.disabled');
-      if (this.gameStore.opponent.points.length === 0) {
+      if (this.opponent.points.length === 0) {
         scuttleDisabledExplanation = this.t('game.moves.scuttle.disabledNoPoints');
       }
       if (this.allMovesAreDisabled) {
@@ -185,8 +190,8 @@ export default {
           let validTargetExists;
           // Twos
           if (this.selectedCard.rank === 2) {
-            const numOpFaceCards = this.gameStore.opponent.faceCards.length;
-            const numOpJacks = this.gameStore.opponent.points.reduce((jackCount, pointCard) => {
+            const numOpFaceCards = this.opponent.faceCards.length;
+            const numOpJacks = this.opponent.points.reduce((jackCount, pointCard) => {
               return jackCount + pointCard.attachments.length;
             }, 0);
             const numTotalTargets = numOpFaceCards + numOpJacks;
@@ -197,7 +202,7 @@ export default {
             }
           } else {
             const numValidTargets =
-              this.gameStore.opponent.points.length + this.gameStore.opponent.faceCards.length;
+              this.opponent.points.length + this.opponent.faceCards.length;
             if (numValidTargets === 0) {
               oneOffDisabled = true;
               oneOffDisabledExplanation = this.t('game.moves.disabledMove.noRoyalsOrPoints');
@@ -287,7 +292,7 @@ export default {
         return false;
       }
       // Return true iff at least one opponent point card is scuttleable w/ selected card
-      return this.gameStore.opponent.points.some((opponentPointCard) => {
+      return this.opponent.points.some((opponentPointCard) => {
         return (
           this.selectedCard.rank > opponentPointCard.rank ||
           (this.selectedCard.rank === opponentPointCard.rank &&

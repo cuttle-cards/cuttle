@@ -2,6 +2,7 @@ import MoveType from '../../../../utils/MoveType.json';
 import GamePhase from '../../../../utils/GamePhase.json';
 import GameStatus from '../../../../utils/GameStatus.json';
 import { gameFixture } from '../Game';
+import { STANDARD } from '../../../../utils/variants';
 import { Card } from '../Card';
 
 const gameStateRow = {
@@ -158,8 +159,10 @@ export const resolveThree = {
       spectatingUsers: [],
       name: 'Test Game',
       status: GameStatus.STARTED,
+      ruleSet: STANDARD,
       p0Ready: true,
       p1Ready: true,
+      p2Ready: false,
       p0Rematch: null,
       p1Rematch: null,
       rematchGame: null,
@@ -169,6 +172,7 @@ export const resolveThree = {
       oneOff: null,
       oneOffTarget: null,
       oneOffTargetType: null,
+      oneOffTargetPNum: null,
       fourRevealedCards: [],
       turn: 1,
       activePlayerPNum: 1,

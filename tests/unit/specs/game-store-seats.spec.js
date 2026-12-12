@@ -1,0 +1,205 @@
+import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import STANDARD_RULES from '../../../utils/variants/standard.json';
+import CUTTHROAT_RULES from '../../../utils/variants/cutthroat.json';
+
+const auth = vi.hoisted(() => ({ username: 'p0' }));
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }));
+const gameHistory = vi.hoisted(() => ({ isSpectating: false, gameStates: [] }));
+vi.mock('@/stores/gameHistory', () => ({ useGameHistoryStore: () => gameHistory }));
+const route = vi.hoisted(() => ({ query: {} }));
+vi.mock('vue-router', () => ({ useRoute: () => route }));
+const socket = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), request: vi.fn() }));
+vi.mock('@/plugins/sails.js', () => ({ io: { socket } }));
+vi.mock('@/plugins/sockets/inGameEvents', () => ({ handleInGameEvents: vi.fn() }));
+vi.mock('@/router', () => ({ default: {}, ROUTE_NAME_VS_AI: 'vsAI' }));
+
+const { useGameStore } = await import('@/stores/game');
+
+const card = (id, rank, suit) => ({ id, rank, suit });
+const hidden = () => ({ isHidden: true });
+
+// A game as the server sends it: each seat's player carries its pNum, and the rule set comes whole
+const threePlayerGame = (overrides = {}) => ({
+  turn: 0,
+  ruleSet: CUTTHROAT_RULES,
+  deck: [ card(90, 2, 1) ],
+  players: [ 0, 1, 2 ].map((pNum) => ({
+    pNum,
+    username: `p${pNum}`,
+    hand: [],
+    points: [],
+    faceCards: [],
+  })),
+  ...overrides,
+});
+
+const twoPlayerGame = () => ({
+  turn: 0,
+  ruleSet: STANDARD_RULES,
+  deck: [ card(90, 2, 1) ],
+  players: [ 0, 1 ].map((pNum) => ({ pNum, username: `p${pNum}`, hand: [], points: [], faceCards: [] })),
+});
+
+describe('Game store seats', () => {
+  let store;
+
+  beforeEach(() => {
+    auth.username = 'p0';
+    gameHistory.isSpectating = false;
+    route.query = {};
+    setActivePinia(createPinia());
+    store = useGameStore();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe('Opponents', () => {
+    it('Lists every other seat clockwise from you, so the next to act comes first', () => {
+      const expected = { p0: [ 1, 2 ], p1: [ 2, 0 ], p2: [ 0, 1 ] };
+      Object.entries(expected).forEach(([ username, pNums ]) => {
+        auth.username = username;
+        store.updateGame(threePlayerGame());
+        expect(store.opponents.map(({ pNum }) => pNum)).toEqual(pNums);
+      });
+    });
+
+    it('Has one opponent in a two-player game', () => {
+      store.updateGame(twoPlayerGame());
+      expect(store.opponents).toHaveLength(1);
+      expect(store.opponents[0].pNum).toBe(1);
+    });
+
+    it('Finds your seat by pNum in a lobby with an empty seat', () => {
+      // p1 has left, so the players list has a gap and p2 sits at index 1
+      auth.username = 'p2';
+      store.updateGame({
+        ruleSet: CUTTHROAT_RULES,
+        players: [ { pNum: 0, username: 'p0' }, { pNum: 2, username: 'p2' } ],
+      });
+      expect(store.myPNum).toBe(2);
+      expect(store.opponents.map(({ pNum }) => pNum)).toEqual([ 0 ]);
+    });
+  });
+
+  describe('Turns', () => {
+    it('Gives the turn to exactly one seat each turn, in order', () => {
+      [ 0, 1, 2, 3, 4, 5 ].forEach((turn) => {
+        const seatsOnTurn = [ 0, 1, 2 ].filter((pNum) => {
+          auth.username = `p${pNum}`;
+          store.updateGame(threePlayerGame({ turn }));
+          return store.isPlayersTurn;
+        });
+        expect(seatsOnTurn).toEqual([ turn % 3 ]);
+        expect(store.whoseTurn).toBe(turn % 3);
+      });
+    });
+  });
+
+  describe('Rule set', () => {
+    it('Reads the goals and hand limit from the rule set the game carries', () => {
+      store.updateGame(threePlayerGame());
+      expect(store.handLimit).toBe(7);
+      expect([ 0, 1, 2, 3 ].map((kings) => store.pointsToWin(kings))).toEqual([ 14, 9, 5, 0 ]);
+    });
+
+    it('Works out each seat\'s goal from its own Kings', () => {
+      const game = threePlayerGame();
+      game.players[2].faceCards = [ card(13, 13, 0) ];
+      store.updateGame(game);
+      expect(store.pointsToWinFor(0)).toBe(14);
+      expect(store.pointsToWinFor(2)).toBe(9);
+    });
+
+    it('Falls back to the standard rules until a game arrives, and again once it is reset', () => {
+      expect(store.handLimit).toBe(8);
+      store.updateGame(threePlayerGame());
+      store.resetState();
+      expect(store.handLimit).toBe(8);
+    });
+  });
+
+  describe('Payload fields', () => {
+    it('Keeps the third seat\'s readiness and the one-off\'s target', () => {
+      store.updateGame(threePlayerGame({ p2Ready: true, oneOffTargetPNum: 2 }));
+      expect(store.p2Ready).toBe(true);
+      expect(store.isReady(2)).toBe(true);
+      expect(store.oneOffTargetPNum).toBe(2);
+    });
+  });
+
+  describe('Scuttling', () => {
+    it('Animates the scuttled card out of the board it was on', async () => {
+      const game = threePlayerGame({ turn: 1 });
+      game.players[1].hand = [ card(10, 10, 3) ];
+      game.players[0].points = [ card(9, 9, 2) ];
+      game.players[2].points = [ card(19, 9, 3) ];
+      store.updateGame(game);
+
+      vi.useFakeTimers();
+      const scuttling = store.processScuttle({
+        game: threePlayerGame({ turn: 2 }),
+        playedCard: card(10, 10, 3),
+        targetCard: card(19, 9, 3),
+        playedBy: 1,
+      });
+
+      // Mid-animation, p2's nine is marked and p0's is untouched
+      expect(store.playerAt(2).points[0].scuttledBy.id).toBe(10);
+      expect(store.playerAt(0).points[0].scuttledBy).toBeUndefined();
+      expect(store.playerAt(1).hand).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(1000);
+      await scuttling;
+    });
+  });
+
+  describe('Discards', () => {
+    it('Animates a four\'s discards out of the victim\'s hand', async () => {
+      const game = threePlayerGame({ oneOffTargetPNum: 2 });
+      game.players[1].hand = [ hidden(), hidden() ];
+      game.players[2].hand = [ hidden(), hidden(), hidden() ];
+      store.updateGame(game);
+
+      vi.useFakeTimers();
+      const resolving = store.processFours([ card(1, 1, 0), card(2, 2, 0) ], threePlayerGame());
+
+      expect(store.playerAt(2).hand.map(({ id }) => id)).toEqual([ undefined, 1, 2 ]);
+      expect(store.playerAt(1).hand).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(1000);
+      await resolving;
+    });
+  });
+
+  describe('Lobby', () => {
+    const lobby = () => ({
+      ruleSet: CUTTHROAT_RULES,
+      p0Ready: true,
+      p1Ready: true,
+      p2Ready: true,
+      players: [ 0, 1, 2 ].map((pNum) => ({ pNum, username: `p${pNum}` })),
+    });
+
+    it('Removes only the seat that left, and clears only its readiness', () => {
+      store.updateGame(lobby());
+      store.playerLeft(2);
+
+      expect(store.players.map(({ pNum }) => pNum)).toEqual([ 0, 1 ]);
+      expect([ store.p0Ready, store.p1Ready, store.p2Ready ]).toEqual([ true, true, false ]);
+      expect(store.opponents.map(({ pNum }) => pNum)).toEqual([ 1 ]);
+    });
+
+    it('Seats a player who joins in pNum order, and toggles any seat\'s readiness', () => {
+      store.updateGame({ ...lobby(), players: [ { pNum: 0, username: 'p0' }, { pNum: 2, username: 'p2' } ] });
+      store.playerJoined({ pNum: 1, username: 'p1' });
+      expect(store.players.map(({ pNum }) => pNum)).toEqual([ 0, 1, 2 ]);
+
+      store.updateReady(2);
+      expect(store.p2Ready).toBe(false);
+      expect(store.allPlayersReady).toBe(false);
+      store.updateReady(2);
+      expect(store.allPlayersReady).toBe(true);
+    });
+  });
+});

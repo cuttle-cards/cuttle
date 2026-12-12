@@ -30,7 +30,7 @@ export function handleJoin(evData) {
   });
   // If we are in game: update our game with new player
   if (evData.gameId === gameStore.id) {
-    gameStore.opponentJoined(evData.newPlayer);
+    gameStore.playerJoined(evData.newPlayer);
   }
 }
 
@@ -38,7 +38,7 @@ export function handleLeftGame(evData) {
   const gameListStore = useGameListStore();
   const gameStore = useGameStore();
   if (evData.id === gameStore.id) {
-    gameStore.opponentLeft();
+    gameStore.playerLeft(evData.pNum);
   } else {
     gameListStore.otherLeftGame(evData.id);
   }

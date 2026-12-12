@@ -7,7 +7,7 @@
   >
     <template #body>
       <p class="mb-4">
-        {{ t('game.dialogs.fourDiscard.body', { opponentUsername: gameStore.opponentUsername }) }}
+        {{ t('game.dialogs.fourDiscard.body', { opponentUsername }) }}
       </p>
       <!-- Cards the opponent revealed -->
       <div class="d-flex flex-wrap card-container">
@@ -51,6 +51,11 @@ const props = defineProps({
   modelValue: {
     required: true,
     type: Boolean,
+  },
+  // The four's victim, who discards the cards chosen here
+  opponentUsername: {
+    required: true,
+    type: String,
   },
 });
 

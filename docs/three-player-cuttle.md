@@ -1423,8 +1423,9 @@ two-player games onto it is a separate decision, for later.
 **The rule set goes wherever a game does.** Not just the in-game payload: every response and
 event that hands the client a game carries its resolved rule set, so the client never has to work
 one out. Today those are the socket payload (`create-socket-events.js`), `get-game.js`'s lobby
-response before the game starts (lines 55-61, the raw game), the open-games list
-(`find-open-games.js`) and the `gameCreated` broadcast (`create.js:18-24`). The lobby and the
+response before the game starts (lines 55-61, the raw game), `join.js`'s response (the lobby
+subscribes through it and loads its `game`), the open-games list (`find-open-games.js`) and the
+`gameCreated` broadcast (`create.js:18-24`). The lobby and the
 home-page list (4g) read seats and rules from it.
 
 **Store (decided): one store, for any number of players.** The state is the same in both
@@ -1438,6 +1439,9 @@ Cypress's `window.cuttle.gameStore`, choose a store before the player count is k
 - Anything about one player is a lookup by seat, such as `pointTotalOf(pNum)`,
   `queenCountOf(pNum)` and `pointsToWinFor(pNum)`, which the three-player board's seats call with
   their own pNum.
+- Seats are read from each player's `pNum`, never their index in `players`. A lobby with an empty
+  seat lists only the seated players, so `myPNum` (today `findIndex`) and `opponents` would put
+  p2 in the wrong seat once p1 leaves.
 - `isPlayersTurn` (`game.js:205`, `turn % 2`) becomes `whoseTurn` (`turn % players.length`), as
   the server already does. Every phase getter for the Three, Four, Five, Seven and hand limit is
   built on it.
@@ -1468,9 +1472,11 @@ game view:
 - The rematch getters (`iWantRematch`, `opponentWantsRematch`, `opponentDeclinedRematch`) stay as
   they are: rematch is deferred (2d) and two-player only.
 
-Three e2e files read these getters off `window.cuttle.gameStore` and change to read the player by
-seat: `support/helpers.js:728`, `one-offs/0_countering.spec.js` (five reads of `opponentUsername`)
-and `game-over/rematch.spec.js:283`.
+Four e2e files read these getters off `window.cuttle.gameStore` and change to read the player by
+seat: `support/helpers.js:728`, `one-offs/0_countering.spec.js` (five reads of `opponentUsername`),
+`game-over/rematch.spec.js:283,301` and `out-of-game/lobby.spec.js` (three reads of
+`opponentIsReady`). So does one unit spec, `opponent-hand-keys.spec.js`, which reads
+`store.opponent`.
 
 **Acceptance criteria:** the existing unit and e2e suites pass, changed only where they read the
 removed getters off the store; the store exposes no single-opponent getter; client unit tests over
@@ -1478,8 +1484,8 @@ a three-player payload show `opponents[]` in clockwise order, `isPlayersTurn` tr
 seat per turn, the cutthroat rule set's goals and hand limit, and a scuttle animating out of the
 right opponent's points; a `leftGame` from one of two opponents removes only that seat and its
 readiness; a two-player payload gives `opponents.length === 1`; the socket payload,
-the lobby's `get-game` response, the open-games list and the `gameCreated` broadcast each carry the
-game's resolved rule set.
+the lobby's `get-game` and `join` responses, the open-games list and the `gameCreated` broadcast
+each carry the game's resolved rule set.
 
 **Depends on:** nothing open.
 

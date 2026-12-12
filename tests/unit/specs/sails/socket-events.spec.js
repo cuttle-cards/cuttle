@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { Card } from '../../fixtures/Card';
 import { points } from '../../fixtures/gameStates/points';
 import { gameFixture } from '../../fixtures/Game';
-import { STANDARD, MAX_PLAYER_COUNT } from '../../../../utils/variants';
+import { STANDARD, CUTTHROAT, MAX_PLAYER_COUNT } from '../../../../utils/variants';
 import GameStatus from '../../../../utils/GameStatus.json';
 
 const require = createRequire(import.meta.url);
@@ -129,6 +129,25 @@ describe('Socket events for N players', () => {
         const { players } = socketEvents[perspective].game;
         expect(players.some((player) => 'seenCards' in player), perspective).to.eq(false);
       }
+    });
+
+    it('Sends the rule set, the one-off\'s target and every seat\'s readiness to every perspective', async () => {
+      const game = { ...points.game, p0Ready: true, p1Ready: true, p2Ready: true };
+      const state = threePlayerState({ oneOffTargetPNum: 2 });
+      const socketEvents = await createSocketEvents(game, state, CUTTHROAT);
+
+      for (const perspective of perspectives) {
+        const { game: socketGame } = socketEvents[perspective];
+        expect(socketGame.ruleSet, perspective).to.deep.eq(CUTTHROAT);
+        expect(socketGame.oneOffTargetPNum, perspective).to.eq(2);
+        const readiness = [ socketGame.p0Ready, socketGame.p1Ready, socketGame.p2Ready ];
+        expect(readiness, perspective).to.deep.eq([ true, true, true ]);
+      }
+    });
+
+    it('Sends the rule set it resolves from the game when none is passed', async () => {
+      const { p0State } = await createSocketEvents(points.game, points.gameState);
+      expect(p0State.game.ruleSet).to.deep.eq(STANDARD);
     });
   });
 
