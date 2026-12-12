@@ -1,6 +1,7 @@
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
 const { getCardName } = require('../../../utils/game-utils');
+const { seatsOf } = require('../../../utils/variants');
 const { game: gameText } = require('../../../src/translations/en.json');
 
 module.exports = {
@@ -18,9 +19,48 @@ module.exports = {
   sync: true,
 
   fn: function ({ game }, exits) {
+    const { convertStrToCard } = sails.helpers.gameStates;
+    const pNums = seatsOf(game);
+    const cardIdOf = (card) => (card ? convertStrToCard(card).id : null);
+
+    // A field column records control, so the column a card sits in is its controller. The targeting
+    // move has already moved the card, so it is found in the previous row
+    const previousController = (card, i) => {
+      const id = cardIdOf(card);
+      const previousRow = game.gameStates[i - 1];
+      if (!id || !previousRow) {
+        return null;
+      }
+      return pNums.find((pNum) =>
+        [ `p${pNum}Points`, `p${pNum}FaceCards` ].some((column) =>
+          (previousRow[column] ?? []).some((rowCard) => cardIdOf(rowCard) === id),
+        ),
+      ) ?? null;
+    };
+
+    // The pNum of the player a move targets. A card target is the controller of that card in the
+    // previous row; a counter's target is the card it answers, found on the row that played it (an
+    // intervening decline names itself instead). oneOffTargetPNum then covers the Four, whose target
+    // is a hand, and is read only when no target card names one
+    const targetPNumOf = (row, i) => {
+      const targetId = cardIdOf(row.targetCard);
+      if (targetId) {
+        const controller = previousController(row.targetCard, i);
+        if (controller !== null) {
+          return controller;
+        }
+        for (let j = i - 1; j >= 0; j -= 1) {
+          const priorRow = game.gameStates[j];
+          if (cardIdOf(priorRow.playedCard) === targetId || cardIdOf(priorRow.oneOff) === targetId) {
+            return priorRow.playedBy;
+          }
+        }
+      }
+      return row.oneOffTargetPNum ?? null;
+    };
+
     const getMessage = (row, i) => {
       const { moveType, playedCard, targetCard, resolved, deck, discardedCards } = row;
-      const { convertStrToCard } = sails.helpers.gameStates;
 
       const getFullCardName = (card) => {
         const cardObject = convertStrToCard(card);
@@ -28,7 +68,9 @@ module.exports = {
       };
 
       const player = game[`p${row.playedBy}`]?.username;
-      const opponent = game[`p${(row.playedBy + 1) % 2}`]?.username;
+      const opponent = game[`p${(row.playedBy + 1) % pNums.length}`]?.username;
+      const targetPNum = targetPNumOf(row, i);
+      const target = targetPNum === null ? opponent : game[`p${targetPNum}`]?.username;
 
       const playedCardName = playedCard ? getFullCardName(playedCard) : null;
       const playedCardObj = playedCard ? convertStrToCard(playedCard) : null;
@@ -75,7 +117,7 @@ module.exports = {
           return `${player} played the ${playedCardName} for points.`;
 
         case MoveType.SCUTTLE:
-          return `${player} scuttled ${opponent}'s ${targetCardName} 
+          return `${player} scuttled ${target}'s ${targetCardName} 
         with the ${playedCardName}.`;
 
         case MoveType.FACE_CARD:
@@ -84,7 +126,7 @@ module.exports = {
           }`;
 
         case MoveType.JACK:
-          return `${player} stole ${opponent}'s ${targetCardName} with the ${playedCardName}.`;
+          return `${player} stole ${target}'s ${targetCardName} with the ${playedCardName}.`;
 
         case MoveType.JOKER:
           return `${player} stole ${getJokerVictim()}'s ${targetCardName} with the ${playedCardName}.`;
@@ -101,7 +143,7 @@ module.exports = {
         }
 
         case MoveType.COUNTER:
-          return `${player} played the ${playedCardName} to counter ${opponent}'s ${targetCardName}.`;
+          return `${player} played the ${playedCardName} to counter ${target}'s ${targetCardName}.`;
 
         case MoveType.DECLINE_COUNTER:
           return `${player} declined to counter.`;
@@ -176,7 +218,7 @@ module.exports = {
           return `${player} revealed ${listCardNames(row.fourRevealedCards)}.`;
 
         case MoveType.DISCARD_FOUR:
-          return `${player} chose ${listCardNames(discardedCards)} for ${opponent} to discard.`;
+          return `${player} chose ${listCardNames(discardedCards)} for ${target} to discard.`;
 
         case MoveType.DISCARD_TO_HAND_LIMIT: {
           const names = discardedCards.map(getFullCardName);
@@ -204,7 +246,7 @@ module.exports = {
           return `${player} played the ${playedCardName} from the top of the deck for points.`;
 
         case MoveType.SEVEN_SCUTTLE:
-          return `${player} scuttled ${opponent}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
+          return `${player} scuttled ${target}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
 
         case MoveType.SEVEN_FACE_CARD:
           return `${player} played the ${playedCardName} from the top of the deck${
@@ -213,9 +255,9 @@ module.exports = {
 
         case MoveType.SEVEN_JACK:
           if (!targetCard) {
-            return `${player} scrapped ${playedCardName}, since there are no point cards to steal on ${opponent}'s field.`;
+            return `${player} scrapped ${playedCardName}, since there are no point cards to steal on ${target}'s field.`;
           }
-          return `${player} stole ${opponent}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
+          return `${player} stole ${target}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
 
         case MoveType.SEVEN_JOKER:
           return `${player} stole ${getJokerVictim()}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
