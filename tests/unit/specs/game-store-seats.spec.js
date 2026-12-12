@@ -84,6 +84,37 @@ describe('Game store seats', () => {
     });
   });
 
+  describe('Reading seats by pNum, never by position', () => {
+    // p1's seat is empty, so p2 is listed second
+    const gappedGame = (players) => ({
+      turn: 2,
+      ruleSet: CUTTHROAT_RULES,
+      deck: [ card(90, 2, 1) ],
+      players,
+    });
+    const p0 = () => ({ pNum: 0, username: 'p0', hand: [ hidden(), hidden() ], points: [], faceCards: [] });
+    const p2 = () => ({ pNum: 2, username: 'p2', hand: [ hidden(), hidden(), hidden() ], points: [], faceCards: [] });
+
+    it('Finds yourself and whose turn it is when a seat is missing', () => {
+      auth.username = 'p2';
+      store.updateGame(gappedGame([ p0(), p2() ]));
+      expect(store.myPNum).toBe(2);
+      expect(store.player.username).toBe('p2');
+      expect(store.whoseTurn).toBe(2);
+      expect(store.isPlayersTurn).toBe(true);
+    });
+
+    it('Carries each seat\'s hand slots to the same seat when the players are listed in another order', () => {
+      store.updateGame(gappedGame([ p0(), p2() ]));
+      const keysOf = (pNum) => store.playerAt(pNum).hand.map(({ handKey }) => handKey);
+      const before = { 0: keysOf(0), 2: keysOf(2) };
+
+      store.updateGame(gappedGame([ p2(), p0() ]));
+      expect(keysOf(0)).toEqual(before[0]);
+      expect(keysOf(2)).toEqual(before[2]);
+    });
+  });
+
   describe('Turns', () => {
     it('Gives the turn to exactly one seat each turn, in order', () => {
       [ 0, 1, 2, 3, 4, 5 ].forEach((turn) => {

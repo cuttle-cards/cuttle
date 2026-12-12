@@ -239,8 +239,9 @@ export const useGameStore = defineStore('game', () => {
   const showingSevenReveal = ref(false);
   const firstCardRevealed = ref(true);
   const secondCardRevealed = ref(true);
-  // The pNum of the player whose turn it is. p0 always starts, so this needs no rule set, as on the server
-  const whoseTurn = computed(() => (players.value.length ? turn.value % players.value.length : null));
+  // The pNum of the player whose turn it is, as on the server: p0 always starts and turns pass to every
+  // seat in order. Counts the seats from the rule set, not the players listed. Null until a game arrives
+  const whoseTurn = computed(() => (players.value.length ? turn.value % seatCount.value : null));
   const isPlayersTurn = computed(() => whoseTurn.value !== null && whoseTurn.value === myPNum.value);
   const hasGlassesEight = computed(() => {
     const faceCards = player.value?.faceCards ?? [];
@@ -353,17 +354,21 @@ export const useGameStore = defineStore('game', () => {
     gameRuleSet.value = newGame.ruleSet ?? gameRuleSet.value;
     passes.value = newGame.passes ?? passes.value;
     if (newGame.players) {
-      const previousHands = players.value.map(({ hand }) => hand ?? []);
+      // Each seat's hand before the update, by pNum, so its slots carry over to the same seat
+      const previousHands = new Map(
+        players.value.map((player, index) => [ seatOf(player, index), player.hand ?? [] ]),
+      );
       players.value = newGame.players.map((player) => setPlayers(player));
       // A seated player sees the opponent's hand in the server's order, so a revealed card never
       // jumps. Their own hand, and both hands for a spectator, stay sorted
       const isSeated = !gameHistoryStore.isSpectating && pendingSpectateLoads === 0 && myPNum.value !== null;
       const turnedFaceDown = wasShowingOpponentHand && !showOpponentHand.value;
       // Both hands get keys, since a spectator's opponent can switch seats once the spectate url loads
-      players.value.forEach((player, pNum) => {
+      players.value.forEach((player, index) => {
+        const pNum = seatOf(player, index);
         if (player.hand) {
           const hand = isSeated && pNum !== myPNum.value ? player.hand : sortCards(player.hand);
-          player.hand = assignHandKeys(previousHands[pNum] ?? [], hand, turnedFaceDown);
+          player.hand = assignHandKeys(previousHands.get(pNum) ?? [], hand, turnedFaceDown);
         }
       });
     }
