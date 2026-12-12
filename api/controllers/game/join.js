@@ -1,7 +1,7 @@
 const ForbiddenError = require('../../errors/forbiddenError');
 const NotFoundError = require('../../errors/notFoundError');
 const CustomErrorType = require('../../errors/customErrorType.js');
-const { seatsOf } = require('../../../utils/variants');
+const { seatsOf, resolveRuleSet } =require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   let { gameId } = req.params;
@@ -24,6 +24,7 @@ module.exports = async function (req, res) {
     }
 
     const seats = seatsOf(game);
+    game.ruleSet = resolveRuleSet(game);
     game.players = seats
       .filter((pNum) => game[`p${pNum}`])
       .map((pNum) => ({ username: game[`p${pNum}`].username, pNum }));

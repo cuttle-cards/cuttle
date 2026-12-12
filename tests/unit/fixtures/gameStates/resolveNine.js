@@ -1,4 +1,5 @@
 import { gameFixture } from '../Game';
+import { STANDARD } from '../../../../utils/variants';
 import { Card } from '../../fixtures/Card';
 import MoveType from '../../../../utils/MoveType.json';
 import GamePhase from '../../../../utils/GamePhase.json';
@@ -162,11 +163,14 @@ export const resolveNine = {
       oneOff: null,
       oneOffTarget: null,
       oneOffTargetType: null,
+      oneOffTargetPNum: null,
       fourRevealedCards: [],
+      ruleSet: STANDARD,
       p0Ready: true,
       p0Rematch: null,
       p1Ready: true,
       p1Rematch: null,
+      p2Ready: false,
       phase: GamePhase.MAIN,
       passes: 0,
       players: [

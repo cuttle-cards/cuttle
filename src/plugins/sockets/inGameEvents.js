@@ -149,7 +149,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
       break;
     case SocketEvent.RESOLVE_FIVE:
       if (evData.playedBy !== gameStore.myPNum) {
-        await gameStore.processFives(evData.discardedCards, evData.game);
+        await gameStore.processFives(evData.discardedCards, evData.game, evData.playedBy);
       } else {
         gameStore.updateGame(evData.game);
       }

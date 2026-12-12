@@ -66,7 +66,7 @@
       <div class="opponent-hand-container">
         <div id="opponent-hand" class="d-flex flex-column justify-start align-center px-2 pb-2 mx-auto">
           <div class="user-cards-grid-container">
-            <UsernameToolTip id="opponent-username-container" :username="gameStore.opponentUsername" />
+            <UsernameToolTip id="opponent-username-container" :username="opponentUsername" />
             <div class="opponent-cards-container">
               <div id="opponent-hand-cards" class="d-flex justify-center align-start">
                 <!-- One list for hidden and revealed cards. handKey keeps a card on the same node when revealed -->
@@ -75,7 +75,7 @@
                   <v-slide-group :show-arrows="true" :class="{ 'fit-hidden-hand': !showOpponentHand }">
                     <TransitionGroup :name="Transitions.SLIDE_UP">
                       <GameCard
-                        v-for="card in gameStore.opponent.hand"
+                        v-for="card in opponent.hand"
                         :key="card.handKey"
                         :suit="card.suit ?? undefined"
                         :rank="card.rank ?? undefined"
@@ -94,7 +94,7 @@
                   class="opponent-hand-wrapper"
                 >
                   <GameCard
-                    v-for="card in gameStore.opponent.hand"
+                    v-for="card in opponent.hand"
                     :key="card.handKey"
                     :suit="card.suit ?? undefined"
                     :rank="card.rank ?? undefined"
@@ -112,7 +112,7 @@
 
       <!-- Opponent Score -->
       <h3 id="opponent-score" class="mb-3">
-        <span>{{ t('game.score.points') }}: {{ gameStore.opponentPointTotal }}</span>
+        <span>{{ t('game.score.points') }}: {{ opponentPointTotal }}</span>
         <ScoreGoalToolTip
           :king-count="opponentKingCount"
           :points-to-win="opponentPointsToWin"
@@ -208,7 +208,7 @@
             <div id="opponent-field">
               <TransitionGroup :name="opponentPointsTransition" tag="div" class="field-points">
                 <div
-                  v-for="(card, index) in gameStore.opponent.points"
+                  v-for="(card, index) in opponent.points"
                   :key="card.id"
                   class="field-point-container"
                 >
@@ -237,7 +237,7 @@
               </TransitionGroup>
               <TransitionGroup :name="opponentFaceCardsTransition" tag="div" class="field-effects">
                 <GameCard
-                  v-for="(card, index) in gameStore.opponent.faceCards"
+                  v-for="(card, index) in opponent.faceCards"
                   :key="card.id"
                   :suit="faceDownWhenTopdecked(card).suit"
                   :rank="faceDownWhenTopdecked(card).rank"
@@ -400,6 +400,10 @@
       </div>
 
       <GameOverlays
+        :opponent="opponent"
+        :opponent-username="opponentUsername"
+        :opponent-point-total="opponentPointTotal"
+        :opponent-queen-count="opponentQueenCount"
         :targeting="targeting"
         :selected-card="selectedCard"
         :card-selected-from-deck="cardSelectedFromDeck"
@@ -409,7 +413,13 @@
         @points="playPoints"
         @target="beginTargeting"
       />
-      <GameDialogs @clear-selection="clearSelection" @handle-error="handleError" />
+      <GameDialogs
+        :opponent-username="opponentUsername"
+        :opponent-point-total="opponentPointTotal"
+        :opponent-queen-count="opponentQueenCount"
+        @clear-selection="clearSelection"
+        @handle-error="handleError"
+      />
       <PlaybackControls v-if="gameHistoryStore.showPlaybackControls" />
     </template>
   </div>
@@ -482,10 +492,29 @@ export default {
   computed: {
     ...mapStores(useAuthStore, useGameStore, useGameHistoryStore, useSnackbarStore),
     isGameUnavailable() {
-      return this.gameStore.myPNum === null || !this.gameStore.player || !this.gameStore.opponent;
+      return this.gameStore.myPNum === null || !this.gameStore.player || !this.opponent;
     },
     isSpectating() {
       return this.gameHistoryStore.isSpectating;
+    },
+    //////////////
+    // Opponent //
+    //////////////
+    // This board seats two players, so its opponent is the store's only one
+    opponent() {
+      return this.gameStore.opponents[0] ?? null;
+    },
+    opponentPNum() {
+      return this.opponent?.pNum ?? null;
+    },
+    opponentUsername() {
+      return this.opponent?.username ?? null;
+    },
+    opponentPointTotal() {
+      return this.gameStore.pointTotalOf(this.opponentPNum);
+    },
+    opponentQueenCount() {
+      return this.gameStore.queenCountOf(this.opponentPNum);
     },
     ////////////////////
     // Responsiveness //
@@ -528,7 +557,7 @@ export default {
       return this.kingCount(this.gameStore.player);
     },
     opponentKingCount() {
-      return this.kingCount(this.gameStore.opponent);
+      return this.kingCount(this.opponent);
     },
     ///////////////////
     // Points to Win //
@@ -660,7 +689,7 @@ export default {
       if (!selectedCard) {
         return [];
       }
-      return this.gameStore.opponent.points
+      return this.opponent.points
         .filter((potentialTarget) => {
           return (
             selectedCard.rank > potentialTarget.rank ||
@@ -670,11 +699,11 @@ export default {
         .map((validTarget) => validTarget.id);
     },
     validFaceCardTargetIds() {
-      switch (this.gameStore.opponentQueenCount) {
+      switch (this.opponentQueenCount) {
         case 0: {
-          const opponentFaceCardIds = this.gameStore.opponent.faceCards.map((card) => card.id);
+          const opponentFaceCardIds = this.opponent.faceCards.map((card) => card.id);
           const opponentJackIds = [];
-          this.gameStore.opponent.points.forEach((card) => {
+          this.opponent.points.forEach((card) => {
             if (card.attachments.length > 0) {
               opponentJackIds.push(card.attachments[card.attachments.length - 1].id);
             }
@@ -682,7 +711,7 @@ export default {
           return [ ...opponentFaceCardIds, ...opponentJackIds ];
         }
         case 1:
-          return [ this.gameStore.opponent.faceCards.find((card) => card.rank === 12).id ];
+          return [ this.opponent.faceCards.find((card) => card.rank === 12).id ];
         default:
           return [];
       }
@@ -699,13 +728,13 @@ export default {
         case 'scuttle':
           return this.validScuttleIds;
         case 'jack':
-          return this.gameStore.opponent.points.map((validTarget) => validTarget.id);
+          return this.opponent.points.map((validTarget) => validTarget.id);
         case 'targetedOneOff': {
           // Twos and nines can target face cards
           let res = [ ...this.validFaceCardTargetIds ];
           // Nines can additionally target points if opponent has no queens
-          if (selectedCard.rank === 9 && this.gameStore.opponentQueenCount === 0) {
-            res = [ ...res, ...this.gameStore.opponent.points.map((validTarget) => validTarget.id) ];
+          if (selectedCard.rank === 9 && this.opponentQueenCount === 0) {
+            res = [ ...res, ...this.opponent.points.map((validTarget) => validTarget.id) ];
           }
           return res;
         }
@@ -915,7 +944,7 @@ export default {
         this.gameStore
           .requestScuttleSeven({
             cardId: this.cardSelectedFromDeck.id,
-            targetId: this.gameStore.opponent.points[targetIndex].id,
+            targetId: this.opponent.points[targetIndex].id,
             index: deckIndex,
           })
           .then(this.clearSelection)
@@ -924,7 +953,7 @@ export default {
         this.gameStore
           .requestScuttle({
             cardId: this.selectedCard.id,
-            targetId: this.gameStore.opponent.points[targetIndex].id,
+            targetId: this.opponent.points[targetIndex].id,
           })
           .then(this.clearSelection)
           .catch(this.handleError);
@@ -934,15 +963,15 @@ export default {
       let target;
       switch (targetType) {
         case 'faceCard':
-          target = this.gameStore.opponent.faceCards[targetIndex];
+          target = this.opponent.faceCards[targetIndex];
           break;
         case 'point':
-          target = this.gameStore.opponent.points[targetIndex];
+          target = this.opponent.points[targetIndex];
           break;
         case 'jack':
           if (targetIndex < 0) {
             // targeting the last jack attached to a point card
-            const targetJacks = this.gameStore.opponent.points[-targetIndex - 1].attachments;
+            const targetJacks = this.opponent.points[-targetIndex - 1].attachments;
             target = targetJacks[targetJacks.length - 1];
           }
           break;
@@ -972,7 +1001,7 @@ export default {
       }
     },
     playJack(targetIndex) {
-      const target = this.gameStore.opponent.points[targetIndex];
+      const target = this.opponent.points[targetIndex];
       if (this.gameStore.resolvingSeven) {
         const deckIndex = this.topCardIsSelected ? 0 : 1;
         this.gameStore
@@ -1059,7 +1088,7 @@ export default {
     },
     // A four names its victim: the opponent, on this two-seat board
     fourTargetPNum(card) {
-      return card.rank === 4 ? this.gameStore.opponentPNum : undefined;
+      return card.rank === 4 ? this.opponentPNum : undefined;
     },
     playOneOff() {
       if (this.gameStore.resolvingSeven) {

@@ -587,7 +587,7 @@ describe('Opponent May Counter vs Opponent Must Resolve', () => {
         p1FaceCards: [],
       });
 
-      cy.window().its('cuttle.gameStore.opponentUsername')
+      cy.window().its('cuttle.gameStore.opponents.0.username')
         .should('equal', opponentOne.username);
         
       cy.get('[data-player-hand-card=1-0]').click();
@@ -628,7 +628,7 @@ describe('Opponent May Counter vs Opponent Must Resolve', () => {
         p1FaceCards: [],
       });
 
-      cy.window().its('cuttle.gameStore.opponentUsername')
+      cy.window().its('cuttle.gameStore.opponents.0.username')
         .should('equal', opponentOne.username);
 
       cy.get('[data-player-hand-card=1-0]').click();
@@ -653,7 +653,7 @@ describe('Opponent May Counter vs Opponent Must Resolve', () => {
         p1FaceCards: [],
       });
 
-      cy.window().its('cuttle.gameStore.opponentUsername')
+      cy.window().its('cuttle.gameStore.opponents.0.username')
         .should('equal', opponentOne.username);
 
       cy.get('[data-player-hand-card=1-0]').click();
@@ -676,7 +676,7 @@ describe('Opponent May Counter vs Opponent Must Resolve', () => {
         p1FaceCards: [],
       });
 
-      cy.window().its('cuttle.gameStore.opponentUsername')
+      cy.window().its('cuttle.gameStore.opponents.0.username')
         .should('equal', opponentOne.username);
 
       cy.get('[data-player-hand-card=1-0]').click();
@@ -699,7 +699,7 @@ describe('Opponent May Counter vs Opponent Must Resolve', () => {
         p1FaceCards: [],
       });
 
-      cy.window().its('cuttle.gameStore.opponentUsername')
+      cy.window().its('cuttle.gameStore.opponents.0.username')
         .should('equal', opponentOne.username);
 
       cy.get('[data-player-hand-card=1-0]').click();

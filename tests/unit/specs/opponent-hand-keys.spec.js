@@ -44,7 +44,7 @@ describe('Opponent hand slot keys', () => {
     store = useGameStore();
   });
 
-  const keys = () => store.opponent.hand.map(({ handKey }) => handKey);
+  const keys = () => store.opponents[0].hand.map(({ handKey }) => handKey);
 
   it('Gives every card in a hidden hand its own key', () => {
     store.updateGame(gameWith([ hidden(), hidden(), hidden() ]));
@@ -113,7 +113,7 @@ describe('Opponent hand slot keys', () => {
     );
 
     expect(keys()).toEqual(before);
-    expect(store.opponent.hand.map(({ id }) => id)).toEqual([ 1, 2, 3, 4, 5 ]);
+    expect(store.opponents[0].hand.map(({ id }) => id)).toEqual([ 1, 2, 3, 4, 5 ]);
   });
 
   it('Keeps a face-up hand in order when the opponent draws', () => {
@@ -124,7 +124,7 @@ describe('Opponent hand slot keys', () => {
     store.updateGame(gameWith([ ...faceUpHand, card(6, 2, 0) ], [ glasses ]));
 
     expect(keys().slice(0, 5)).toEqual(before);
-    expect(store.opponent.hand.map(({ id }) => id)).toEqual([ 1, 2, 3, 4, 5, 6 ]);
+    expect(store.opponents[0].hand.map(({ id }) => id)).toEqual([ 1, 2, 3, 4, 5, 6 ]);
   });
 
   it('Still sorts my own hand by rank', () => {

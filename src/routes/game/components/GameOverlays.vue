@@ -134,7 +134,8 @@
       :selected-card="selectedCard || cardSelectedFromDeck"
       :card-selected-from-deck="cardSelectedFromDeck"
       :is-players-turn="gameStore.isPlayersTurn"
-      :opponent-queen-count="gameStore.opponentQueenCount"
+      :opponent="opponent"
+      :opponent-queen-count="opponentQueenCount"
       :frozen-id="gameStore.player.frozenId"
       :playing-from-deck="gameStore.playingFromDeck"
       @points="$emit('points')"
@@ -165,6 +166,23 @@ export default {
     GameCard,
   },
   props: {
+    // The board's opponent, and what it says about them
+    opponent: {
+      type: Object,
+      required: true,
+    },
+    opponentUsername: {
+      type: String,
+      required: true,
+    },
+    opponentPointTotal: {
+      type: Number,
+      required: true,
+    },
+    opponentQueenCount: {
+      type: Number,
+      required: true,
+    },
     targeting: {
       type: Boolean,
       required: true,
@@ -191,7 +209,7 @@ export default {
   computed: {
     ...mapStores(useGameStore),
     waitingForGameToStart() {
-      return !(this.gameStore.p0Ready && this.gameStore.p1Ready);
+      return !this.gameStore.allPlayersReady;
     },
     choosingFromScrapMessage(){
       return this.t('game.overlays.choosingFromScrap', { opponentUsername: this.opponentUsername });
@@ -199,7 +217,7 @@ export default {
     showWaitingForOpponentToCounterMessage() {
       const mayCounter = this.t('game.overlays.mayCounter', { opponentUsername: this.opponentUsername });
       const mustResolve = this.t('game.overlays.mustResolve', { opponentUsername: this.opponentUsername });
-      const opponentHasTwo = this.gameStore.opponent.hand.some((card) => card.rank === 2);
+      const opponentHasTwo = this.opponent.hand.some((card) => card.rank === 2);
       if (this.gameStore.playerQueenCount || (this.gameStore.hasGlassesEight && !opponentHasTwo)) {
         return mustResolve;
       }
@@ -210,7 +228,7 @@ export default {
         this.gameStore.waitingForOpponentToPlayFromDeck &&
         this.gameStore.topCard.rank === 11 &&
         (!this.gameStore.secondCard || this.gameStore.secondCard.rank === 11) &&
-        (this.gameStore.opponentPointTotal === 0 || this.gameStore.opponentQueenCount > 0)
+        (this.opponentPointTotal === 0 || this.opponentQueenCount > 0)
       );
     },
     showWaitingForOpponentToPlayFromDeck() {
@@ -218,11 +236,8 @@ export default {
         this.gameStore.waitingForOpponentToPlayFromDeck && !this.showWaitingForOpponentToDiscardJackFromDeck
       );
     },
-    opponentUsername() {
-      return this.gameStore.opponentUsername;
-    },
     opponentDiscardingText() {
-      return this.gameStore.opponent.hand.length === 0
+      return this.opponent.hand.length === 0
         ? this.t('game.overlays.skipsDiscarding', { opponentUsername: this.opponentUsername })
         : this.t('game.overlays.isDiscarding', { opponentUsername: this.opponentUsername });
     },

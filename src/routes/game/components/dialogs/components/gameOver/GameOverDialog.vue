@@ -190,7 +190,7 @@ export default {
       if (this.gameStore.winnerPNum === null) {
         return this.t(`${prefix}.draw`);
       }
-      const winner = this.gameStore.players[this.gameStore.winnerPNum];
+      const winner = this.gameStore.playerAt(this.gameStore.winnerPNum);
       const res =
         winner.id === this.gameStore.currentMatch?.games[0].p0
           ? this.t(`${prefix}.p1Wins`)
@@ -205,7 +205,7 @@ export default {
 
       if (this.gameHistoryStore.isSpectating) {
         const origianlP0 = this.gameStore.currentMatch?.games[0].p0;
-        const winner = this.gameStore.players[this.gameStore.winnerPNum];
+        const winner = this.gameStore.playerAt(this.gameStore.winnerPNum);
         return winner.id === origianlP0 ? 'p1-wins-heading' : 'p2-wins-heading';
       }
 
@@ -217,7 +217,7 @@ export default {
       }
       if (this.gameHistoryStore.isSpectating) {
         const origianlP0 = this.gameStore.currentMatch?.games[0].p0;
-        const winner = this.gameStore.players[this.gameStore.winnerPNum];
+        const winner = this.gameStore.playerAt(this.gameStore.winnerPNum);
         return winner.id === origianlP0 ? 'Won' : 'Lost';
       }
 
