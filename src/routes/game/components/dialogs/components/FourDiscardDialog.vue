@@ -52,11 +52,6 @@ const props = defineProps({
     required: true,
     type: Boolean,
   },
-  // The four's victim, who discards the cards chosen here
-  opponentUsername: {
-    required: true,
-    type: String,
-  },
 });
 
 const emit = defineEmits([ 'discard' ]);
@@ -64,6 +59,8 @@ const emit = defineEmits([ 'discard' ]);
 const { t } = useI18n();
 const gameStore = useGameStore();
 const { fourRevealedCards } = storeToRefs(gameStore);
+// The four's victim, who discards the cards chosen here
+const opponentUsername = computed(() => gameStore.oneOffTargetPlayer?.username ?? null);
 
 const show = computed({
   get: () => props.modelValue,

@@ -129,6 +129,50 @@ describe('Game store seats', () => {
     });
   });
 
+  describe('The players a move involves', () => {
+    // p0 cast a four at p2, p1 countered, and now p2 may counter
+    const counteredFour = () => threePlayerGame({
+      turn: 0,
+      activePlayerPNum: 2,
+      oneOff: card(40, 4, 0),
+      oneOffTargetPNum: 2,
+      twos: [ { ...card(20, 2, 1), owner: 1 } ],
+    });
+
+    it('Tells apart whoever acts next, the caster, the target and the stack\'s top player', () => {
+      store.updateGame(counteredFour());
+      expect(store.activePlayer.pNum).toBe(2);
+      expect(store.turnPlayer.pNum).toBe(0);
+      expect(store.oneOffTargetPlayer.pNum).toBe(2);
+      expect(store.stackTopPNum).toBe(1);
+    });
+
+    it('Keeps each card\'s owner', () => {
+      store.updateGame(counteredFour());
+      expect(store.twos[0].owner).toBe(1);
+    });
+
+    it('Takes the caster as the stack\'s top player until someone counters', () => {
+      store.updateGame({ ...counteredFour(), twos: [] });
+      expect(store.stackTopPNum).toBe(0);
+    });
+
+    it('Finds jack targets on any other board without a Queen, but never your own', () => {
+      const game = threePlayerGame();
+      game.players[0].points = [ card(10, 10, 0) ];
+      game.players[1].points = [ card(11, 9, 0) ];
+      game.players[1].faceCards = [ card(12, 12, 0) ];
+      store.updateGame(game);
+      // p1's points are behind a Queen and p2 has none, so p0's own points don't count
+      expect(store.hasJackTargets(0)).toBe(false);
+      expect(store.hasJackTargets(2)).toBe(true);
+
+      game.players[2].points = [ card(13, 5, 0) ];
+      store.updateGame(game);
+      expect(store.hasJackTargets(0)).toBe(true);
+    });
+  });
+
   describe('Rule set', () => {
     it('Reads the goals and hand limit from the rule set the game carries', () => {
       store.updateGame(threePlayerGame());

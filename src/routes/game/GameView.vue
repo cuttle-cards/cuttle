@@ -400,10 +400,6 @@
       </div>
 
       <GameOverlays
-        :opponent="opponent"
-        :opponent-username="opponentUsername"
-        :opponent-point-total="opponentPointTotal"
-        :opponent-queen-count="opponentQueenCount"
         :targeting="targeting"
         :selected-card="selectedCard"
         :card-selected-from-deck="cardSelectedFromDeck"
@@ -413,13 +409,7 @@
         @points="playPoints"
         @target="beginTargeting"
       />
-      <GameDialogs
-        :opponent-username="opponentUsername"
-        :opponent-point-total="opponentPointTotal"
-        :opponent-queen-count="opponentQueenCount"
-        @clear-selection="clearSelection"
-        @handle-error="handleError"
-      />
+      <GameDialogs @clear-selection="clearSelection" @handle-error="handleError" />
       <PlaybackControls v-if="gameHistoryStore.showPlaybackControls" />
     </template>
   </div>

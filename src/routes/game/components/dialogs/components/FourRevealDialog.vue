@@ -52,11 +52,6 @@ const props = defineProps({
     required: true,
     type: Boolean,
   },
-  // The four's caster, who chooses from the cards revealed here
-  opponentUsername: {
-    required: true,
-    type: String,
-  },
 });
 
 const emit = defineEmits([ 'reveal' ]);
@@ -64,6 +59,8 @@ const emit = defineEmits([ 'reveal' ]);
 const { t } = useI18n();
 const gameStore = useGameStore();
 const { player } = storeToRefs(gameStore);
+// The four's caster, who chooses two of the cards revealed here: it is their turn
+const opponentUsername = computed(() => gameStore.turnPlayer?.username ?? null);
 
 const show = computed({
   get: () => props.modelValue,

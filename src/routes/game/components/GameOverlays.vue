@@ -67,7 +67,7 @@
       persistent
     >
       <template #header>
-        {{ t('game.overlays.isRevealingForFour', { opponentUsername }) }}
+        {{ t('game.overlays.isRevealingForFour', { opponentUsername: actingUsername }) }}
       </template>
     </BaseOverlay>
 
@@ -77,7 +77,7 @@
       persistent
     >
       <template #header>
-        {{ t('game.overlays.isChoosingFourDiscards', { opponentUsername }) }}
+        {{ t('game.overlays.isChoosingFourDiscards', { opponentUsername: actingUsername }) }}
       </template>
       <div id="four-revealed-scrim-cards">
         <GameCard
@@ -105,7 +105,7 @@
       v-model="showWaitingForOpponentToPlayFromDeck"
     >
       <template #header>
-        {{ t('game.overlays.playingFromDeck', { opponentUsername }) }}
+        {{ t('game.overlays.playingFromDeck', { opponentUsername: actingUsername }) }}
       </template>
     </BaseOverlay>
 
@@ -115,7 +115,7 @@
       persistent
     >
       <template #header>
-        {{ t('game.overlays.mustDiscardJack', { opponentUsername }) }}
+        {{ t('game.overlays.mustDiscardJack', { opponentUsername: actingUsername }) }}
       </template>
     </BaseOverlay>
 
@@ -124,7 +124,7 @@
       v-model="gameStore.waitingForOpponentToStalemate"
     >
       <template #header>
-        {{ t('game.overlays.consideringStalemate', { opponentUsername }) }}
+        {{ t('game.overlays.consideringStalemate', { opponentUsername: actingUsername }) }}
       </template>
     </BaseOverlay>
 
@@ -134,8 +134,6 @@
       :selected-card="selectedCard || cardSelectedFromDeck"
       :card-selected-from-deck="cardSelectedFromDeck"
       :is-players-turn="gameStore.isPlayersTurn"
-      :opponent="opponent"
-      :opponent-queen-count="opponentQueenCount"
       :frozen-id="gameStore.player.frozenId"
       :playing-from-deck="gameStore.playingFromDeck"
       @points="$emit('points')"
@@ -166,23 +164,6 @@ export default {
     GameCard,
   },
   props: {
-    // The board's opponent, and what it says about them
-    opponent: {
-      type: Object,
-      required: true,
-    },
-    opponentUsername: {
-      type: String,
-      required: true,
-    },
-    opponentPointTotal: {
-      type: Number,
-      required: true,
-    },
-    opponentQueenCount: {
-      type: Number,
-      required: true,
-    },
     targeting: {
       type: Boolean,
       required: true,
@@ -211,24 +192,31 @@ export default {
     waitingForGameToStart() {
       return !this.gameStore.allPlayersReady;
     },
+    // Every waiting overlay names whoever the server says moves next
+    actingUsername() {
+      return this.gameStore.activePlayer?.username ?? null;
+    },
     choosingFromScrapMessage(){
-      return this.t('game.overlays.choosingFromScrap', { opponentUsername: this.opponentUsername });
+      return this.t('game.overlays.choosingFromScrap', { opponentUsername: this.actingUsername });
     },
     showWaitingForOpponentToCounterMessage() {
-      const mayCounter = this.t('game.overlays.mayCounter', { opponentUsername: this.opponentUsername });
-      const mustResolve = this.t('game.overlays.mustResolve', { opponentUsername: this.opponentUsername });
-      const opponentHasTwo = this.opponent.hand.some((card) => card.rank === 2);
-      if (this.gameStore.playerQueenCount || (this.gameStore.hasGlassesEight && !opponentHasTwo)) {
+      const mayCounter = this.t('game.overlays.mayCounter', { opponentUsername: this.actingUsername });
+      const mustResolve = this.t('game.overlays.mustResolve', { opponentUsername: this.actingUsername });
+      const counterHolderHasTwo = this.gameStore.activePlayer?.hand.some((card) => card.rank === 2);
+      // No counter is allowed against a stack whose top player has a Queen
+      const topPlayerHasQueen = this.gameStore.queenCountOf(this.gameStore.stackTopPNum) > 0;
+      if (topPlayerHasQueen || (this.gameStore.hasGlassesEight && !counterHolderHasTwo)) {
         return mustResolve;
       }
       return mayCounter;
     },
+    // The seven's player must discard their jacks when none of their opponents has a point card to take
     showWaitingForOpponentToDiscardJackFromDeck() {
       return (
         this.gameStore.waitingForOpponentToPlayFromDeck &&
         this.gameStore.topCard.rank === 11 &&
         (!this.gameStore.secondCard || this.gameStore.secondCard.rank === 11) &&
-        (this.opponentPointTotal === 0 || this.opponentQueenCount > 0)
+        !this.gameStore.hasJackTargets(this.gameStore.whoseTurn)
       );
     },
     showWaitingForOpponentToPlayFromDeck() {
@@ -237,9 +225,9 @@ export default {
       );
     },
     opponentDiscardingText() {
-      return this.opponent.hand.length === 0
-        ? this.t('game.overlays.skipsDiscarding', { opponentUsername: this.opponentUsername })
-        : this.t('game.overlays.isDiscarding', { opponentUsername: this.opponentUsername });
+      return this.gameStore.activePlayer?.hand.length === 0
+        ? this.t('game.overlays.skipsDiscarding', { opponentUsername: this.actingUsername })
+        : this.t('game.overlays.isDiscarding', { opponentUsername: this.actingUsername });
     },
   },
   methods: {

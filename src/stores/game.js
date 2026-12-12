@@ -68,6 +68,8 @@ class GameCard {
     this.suit = card.suit;
     this.rank = card.rank;
     this.isFrozen = card.isFrozen;
+    // The pNum of the player who played the card, e.g. whose Two a counter is
+    this.owner = card.owner;
     // Both players have seen this card, so it shows face up in a hidden hand or on the deck
     this.isRevealed = card.isRevealed;
     this.name = str_rank + str_suit;
@@ -243,6 +245,28 @@ export const useGameStore = defineStore('game', () => {
   // seat in order. Counts the seats from the rule set, not the players listed. Null until a game arrives
   const whoseTurn = computed(() => (players.value.length ? turn.value % seatCount.value : null));
   const isPlayersTurn = computed(() => whoseTurn.value !== null && whoseTurn.value === myPNum.value);
+
+  // The players a move involves. The overlays and dialogs both boards share read these rather than a
+  // single opponent, since at three players they can be different people
+
+  // Who may move next, as the server reports it: whom a waiting overlay names
+  const activePlayer = computed(() => playerAt(activePlayerPNum.value));
+  // Whoever's turn it is, which makes them the caster of a pending one-off
+  const turnPlayer = computed(() => playerAt(whoseTurn.value));
+  // Who a pending Two, Four or Nine acts on, such as the four's victim
+  const oneOffTargetPlayer = computed(() => playerAt(oneOffTargetPNum.value));
+  /**
+   * Who played the top of the stack: the owner of the last Two, or the one-off's caster when nobody
+   * has countered. Their Queens decide whether a counter is allowed, as the server checks
+   */
+  const stackTopPNum = computed(() => twos.value.at(-1)?.owner ?? whoseTurn.value);
+  // Whether the player in seat pNum could play a jack: some other seat has a point card and no Queen
+  function hasJackTargets(pNum) {
+    return players.value.some(
+      (seatedPlayer, index) =>
+        seatOf(seatedPlayer, index) !== pNum && seatedPlayer.points?.length > 0 && queenCount(seatedPlayer) === 0,
+    );
+  }
   const hasGlassesEight = computed(() => {
     const faceCards = player.value?.faceCards ?? [];
     return faceCards.some((card) => card.rank === 8);
@@ -1100,6 +1124,11 @@ export const useGameStore = defineStore('game', () => {
     secondCardRevealed,
     whoseTurn,
     isPlayersTurn,
+    activePlayer,
+    turnPlayer,
+    oneOffTargetPlayer,
+    stackTopPNum,
+    hasJackTargets,
     hasGlassesEight,
     iWantRematch,
     opponentWantsRematch,

@@ -12,7 +12,7 @@
     <CannotCounterDialog
       :model-value="showCannotCounterDialog"
       :one-off="gameStore.oneOff"
-      :opponent-queen-count="opponentQueenCount"
+      :opponent-queen-count="stackTopQueenCount"
       :player-two-count="playerTwoCount"
       :twos-played="twosPlayed"
       :target="gameStore.oneOffTarget"
@@ -20,16 +20,8 @@
     />
 
     <FourDialog :model-value="gameStore.showResolveFour" @discard="discard" />
-    <FourRevealDialog
-      :model-value="gameStore.revealingForFour"
-      :opponent-username="opponentUsername"
-      @reveal="revealFour"
-    />
-    <FourDiscardDialog
-      :model-value="gameStore.choosingFourDiscards"
-      :opponent-username="opponentUsername"
-      @discard="discardFour"
-    />
+    <FourRevealDialog :model-value="gameStore.revealingForFour" @reveal="revealFour" />
+    <FourDiscardDialog :model-value="gameStore.choosingFourDiscards" @discard="discardFour" />
     <FiveDialog v-if="gameStore.showResolveFive" @resolve-five="resolveFive" />
     <DiscardToHandLimitDialog
       :model-value="gameStore.showDiscardToHandLimit"
@@ -93,21 +85,6 @@ export default {
     OpponentRequestedStalemateDialog,
     FiveDialog
   },
-  props: {
-    // What the board says about its opponent
-    opponentUsername: {
-      type: String,
-      required: true,
-    },
-    opponentPointTotal: {
-      type: Number,
-      required: true,
-    },
-    opponentQueenCount: {
-      type: Number,
-      required: true,
-    },
-  },
   emits: [ 'clear-selection', 'handle-error' ],
   computed: {
     ...mapStores(useGameStore, useAuthStore),
@@ -141,21 +118,25 @@ export default {
     secondCard() {
       return this.gameStore.secondCard;
     },
+    // A Queen belonging to whoever played the top of the stack blocks every counter, as the server checks
+    stackTopQueenCount() {
+      return this.gameStore.queenCountOf(this.gameStore.stackTopPNum);
+    },
     showCannotCounterDialog() {
       return (
         (this.myTurnToCounter && !this.hasTwoInHand) ||
-        (this.myTurnToCounter && this.hasTwoInHand && this.opponentQueenCount > 0)
+        (this.myTurnToCounter && this.hasTwoInHand && this.stackTopQueenCount > 0)
       );
     },
     showCounterDialog() {
-      return this.myTurnToCounter && this.hasTwoInHand && this.opponentQueenCount === 0;
+      return this.myTurnToCounter && this.hasTwoInHand && this.stackTopQueenCount === 0;
     },
     showSevenDoubleJacksDialog() {
       return (
         this.gameStore.playingFromDeck &&
         this.topCard.rank === 11 &&
         (!this.secondCard || this.secondCard.rank === 11) &&
-        (this.opponentPointTotal === 0 || this.opponentQueenCount > 0)
+        !this.gameStore.hasJackTargets(this.gameStore.myPNum)
       );
     },
     stalemate() {
