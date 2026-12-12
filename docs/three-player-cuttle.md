@@ -22,7 +22,8 @@ Variant rules as written live in `src/translations/en.json` under `rules.3Player
 
 Each line is a GitHub issue, labelled `three-player`, and links both to the issue and to its
 detailed section below. Phase 1 changes
-nothing for two-player games. The first user-facing release needs everything below except 2d.
+nothing for two-player games. The first user-facing release needs everything below except 2d
+and 4h.
 
 ### Phase 1 issues
 
@@ -66,14 +67,30 @@ nothing for two-player games. The first user-facing release needs everything bel
 ### Phase 4 issues
 
 - [**4a** — seat-based board and target picker](#4a-seat-based-board-and-target-picker) ([#1508](https://github.com/cuttle-cards/cuttle/issues/1508)): a three-seat board, and a picker for
-  choosing which opponent a targeted card hits.
+  choosing which opponent a targeted card hits. Tracks the five PRs that deliver it:
+  - [**4a-1** — store and payload for three seats](#4a-1-store-and-payload-for-three-seats) ([#1539](https://github.com/cuttle-cards/cuttle/issues/1539)): a second
+    opponent in the client store; the rule set on every game sent to the client; and the Four's
+    target and the third seat's readiness in the payload.
+  - [**4a-2** — three-player e2e harness](#4a-2-three-player-e2e-harness) ([#1540](https://github.com/cuttle-cards/cuttle/issues/1540)): Cypress commands and assertions
+    that set up, drive and check a three-player game.
+  - [**4a-3** — seat-based board](#4a-3-seat-based-board) ([#1541](https://github.com/cuttle-cards/cuttle/issues/1541)): the board with two opponent seats, and card
+    targeting on either one.
+  - [**4a-4** — Four target picker and counter flow](#4a-4-four-target-picker-and-counter-flow) ([#1542](https://github.com/cuttle-cards/cuttle/issues/1542)): choose who a
+    Four hits, and decline a counter when someone after you can still counter.
+  - [**4a-5** — who knows each card](#4a-5-who-knows-each-card) ([#1543](https://github.com/cuttle-cards/cuttle/issues/1543)): mark cards in your hand that only some
+    players know, through Glasses.
 - [**4b** — simplified game-over dialog](#4b-simplified-game-over-dialog) ([#1509](https://github.com/cuttle-cards/cuttle/issues/1509)): game over offers Go Home only, with no rematch.
 - [**4c** — Go Home in the game menu](#4c-go-home-in-the-game-menu) ([#1510](https://github.com/cuttle-cards/cuttle/issues/1510)): replace concede and stalemate with Go Home.
 - [**4d** — three-player games in the current-games list](#4d-three-player-games-in-the-current-games-list) ([#1511](https://github.com/cuttle-cards/cuttle/issues/1511)): show three-player games on
   the home page, so players can get back to them.
-- [**4e** — jokers on the board](#4e-jokers-on-the-board) ([#1512](https://github.com/cuttle-cards/cuttle/issues/1512)): joker card art, and stacks drawn on face cards.
+- [**4e** — jokers on the board](#4e-jokers-on-the-board) ([#1512](https://github.com/cuttle-cards/cuttle/issues/1512)): joker card art, stacks drawn on face cards,
+  and playing a joker from your hand.
 - [**4f** — rules page lines](#4f-rules-page-lines) ([#1513](https://github.com/cuttle-cards/cuttle/issues/1513)): explain glasses, the empty deck and jokers for cutthroat,
   in all five locales.
+- [**4g** — three-player lobby and game creation](#4g-three-player-lobby-and-game-creation) ([#1544](https://github.com/cuttle-cards/cuttle/issues/1544)): create and join a
+  three-player game from the home page, show each game's rules, and show three seats in the lobby.
+- [**4h** — spectate from any seat](#4h-spectate-from-any-seat) ([#1545](https://github.com/cuttle-cards/cuttle/issues/1545)): let spectators watch a three-player game
+  from any of the three seats. Lands after the first release.
 
 ### Standalone issues
 
@@ -369,7 +386,7 @@ Showing the sets ships with 1f:
   show who knows them; spectators get `knownBy` too;
 - `hideOpponentHand`'s glasses branch stays, as the live half of the rule.
 
-**Client and rules text.** 4a distinguishes "everyone knows this" (the existing eye icon) from
+**Client and rules text.** 4a-5 distinguishes "everyone knows this" (the existing eye icon) from
 "known to pX"; 4f words the glasses line accordingly.
 
 ---
@@ -1313,7 +1330,8 @@ As built, the rule is `counterPriority(state)` in `utils/variants`, returning th
 whether they are the last in line. Only the last in line may `resolve`, and only someone before them
 may `declineCounter`; each validator rejects the other, so no request is reinterpreted. The client
 reads priority from `activePlayerPNum`, which now also rides on the payload's `game`, and still sends
-`resolve`, which is always right at two players; choosing between the two at three players is 4a's.
+`resolve`, which is always right at two players; choosing between the two at three players is
+4a-4's.
 The fixture loader stages a pending one-off with its caster as `playedBy`, since the rule reads it.
 
 #### 3d. Jokers
@@ -1354,8 +1372,8 @@ stealer beneath the joker, or of the base when there is none, which pack always 
 
 ### Phase 4 — client
 
-The first user-facing release is deliberately scoped down (decided). 4a–4f together make up its
-client work.
+The first user-facing release is deliberately scoped down (decided). 4a–4g together make up its
+client work; 4h follows it.
 
 #### 4a. Seat-based board and target picker
 
@@ -1367,6 +1385,231 @@ already picks that seat; see 3b). `owner` reaches the client for free via
 hardcodes `controlled-by="opponent"`, which is meaningless with two opponents. Private glasses
 need a second indicator: "everyone knows this" (the existing eye icon) versus "known to pX", from
 the `knownBy` the server sends (1f).
+
+**Delivered as five PRs.** A survey of the client found that almost all of it assumes exactly one
+opponent: the store, the board, the move-choice and waiting overlays, the counter and Four
+dialogs, and the whole Cypress harness. As one change that would be a PR of over 2,000 lines
+across the store, a new board, the dialogs and the tests. It splits along those seams instead, and
+every PR passes the existing suite unchanged. Nothing reaches players until 4a-3 makes the board
+reachable.
+
+| Order | Item | Why |
+|---|---|---|
+| 1 | **4a-1**, **4a-2** (parallel) | Independent: one is application code, the other test-only. Together they unblock the board. |
+| 2 | **4a-3** | The board itself; needs the store and the harness. |
+| 3 | **4a-4**, **4a-5** (parallel) | Each builds on the board, and neither needs the other. |
+
+**The seat-based board is for three-player games only (decided).** `GameView.vue` and its
+selector contract stay as they are; the new board is chosen when `players.length === 3`. Moving
+two-player games onto it is a separate decision, for later.
+
+##### 4a-1. Store and payload for three seats
+
+**Payload.** Three values the client needs are not on the socket payload's `game` today:
+
+- **The rule set.** `src/stores/game.js:145` returns `STANDARD_RULES` whatever the game, so a
+  cutthroat game shows 21-point goals and an 8-card hand limit. Send the resolved rule set, which
+  is pure data (see [Composing orthogonal variants](#composing-orthogonal-variants)), and have
+  `ruleSet` read it. `pointsToWin`, `handLimit` and `ScoreGoalToolTip` already read the rule set,
+  so they follow. The rule set is sent whole, `deckIds` included (well under a kilobyte), rather
+  than derived on the client from the player count: no flag is toggleable yet, so today the player
+  count would be enough, but a client lookup would silently go wrong once one is, and the server
+  has already resolved it.
+- **`oneOffTargetPNum`.** Unpack computes it but `create-socket-events.js` does not copy it onto
+  `game`. The counter and Four dialogs (4a-4) need it to name the victim.
+- **`p2Ready`.** The payload carries `p0Ready`/`p1Ready` only. Rematch flags stay two-seat, since
+  rematch is deferred (2d).
+
+**The rule set goes wherever a game does.** Not just the in-game payload: every response and
+event that hands the client a game carries its resolved rule set, so the client never has to work
+one out. Today those are the socket payload (`create-socket-events.js`), `get-game.js`'s lobby
+response before the game starts (lines 55-61, the raw game), the open-games list
+(`find-open-games.js`) and the `gameCreated` broadcast (`create.js:18-24`). The lobby and the
+home-page list (4g) read seats and rules from it.
+
+**Store (decided): one store, for any number of players.** The state is the same in both
+variants, and almost every getter is the same logic with one opponent or two, so the store is
+generalized rather than split per player count, just as the server shares its engine and forks only
+the view. Splitting it would make every one of its 29 consumers, from the socket handlers to
+Cypress's `window.cuttle.gameStore`, choose a store before the player count is known.
+
+- Add `opponents[]`: every other player, in clockwise order from you, so `opponents[0]` is the next
+  to act after you.
+- Anything about one player is a lookup by seat, such as `pointTotalOf(pNum)`,
+  `queenCountOf(pNum)` and `pointsToWinFor(pNum)`, which the three-player board's seats call with
+  their own pNum.
+- `isPlayersTurn` (`game.js:205`, `turn % 2`) becomes `whoseTurn` (`turn % players.length`), as
+  the server already does. Every phase getter for the Three, Four, Five, Seven and hand limit is
+  built on it.
+- `processScuttle` (`game.js:442`) finds its victim with `(playedBy + 1) % 2`; take it from the
+  board the target card was on. `showOpponentDiscards` (`game.js:608-627`) animates the Four's
+  victim's hand rather than `opponent`'s.
+- `opponentJoined`/`opponentLeft` (`game.js:360-421`) become per-seat `playerJoined`/`playerLeft`,
+  and `opponentIsReady` and `findFieldZone` generalize from p0/p1 to every seat. Leaving needs the
+  seat from the server: `leave-lobby.js:35` sends `leftGame` with only the game id, and
+  `opponentLeft` assumes the opponent left and keeps only you in `players`, which at three seats
+  would also drop the opponent who stayed. `leftGame` carries the leaver's `pNum`, as `join` already
+  does (`join.js:78`), and `handleLeftGame` (`gameListEvents.js:37-45`) passes it to
+  `playerLeft(pNum)`, which removes that seat's player and clears its readiness.
+
+**The single-opponent conveniences leave the store (decided).** `opponent`, `opponentPNum`,
+`opponentUsername`, `opponentPointTotal`, `opponentQueenCount` and `opponentIsReady` are a
+two-player view's way of reading the store, so the existing `GameView.vue` defines them as
+computeds over `opponents[0]`, the sole opponent at two players, and passes them as props to the
+children that use them (`GameOverlays`, `MoveChoiceOverlay`, `GameDialogs` and the counter and
+Four dialogs), as it already passes `opponentQueenCount` to `MoveChoiceOverlay`. Components both
+boards render take what they need as props, so each board supplies its own values. Outside the
+game view:
+
+- The two-player lobby (`LobbyView.vue:12-30`) reads its one other seat locally until 4g gives it
+  every seat.
+- The game-over dialog (`gameOver/composables/playerData.js`, `GameOverDialog.vue`,
+  `MatchStatusBanner.vue`) is two-player only until 4b, and reads its opponent locally too.
+- The rematch getters (`iWantRematch`, `opponentWantsRematch`, `opponentDeclinedRematch`) stay as
+  they are: rematch is deferred (2d) and two-player only.
+
+Three e2e files read these getters off `window.cuttle.gameStore` and change to read the player by
+seat: `support/helpers.js:728`, `one-offs/0_countering.spec.js` (five reads of `opponentUsername`)
+and `game-over/rematch.spec.js:283`.
+
+**Acceptance criteria:** the existing unit and e2e suites pass, changed only where they read the
+removed getters off the store; the store exposes no single-opponent getter; client unit tests over
+a three-player payload show `opponents[]` in clockwise order, `isPlayersTurn` true for exactly one
+seat per turn, the cutthroat rule set's goals and hand limit, and a scuttle animating out of the
+right opponent's points; a `leftGame` from one of two opponents removes only that seat and its
+readiness; a two-player payload gives `opponents.length === 1`; the socket payload,
+the lobby's `get-game` response, the open-games list and the `gameCreated` broadcast each carry the
+game's resolved rule set.
+
+**Depends on:** nothing open.
+
+##### 4a-2. Three-player e2e harness
+
+No Cypress command can drive a third seat today:
+
+- There is no `setupGameAsP2`; only `setupGameAsP0`/`P1` and the spectator setup.
+- The opponent commands share one `io.socket`, logged in as one opponent; nothing says which seat a
+  command should act as.
+- The `loadGameFixture` command reads only `p0Hand`/`p1Hand` (`commands.js:802`), though the
+  server's fixture loader already accepts p2.
+- `assertGameState` maps p0/p1 to `player`/`opponent`, throws for any other pNum, loops the store
+  `for (i = 0; i <= 1; i++)` and uses its own two-player win table (`helpers.js:173-188`).
+- `withFourTarget` assumes you are the only opponent, and there is no command to decline a
+  counter.
+
+**Acting as either opponent (decided): one socket, logged in as whoever acts.** The `*Opponent`
+move commands stay one set and gain no parameter. A block helper names the opponent for the
+commands inside it:
+
+```js
+cy.asOpponent(2, () => {
+  cy.playPointsOpponent(Card.TEN_OF_HEARTS);
+});
+```
+
+`asOpponent(pNum, fn)` logs the test's socket in as the user in that seat, through the `reLogin`
+route that `recoverSessionOpponent` already uses, then runs the block. The setup commands record
+which user sits in each seat, and the helper skips the login when that seat is already the one
+logged in. Outside any block the commands act as they do today, so every two-player spec is
+unchanged. In a three-player game a move command outside a block throws, rather than act as
+whichever opponent happened to be logged in last.
+
+The 35 commands don't share an argument shape (some take a trailing `gameId`, three take any
+number of cards, `rematchOpponent` takes an object), so a per-command opponent argument would sit
+in a different place on each. The block keeps the choice in one place, and a turn of several moves
+reads as one block.
+
+**One socket per opponent was tried and rejected.** A proof of concept found that a socket's
+session comes from whatever cookie the browser holds when it connects. Sockets opened during a test
+connect after the page has signed in, so they share the page's session: in the proof, a second
+socket and then the page itself acted as the last opponent to sign up. Sockets opened when the spec
+file loads, before the page sets a cookie, do get sessions of their own, and that worked too. It is
+left aside because it holds only if every handshake beats the page's first cookie, and a reconnect
+would quietly rejoin the page's session. Logging the one socket in as each player is what the
+spectating specs already do (`live-spectating.spec.js`), and the proof drove a three-player game
+that way: p0 and p1 each drew on their own turn while the page held p2.
+
+Add a three-seat setup command for each seat; teach `loadGameFixture` the p2 fields; give
+`assertGameState` a role per seat, an N-seat store loop and the rule set's win table; add
+`declineCounterOpponent`; and let `withFourTarget` take the victim. The DOM half of
+`assertGameState` needs the board's seat-scoped selectors, so it is written against the contract
+fixed here and first exercised in 4a-3.
+
+**Acceptance criteria:** the existing suite passes unchanged; a spec sets up a three-player game as
+each seat, loads a fixture with three hands, has each opponent move in turn inside `asOpponent`,
+and passes `assertStoreMatchesFixture` for all three players; a move command outside `asOpponent`
+in a three-player game throws.
+
+**Depends on:** nothing open. Test-only.
+
+##### 4a-3. Seat-based board
+
+The board component, chosen for three-player games. Its layout is still open: candidate layouts
+for desktop, tablet and phone have been mocked up, and phone needs a different arrangement from
+the larger screens, since two readable opponent fields do not fit side by side at 390px.
+
+**Selector contract.** Each opponent seat is wrapped in `[data-opponent-seat="<pNum>"]` and keeps
+the existing `data-opponent-hand-card`, `data-opponent-point-card` and `data-opponent-face-card`
+attributes inside it, so a spec scopes to a seat and then uses the selectors it already knows.
+Seat scores and usernames are scoped the same way. The two-player board's selectors are untouched.
+
+**Targeting.** The single-opponent lookups go: `validMoves`, `validScuttleIds`,
+`validFaceCardTargetIds`, `targetOpponentPointCard`/`FaceCard`, `scuttle`, `playJack` and
+`playTargetedOneOff` (`GameView.vue:658-1059`), and `MoveChoiceOverlay`'s checks against
+`opponent.points` and `opponentQueenCount`. Valid targets are worked out per seat, with each
+board's own Queens, and a move is available if it has a target on any opponent's board. The request
+already names only `targetId` (3b).
+
+**Attribution.** Cards carry `owner` (1a). Jacks show whose they are, and `GameCard`'s
+`controlledBy` (`'player' | 'opponent'`) gives way to the owner, so a jack is attributed to its
+seat. Each seat shows its own score against its own goal, from the rule set.
+
+**Overlays.** The waiting scrims in `GameOverlays.vue` name `opponentUsername` and read
+`opponent.hand`; they name whoever `activePlayerPNum` says is acting.
+
+**Acceptance criteria:** the existing suite passes unchanged; three-player e2e specs jack, scuttle,
+Two and Nine a card on each opponent's board, including one protected by a Queen; jacks show
+their owner; each seat shows its score and goal.
+
+**Depends on:** 4a-1, 4a-2, and a layout decision.
+
+##### 4a-4. Four target picker and counter flow
+
+**Four picker.** `fourTargetPNum` (`GameView.vue:1060-1063`) returns the sole opponent, and the
+server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
+Seven, opens a picker of the opponents before the request is sent.
+
+**Decline or resolve.** Only the last player in line may `resolve`, and anyone before them must
+`declineCounter` (3c). The store has no request for it and `transformGameUrl` no slug. The client
+decides from the state it holds: the holder is `activePlayerPNum`, and they are last when the next
+seat clockwise is the owner of the top Two, or the caster when no Two has been played. At two
+players that is always `resolve`.
+
+**Dialogs.** `ChooseWhetherToCounterDialog` and `CannotCounterDialog` say "your opponent played"
+and treat `twos[last - 1]` as yours, which holds only while Twos alternate between two players.
+They name the caster and the victim from `oneOffTargetPNum`, and read each Two's player from its
+`owner`. Their `opponentQueenCount` becomes the Queens of whoever played the top of the stack, as
+the server checks (1c). `FourRevealDialog` and `FourDiscardDialog` name the caster and the victim
+rather than `opponentUsername`.
+
+**Acceptance criteria:** a three-player e2e spec Fours each opponent; the end-of-round case (p0
+casts, p1 and p2 decline, it resolves) and the re-open case (p2 counters, then p0 and p1 are asked
+in order) pass; the counter dialogs name the right players; two-player counter specs pass
+unchanged.
+
+**Depends on:** 4a-3.
+
+##### 4a-5. Who knows each card
+
+Cards in your own hand carry `knownBy: [pNum…]` (1f), and nothing reads it yet. Keep the eye icon
+for cards everyone knows (`isRevealed`), and mark a card that only some players know with those
+players, in their seat colour. Spectators get `knownBy` on every hand and see the same marks.
+
+**Acceptance criteria:** with an opponent holding Glasses, every card in your hand shows that
+opponent's mark and no eye; a card revealed to everyone shows the eye only; two-player games show
+no new marks, since the server never sets `knownBy` there.
+
+**Depends on:** 4a-3.
 
 #### 4b. Simplified game-over dialog
 
@@ -1398,6 +1641,11 @@ so the home-page current-games list must render three-player games in the first 
 Jokers ship in the first release: card art for `XR`/`XB`, and stacks drawn on face cards.
 `GameView.vue` only draws attachments under point cards (lines 244-289).
 
+**Also playing a joker.** The engine has the `joker` and `sevenJoker` moves (3d), but the client
+has neither: no move choice and no targeting. A joker targets a Royal base or the top stealer of
+any stack on an opponent's board, under the graded Queen rule, so its valid targets come from the
+same per-seat lookup as the Jack's (4a-3). Depends on 4a-3 for that targeting.
+
 #### 4f. Rules page lines
 
 All in the `3Players` section, across all five locale files:
@@ -1409,6 +1657,50 @@ All in the `3Players` section, across all five locale files:
   read anywhere that it exists.
 - **Jokers:** a joker on a jack or another joker steals the card underneath. Rule 3 says only
   "steal target Royal", which does not convey the stacking.
+
+#### 4g. Three-player lobby and game creation
+
+Found while planning 4a: the server has accepted three-player games since 2a, but nothing in the
+client can create, find or ready one, so without this item nobody can start a game. Seats and rules
+come from the rule set each game carries (4a-1), never from a hard-coded two.
+
+- **Creation.** `CreateGameDialog.vue` sends `isRanked` and no player count. It gains a choice of
+  two or three players. Ranked is offered only for two, the same rule as `canBeRanked` in
+  `utils/variants`; the server already rejects it (2a), so this is presentation only.
+- **The home-page list.** `GameListItem.vue` shows `numPlayers / 2` (line 179) and counts a game as
+  full at two players (183), so the third player could never join from the list. It reads the seat
+  count from the game's rule set. Each game also shows its rules, so a player can see what they
+  are joining before they join: at least the player count and that it is cutthroat, with the win
+  thresholds, hand limit and jokers a click or hover away.
+- **Lobby.** `LobbyView.vue` shows two `PlayerReadyIndicator`s, "you" and `opponentUsername`
+  (lines 12-30), and `iAmReady` is `myPNum === 0 ? p0Ready : p1Ready` (127-129). It shows one
+  indicator per seat, readiness per seat from 4a-1's `p2Ready`, and plays the join and leave sound
+  for any seat. It shows the game's rules the same way the home-page list does.
+- **Waiting to start.** `GameOverlays.vue:194` waits on `p0Ready && p1Ready`; it waits on every
+  seat.
+
+**Acceptance criteria:** three users create, find, join and ready a three-player game from the UI,
+and it starts; the home-page list shows a three-player game's seats as `n / 3` and its rules, and
+lets a third player join; the ranked toggle is unavailable for three players; two-player creation,
+the list and the lobby are otherwise unchanged.
+
+**Depends on:** 4a-1, for the store's seats, `p2Ready`, and the rule set on the lobby and list
+responses.
+
+#### 4h. Spectate from any seat
+
+Found while planning 4a. Spectating picks a perspective with `?pNum`, and both the router
+(`router.js:114-115`) and the store's `myPNum` (`src/stores/game.js:163`) accept only 0 or 1. Allow
+any seat of the game, and let a spectator switch between seats. The spectator payload already holds
+every player (1f), so this is client-only.
+
+**Not needed for the first release:** a spectator can already watch a three-player game from p0's
+or p1's seat once 4a-3 ships. Lands after it, like 2d.
+
+**Acceptance criteria:** a spectator can watch a three-player game from each of the three seats,
+and an out-of-range `pNum` falls back as it does today.
+
+**Depends on:** 4a-3.
 
 ---
 
