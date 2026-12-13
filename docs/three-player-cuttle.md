@@ -1423,8 +1423,9 @@ two-player games onto it is a separate decision, for later.
 **The rule set goes wherever a game does.** Not just the in-game payload: every response and
 event that hands the client a game carries its resolved rule set, so the client never has to work
 one out. Today those are the socket payload (`create-socket-events.js`), `get-game.js`'s lobby
-response before the game starts (lines 55-61, the raw game), the open-games list
-(`find-open-games.js`) and the `gameCreated` broadcast (`create.js:18-24`). The lobby and the
+response before the game starts (lines 55-61, the raw game), `join.js`'s response (the lobby
+subscribes through it and loads its `game`), the open-games list (`find-open-games.js`) and the
+`gameCreated` broadcast (`create.js:18-24`). The lobby and the
 home-page list (4g) read seats and rules from it.
 
 **Store (decided): one store, for any number of players.** The state is the same in both
@@ -1438,6 +1439,9 @@ Cypress's `window.cuttle.gameStore`, choose a store before the player count is k
 - Anything about one player is a lookup by seat, such as `pointTotalOf(pNum)`,
   `queenCountOf(pNum)` and `pointsToWinFor(pNum)`, which the three-player board's seats call with
   their own pNum.
+- Seats are read from each player's `pNum`, never their index in `players`. A lobby with an empty
+  seat lists only the seated players, so `myPNum` (today `findIndex`) and `opponents` would put
+  p2 in the wrong seat once p1 leaves.
 - `isPlayersTurn` (`game.js:205`, `turn % 2`) becomes `whoseTurn` (`turn % players.length`), as
   the server already does. Every phase getter for the Three, Four, Five, Seven and hand limit is
   built on it.
@@ -1455,11 +1459,27 @@ Cypress's `window.cuttle.gameStore`, choose a store before the player count is k
 **The single-opponent conveniences leave the store (decided).** `opponent`, `opponentPNum`,
 `opponentUsername`, `opponentPointTotal`, `opponentQueenCount` and `opponentIsReady` are a
 two-player view's way of reading the store, so the existing `GameView.vue` defines them as
-computeds over `opponents[0]`, the sole opponent at two players, and passes them as props to the
-children that use them (`GameOverlays`, `MoveChoiceOverlay`, `GameDialogs` and the counter and
-Four dialogs), as it already passes `opponentQueenCount` to `MoveChoiceOverlay`. Components both
-boards render take what they need as props, so each board supplies its own values. Outside the
-game view:
+computeds over `opponents[0]`, the sole opponent at two players, for its own board.
+
+**Shared components read the players a move involves, not an opponent (decided).** Both boards
+render `GameOverlays`, `MoveChoiceOverlay`, `GameDialogs` and the Four dialogs. At two players
+everything they say about "the opponent" means the one other player, but at three it means
+different players, often at once: while p2 decides whether to counter p0's Four on p1, the waiting
+scrim names p2 and the counter dialogs check p0's Queens. No single opponent a board could pass
+them is right, so the store names each role, and these components read it directly:
+
+| Getter | Who | Read by |
+|---|---|---|
+| `activePlayer` | Who moves next (`activePlayerPNum`) | Every waiting scrim's name; the counter holder's Twos; the discarder's hand |
+| `turnPlayer` | Whose turn it is: a pending one-off's caster | `FourRevealDialog` |
+| `oneOffTargetPlayer` | Who a pending Two, Four or Nine acts on | `FourDiscardDialog` |
+| `stackTopPNum` | Who played the top of the stack: the last Two's `owner`, or the caster | The counter dialogs' Queens, and the counter scrim's |
+| `hasJackTargets(pNum)` | Whether any other board has a point card and no Queen | The Seven double-jack dialog and its scrim |
+
+`MoveChoiceOverlay` offers a move when it has a target on any of `opponents`, each with its own
+Queens. Cards keep their `owner` on the client. Only the board itself, and so `GameView`'s
+targeting, still reads one opponent. This also fixes the double-jack scrim, which checked the
+Seven player's own points and Queens rather than their opponent's. Outside the game view:
 
 - The two-player lobby (`LobbyView.vue:12-30`) reads its one other seat locally until 4g gives it
   every seat.
@@ -1468,18 +1488,20 @@ game view:
 - The rematch getters (`iWantRematch`, `opponentWantsRematch`, `opponentDeclinedRematch`) stay as
   they are: rematch is deferred (2d) and two-player only.
 
-Three e2e files read these getters off `window.cuttle.gameStore` and change to read the player by
-seat: `support/helpers.js:728`, `one-offs/0_countering.spec.js` (five reads of `opponentUsername`)
-and `game-over/rematch.spec.js:283`.
+Four e2e files read these getters off `window.cuttle.gameStore` and change to read the player by
+seat: `support/helpers.js:728`, `one-offs/0_countering.spec.js` (five reads of `opponentUsername`),
+`game-over/rematch.spec.js:283,301` and `out-of-game/lobby.spec.js` (three reads of
+`opponentIsReady`). So does one unit spec, `opponent-hand-keys.spec.js`, which reads
+`store.opponent`.
 
 **Acceptance criteria:** the existing unit and e2e suites pass, changed only where they read the
 removed getters off the store; the store exposes no single-opponent getter; client unit tests over
 a three-player payload show `opponents[]` in clockwise order, `isPlayersTurn` true for exactly one
-seat per turn, the cutthroat rule set's goals and hand limit, and a scuttle animating out of the
-right opponent's points; a `leftGame` from one of two opponents removes only that seat and its
+seat per turn, the cutthroat rule set's goals and hand limit, a scuttle animating out of the
+right opponent's points, and each role getter naming the right player mid-counter; a `leftGame` from one of two opponents removes only that seat and its
 readiness; a two-player payload gives `opponents.length === 1`; the socket payload,
-the lobby's `get-game` response, the open-games list and the `gameCreated` broadcast each carry the
-game's resolved rule set.
+the lobby's `get-game` and `join` responses, the open-games list and the `gameCreated` broadcast
+each carry the game's resolved rule set.
 
 **Depends on:** nothing open.
 
@@ -1555,17 +1577,13 @@ Seat scores and usernames are scoped the same way. The two-player board's select
 
 **Targeting.** The single-opponent lookups go: `validMoves`, `validScuttleIds`,
 `validFaceCardTargetIds`, `targetOpponentPointCard`/`FaceCard`, `scuttle`, `playJack` and
-`playTargetedOneOff` (`GameView.vue:658-1059`), and `MoveChoiceOverlay`'s checks against
-`opponent.points` and `opponentQueenCount`. Valid targets are worked out per seat, with each
-board's own Queens, and a move is available if it has a target on any opponent's board. The request
-already names only `targetId` (3b).
+`playTargetedOneOff` (`GameView.vue:658-1059`). Valid targets are worked out per seat, with each
+board's own Queens, as `MoveChoiceOverlay` already does (4a-1). The request already names only
+`targetId` (3b).
 
 **Attribution.** Cards carry `owner` (1a). Jacks show whose they are, and `GameCard`'s
 `controlledBy` (`'player' | 'opponent'`) gives way to the owner, so a jack is attributed to its
 seat. Each seat shows its own score against its own goal, from the rule set.
-
-**Overlays.** The waiting scrims in `GameOverlays.vue` name `opponentUsername` and read
-`opponent.hand`; they name whoever `activePlayerPNum` says is acting.
 
 **Acceptance criteria:** the existing suite passes unchanged; three-player e2e specs jack, scuttle,
 Two and Nine a card on each opponent's board, including one protected by a Queen; jacks show
@@ -1587,10 +1605,9 @@ players that is always `resolve`.
 
 **Dialogs.** `ChooseWhetherToCounterDialog` and `CannotCounterDialog` say "your opponent played"
 and treat `twos[last - 1]` as yours, which holds only while Twos alternate between two players.
-They name the caster and the victim from `oneOffTargetPNum`, and read each Two's player from its
-`owner`. Their `opponentQueenCount` becomes the Queens of whoever played the top of the stack, as
-the server checks (1c). `FourRevealDialog` and `FourDiscardDialog` name the caster and the victim
-rather than `opponentUsername`.
+They name the caster (`turnPlayer`) and the victim (`oneOffTargetPlayer`), and read each Two's
+player from its `owner`. They already check the Queens of whoever played the top of the stack, and
+`FourRevealDialog` and `FourDiscardDialog` already name the caster and the victim (4a-1).
 
 **Acceptance criteria:** a three-player e2e spec Fours each opponent; the end-of-round case (p0
 casts, p1 and p2 decline, it resolves) and the re-open case (p2 counters, then p0 and p1 are asked

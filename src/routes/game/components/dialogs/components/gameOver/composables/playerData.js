@@ -11,14 +11,17 @@ export const WhichPlayer = {
 export function usePlayerData(whichPlayer) {
   const gameStore = useGameStore();
 
+  // The game-over dialog is two-player only until 4b, so its opponent is the store's only one
+  const opponent = computed(() => gameStore.opponents[0]);
+
   const firstGameThisMatch = computed(() => gameStore.currentMatch?.games[0] ?? null);
 
   const originalP0 = computed(() => {
-    return firstGameThisMatch.value?.p0 === gameStore.opponent.id ? gameStore.opponent : gameStore.player;
+    return firstGameThisMatch.value?.p0 === opponent.value.id ? opponent.value : gameStore.player;
   });
 
   const originalP1 = computed(() => {
-    return firstGameThisMatch.value?.p1 === gameStore.opponent.id ? gameStore.opponent : gameStore.player;
+    return firstGameThisMatch.value?.p1 === opponent.value.id ? opponent.value : gameStore.player;
   });
 
   const username = computed(() => {
@@ -26,7 +29,7 @@ export function usePlayerData(whichPlayer) {
       case WhichPlayer.CURRENT_PLAYER:
         return gameStore.player.username;
       case WhichPlayer.CURRENT_OPPONENT:
-        return gameStore.opponent.username;
+        return opponent.value.username;
       case WhichPlayer.ORIGINAL_P0:
         return originalP0.value.username;
       case WhichPlayer.ORIGINAL_P1:
@@ -43,9 +46,9 @@ export function usePlayerData(whichPlayer) {
       case WhichPlayer.CURRENT_OPPONENT:
         return gameStore.opponentWantsRematch;
       case WhichPlayer.ORIGINAL_P0:
-        return originalP0.value.id === gameStore.opponent.id ? gameStore.opponentWantsRematch : gameStore.iWantRematch;
+        return originalP0.value.id === opponent.value.id ? gameStore.opponentWantsRematch : gameStore.iWantRematch;
       case WhichPlayer.ORIGINAL_P1:
-        return originalP1.value.id === gameStore.opponent.id ? gameStore.opponentWantsRematch : gameStore.iWantRematch;
+        return originalP1.value.id === opponent.value.id ? gameStore.opponentWantsRematch : gameStore.iWantRematch;
       default:
         return false;
     }
@@ -56,7 +59,7 @@ export function usePlayerData(whichPlayer) {
       case WhichPlayer.CURRENT_PLAYER:
         return gameStore.currentMatch?.games.filter(game => game.winner === gameStore.player.id).length ?? 0;
       case WhichPlayer.CURRENT_OPPONENT:
-        return gameStore.currentMatch?.games.filter(game => game.winner === gameStore.opponent.id).length ?? 0;
+        return gameStore.currentMatch?.games.filter(game => game.winner === opponent.value.id).length ?? 0;
       case WhichPlayer.ORIGINAL_P0:
         return gameStore.currentMatch?.games.filter(game => game.winner === originalP0.value.id).length ?? 0;
       case WhichPlayer.ORIGINAL_P1:
@@ -75,7 +78,7 @@ export function usePlayerData(whichPlayer) {
       case WhichPlayer.CURRENT_PLAYER:
         return gameStore.currentMatch?.winner === gameStore.player.id;
       case WhichPlayer.CURRENT_OPPONENT:
-        return gameStore.currentMatch?.winner === gameStore.opponent.id;
+        return gameStore.currentMatch?.winner === opponent.value.id;
       case WhichPlayer.ORIGINAL_P0:
         return gameStore.currentMatch?.winner === originalP0.value.id;
       case WhichPlayer.ORIGINAL_P1:

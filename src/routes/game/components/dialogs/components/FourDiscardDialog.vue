@@ -7,7 +7,7 @@
   >
     <template #body>
       <p class="mb-4">
-        {{ t('game.dialogs.fourDiscard.body', { opponentUsername: gameStore.opponentUsername }) }}
+        {{ t('game.dialogs.fourDiscard.body', { opponentUsername }) }}
       </p>
       <!-- Cards the opponent revealed -->
       <div class="d-flex flex-wrap card-container">
@@ -59,6 +59,8 @@ const emit = defineEmits([ 'discard' ]);
 const { t } = useI18n();
 const gameStore = useGameStore();
 const { fourRevealedCards } = storeToRefs(gameStore);
+// The four's victim, who discards the cards chosen here
+const opponentUsername = computed(() => gameStore.oneOffTargetPlayer?.username ?? null);
 
 const show = computed({
   get: () => props.modelValue,

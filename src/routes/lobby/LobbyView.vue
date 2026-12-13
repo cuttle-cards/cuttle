@@ -22,8 +22,8 @@
         </v-col>
         <v-col md="4" cols="12">
           <PlayerReadyIndicator
-            :player-username="gameStore.opponentUsername"
-            :player-ready="gameStore.opponentIsReady"
+            :player-username="opponentUsername"
+            :player-ready="opponentIsReady"
             :game-started="gameStarted"
             data-cy="opponent-indicator"
           />
@@ -124,15 +124,17 @@ const gameStarted = ref(false);
 // Computed Props
 const gameName = computed(() => gameStore.name);
 
-const iAmReady = computed(() => {
-  return gameStore.myPNum === 0 ? gameStore.p0Ready : gameStore.p1Ready;
-});
+const iAmReady = computed(() => gameStore.isReady(gameStore.myPNum));
 
 const readyButtonText = computed(() => t(iAmReady.value ? 'lobby.unready' : 'lobby.ready'));
 
 const rankedIcon = computed(() => (gameStore.isRanked ? 'sword-cross' : 'coffee'));
 
-const opponentUsername = computed(() => gameStore.opponentUsername);
+// This lobby shows one other seat until the three-player lobby (4g) shows every seat
+const opponent = computed(() => gameStore.opponents[0] ?? null);
+const opponentUsername = computed(() => opponent.value?.username ?? null);
+// null while the seat is empty
+const opponentIsReady = computed(() => (opponent.value ? gameStore.isReady(opponent.value.pNum) : null));
 
 
 // Methods

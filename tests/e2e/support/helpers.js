@@ -725,7 +725,8 @@ export function rematchPlayerAsSpectator(userFixture, rematch = true) {
     .its('cuttle.gameStore')
     .then((gameStore) => {
       const firstGame = gameStore.currentMatch?.games[0] ?? null;
-      const originalP0 = firstGame?.p0 === gameStore.opponent.id ? gameStore.opponent : gameStore.player;
+      const [ opponent ] = gameStore.opponents;
+      const originalP0 = firstGame?.p0 === opponent.id ? opponent : gameStore.player;
       const cardSelector = originalP0.username === userFixture.username ? 'my' : 'opponent';
 
       cy.wrap(cardSelector).as('whichPlayer');
