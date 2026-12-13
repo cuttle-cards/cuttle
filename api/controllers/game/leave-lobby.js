@@ -31,8 +31,7 @@ module.exports = async function (req, res) {
   
     await Promise.all(updatePromises);
   
-    // Publish update to all users, then respond w/ 200. pNum says which seat emptied, since at three
-    // seats the players still in the lobby can't tell who left from the event alone
+    // Publish update to all users, then respond w/ 200. pNum says which seat emptied
     sails.sockets.blast('leftGame', { id: game.id, pNum }, req);
     return res.ok();
   } catch (err) {

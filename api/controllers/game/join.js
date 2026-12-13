@@ -1,7 +1,7 @@
 const ForbiddenError = require('../../errors/forbiddenError');
 const NotFoundError = require('../../errors/notFoundError');
 const CustomErrorType = require('../../errors/customErrorType.js');
-const { seatsOf, resolveRuleSet } =require('../../../utils/variants');
+const { seatsOf, resolveRuleSet } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   let { gameId } = req.params;
