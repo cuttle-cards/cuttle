@@ -134,10 +134,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  // The rule set the game is played under. Null for a game listed without one, which is two-player
+  // The rule set the game is played under
   ruleSet: {
     type: Object,
-    default: null,
+    required: true,
   },
   // join
   status: {
@@ -187,7 +187,7 @@ const isCurrent = computed(() => props.mode === GAME_LIST_ITEM_MODE.CURRENT);
 const rootDataCy = computed(() => (isCurrent.value ? 'current-game-list-item' : 'game-list-item'));
 
 const modeIcon = computed(() => (props.isRanked ? 'mdi-sword-cross' : 'mdi-coffee-outline'));
-const seatCount = computed(() => props.ruleSet?.playerCount ?? 2);
+const seatCount = computed(() => props.ruleSet.playerCount);
 const isCutthroat = computed(() => seatCount.value === 3);
 const readyText = computed(() => `${props.numPlayers} / ${seatCount.value}`);
 const joinButtonText = computed(

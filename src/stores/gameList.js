@@ -10,9 +10,9 @@ class GameSummary {
     this.numPlayers = Object.prototype.hasOwnProperty.call(obj, 'players') ? obj.players.length : 0;
     this.status = Object.prototype.hasOwnProperty.call(obj, 'status') ? obj.status : GameStatus.ARCHIVED;
     this.isRanked = Object.prototype.hasOwnProperty.call(obj, 'isRanked') ? obj.isRanked : false;
-    this.ruleSet = obj.ruleSet ?? null;
-    // Games listed without a rule set are two-player
-    this.seatCount = obj.ruleSet?.playerCount ?? 2;
+    // Every list response and gameCreated event carries the game's resolved rule set
+    this.ruleSet = obj.ruleSet;
+    this.seatCount = obj.ruleSet.playerCount;
     this.isOver = false;
   }
 }
