@@ -167,13 +167,12 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /**
-   * The seat of a player in players. A lobby with an empty seat lists only the seated players, so a
-   * player's index is not their seat; every payload gives the pNum, and the index is only a fallback
+   * The player in seat pNum, or null if the seat is empty. Seats are read from each player's pNum,
+   * which every payload sends, never from their place in players: a lobby with an empty seat lists
+   * only the seated players
    */
-  const seatOf = (seatedPlayer, index) => seatedPlayer?.pNum ?? index;
-  // The player in seat pNum, or null if the seat is empty
   function playerAt(pNum) {
-    return players.value.find((seatedPlayer, index) => seatOf(seatedPlayer, index) === pNum) ?? null;
+    return players.value.find((seatedPlayer) => seatedPlayer.pNum === pNum) ?? null;
   }
   function pointTotalOf(pNum) {
     return pointTotal(playerAt(pNum));
@@ -187,8 +186,7 @@ export const useGameStore = defineStore('game', () => {
   }
 
   const myPNum = computed(() => {
-    const userIndex = players.value.findIndex(({ username }) => username === authStore.username);
-    const userPNum = userIndex === -1 ? -1 : seatOf(players.value[userIndex], userIndex);
+    const userPNum = players.value.find(({ username }) => username === authStore.username)?.pNum ?? -1;
 
     if (gameHistoryStore.isSpectating) {
       const queryPNum = Number(route.query.pNum);
@@ -223,10 +221,8 @@ export const useGameStore = defineStore('game', () => {
     }
     const seatsAfterMe = (pNum) => (pNum - myPNum.value + seatCount.value) % seatCount.value;
     return players.value
-      .map((seatedPlayer, index) => ({ seatedPlayer, pNum: seatOf(seatedPlayer, index) }))
       .filter(({ pNum }) => pNum !== myPNum.value)
-      .sort((a, b) => seatsAfterMe(a.pNum) - seatsAfterMe(b.pNum))
-      .map(({ seatedPlayer }) => seatedPlayer);
+      .sort((a, b) => seatsAfterMe(a.pNum) - seatsAfterMe(b.pNum));
   });
   // Each seat's readiness in the lobby, by pNum
   const readiness = [ p0Ready, p1Ready, p2Ready ];
@@ -263,8 +259,8 @@ export const useGameStore = defineStore('game', () => {
   // Whether the player in seat pNum could play a jack: some other seat has a point card and no Queen
   function hasJackTargets(pNum) {
     return players.value.some(
-      (seatedPlayer, index) =>
-        seatOf(seatedPlayer, index) !== pNum && seatedPlayer.points?.length > 0 && queenCount(seatedPlayer) === 0,
+      (seatedPlayer) =>
+        seatedPlayer.pNum !== pNum && seatedPlayer.points?.length > 0 && queenCount(seatedPlayer) === 0,
     );
   }
   const hasGlassesEight = computed(() => {
@@ -379,20 +375,17 @@ export const useGameStore = defineStore('game', () => {
     passes.value = newGame.passes ?? passes.value;
     if (newGame.players) {
       // Each seat's hand before the update, by pNum, so its slots carry over to the same seat
-      const previousHands = new Map(
-        players.value.map((player, index) => [ seatOf(player, index), player.hand ?? [] ]),
-      );
+      const previousHands = new Map(players.value.map(({ pNum, hand }) => [ pNum, hand ?? [] ]));
       players.value = newGame.players.map((player) => setPlayers(player));
       // A seated player sees the opponent's hand in the server's order, so a revealed card never
       // jumps. Their own hand, and both hands for a spectator, stay sorted
       const isSeated = !gameHistoryStore.isSpectating && pendingSpectateLoads === 0 && myPNum.value !== null;
       const turnedFaceDown = wasShowingOpponentHand && !showOpponentHand.value;
       // Both hands get keys, since a spectator's opponent can switch seats once the spectate url loads
-      players.value.forEach((player, index) => {
-        const pNum = seatOf(player, index);
+      players.value.forEach((player) => {
         if (player.hand) {
-          const hand = isSeated && pNum !== myPNum.value ? player.hand : sortCards(player.hand);
-          player.hand = assignHandKeys(previousHands.get(pNum) ?? [], hand, turnedFaceDown);
+          const hand = isSeated && player.pNum !== myPNum.value ? player.hand : sortCards(player.hand);
+          player.hand = assignHandKeys(previousHands.get(player.pNum) ?? [], hand, turnedFaceDown);
         }
       });
     }
@@ -488,7 +481,7 @@ export const useGameStore = defineStore('game', () => {
     if (readiness[pNum]) {
       readiness[pNum].value = false;
     }
-    players.value = players.value.filter((seatedPlayer, index) => seatOf(seatedPlayer, index) !== pNum);
+    players.value = players.value.filter((seatedPlayer) => seatedPlayer.pNum !== pNum);
   }
   async function setGameOver({ gameOver, conceded: c, winner, currentMatch: cm }) {
     await sleep(1000);
