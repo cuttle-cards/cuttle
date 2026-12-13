@@ -427,6 +427,16 @@
     "continue": "Continuar",
     "archive": "Archivar",
     "versus": "vs",
+    "and": "y",
+    "cutthroat": {
+      "label": "Cutthroat",
+      "short": "{count}J",
+      "ariaLabel": "Cutthroat para {count} jugadores",
+      "title": "Cutthroat: {count} jugadores",
+      "pointsToWin": "Puntos para ganar: {thresholds}, menos con cada Rey",
+      "handLimit": "Límite de mano: {limit}",
+      "jokers": "Dos Comodines en el mazo"
+    },
     "archiveBlockedActive": "Esta partida sigue activa y aún no se puede archivar.",
     "archiveBlockedRanked": "Las partidas clasificatorias de esta semana no se pueden archivar.",
     "failedToArchiveGame": "No se pudo archivar la partida. Inténtalo de nuevo más tarde.",

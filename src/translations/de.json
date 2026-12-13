@@ -427,6 +427,16 @@
     "continue": "Fortsetzen",
     "archive": "Archivieren",
     "versus": "gegen",
+    "and": "und",
+    "cutthroat": {
+      "label": "Cutthroat",
+      "short": "{count}S",
+      "ariaLabel": "Cutthroat für {count} Spieler",
+      "title": "Cutthroat: {count} Spieler",
+      "pointsToWin": "Punkte zum Sieg: {thresholds}, weniger mit jedem König",
+      "handLimit": "Handlimit: {limit}",
+      "jokers": "Zwei Joker im Deck"
+    },
     "archiveBlockedActive": "Dieses Spiel ist noch aktiv und kann noch nicht archiviert werden.",
     "archiveBlockedRanked": "Gewertete Spiele aus dieser Woche können nicht archiviert werden.",
     "failedToArchiveGame": "Spiel konnte nicht archiviert werden. Bitte versuche es später erneut.",

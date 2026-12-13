@@ -100,6 +100,56 @@ describe('Three-player seat lists', () => {
     });
   });
 
+  describe('Listing current games', () => {
+    it('Shows the third player their game, with both others as opponents', async () => {
+      const game = await createGame();
+      const { body } = await players[2].agent.get('/api/game').expect(200);
+
+      expect(body.myCurrentGames).to.have.length(1);
+      const [ entry ] = body.myCurrentGames;
+      expect(entry.id).to.eq(game.id);
+      expect(entry.opponents).to.deep.eq([
+        { id: players[0].user.id, username: 'player0' },
+        { id: players[1].user.id, username: 'player1' },
+      ]);
+      expect(entry.ruleSet).to.deep.eq(CUTTHROAT);
+      expect(entry).not.to.have.any.keys('p0', 'p1', 'p2', 'lock', 'lockedAt');
+      expect(JSON.stringify(body)).not.to.include('encryptedPassword');
+    });
+
+    it('Shows the first player both opponents, not only the next seat', async () => {
+      await createGame();
+      const { body } = await players[0].agent.get('/api/game').expect(200);
+      expect(body.myCurrentGames[0].opponents.map(({ username }) => username)).to.deep.eq([
+        'player1',
+        'player2',
+      ]);
+    });
+
+    it('Shows a two-player game with its one opponent', async () => {
+      await createGame({ playerCount: 2 });
+      const { body } = await players[1].agent.get('/api/game').expect(200);
+      const [ entry ] = body.myCurrentGames;
+      expect(entry.opponents).to.deep.eq([ { id: players[0].user.id, username: 'player0' } ]);
+      expect(entry.ruleSet.playerCount).to.eq(2);
+    });
+
+    it('Leaves out games the user has no seat in', async () => {
+      await createGame();
+      const { body } = await players[3].agent.get('/api/game').expect(200);
+      expect(body.myCurrentGames).to.have.length(0);
+    });
+  });
+
+  describe('Listing spectatable games', () => {
+    it('Sends each game\'s rule set', async () => {
+      await createGame();
+      await createGame({ playerCount: 2 });
+      const { body } = await players[3].agent.get('/api/game').expect(200);
+      expect(body.spectatableGames.map(({ ruleSet }) => ruleSet.playerCount).sort()).to.deep.eq([ 2, 3 ]);
+    });
+  });
+
   describe('Game history', () => {
     it('Shows the third player their finished game, with both others as opponents', async () => {
       const game = await createGame({ status: GameStatus.FINISHED });

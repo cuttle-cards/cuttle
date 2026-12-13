@@ -1,4 +1,8 @@
 const GameStatus = require('../../utils/GameStatus.json');
+const { MAX_PLAYER_COUNT, seatsOf, seatOf, resolveRuleSet } = require('../../utils/variants');
+
+// Every seat any game may have, so a three-player game's p2 finds their game too
+const ALL_SEATS = seatsOf({ playerCount: MAX_PLAYER_COUNT });
 
 module.exports = {
   friendlyName: 'Find Current Games For User',
@@ -25,27 +29,33 @@ module.exports = {
       const [ games, currentWeek ] = await Promise.all([
         Game.find({
           status: GameStatus.STARTED,
-          or: [ { p0: userId }, { p1: userId } ],
+          or: ALL_SEATS.map((pNum) => ({ [`p${pNum}`]: userId })),
         })
           .sort('updatedAt DESC')
           .populate('p0')
-          .populate('p1'),
+          .populate('p1')
+          .populate('p2'),
         sails.helpers.getCurrentSeasonWeek(),
       ]);
 
       const currentGames = games.map((game) => {
+        // Every opponent in seat order, rather than whichever seat isn't the user's
+        const userPNum = seatOf(game, userId);
+        const opponents = seatsOf(game)
+          .filter((pNum) => pNum !== userPNum && game[`p${pNum}`])
+          .map((pNum) => ({ id: game[`p${pNum}`].id, username: game[`p${pNum}`].username }));
+
         /**
-         * p0/p1 are populated User records, and User has no customToJSON -- spreading the game
-         * wholesale would put both players' encryptedPassword in the response. Drop them along
-         * with the internal lock fields; `opponent` below carries the only user data the client
-         * needs.
+         * The seats hold populated User records; `opponents` carries the only user data the client
+         * needs, so every seat column goes, along with the internal lock fields
          */
         // eslint-disable-next-line no-unused-vars
-        const { p0, p1, lock, lockedAt, ...publicGame } = game;
-        const opponent = game.p0?.id === userId ? game.p1 : game.p0;
+        const { lock, lockedAt, ...publicGame } = game;
+        ALL_SEATS.forEach((pNum) => delete publicGame[`p${pNum}`]);
         return {
           ...publicGame,
-          opponent: opponent ? { id: opponent.id, username: opponent.username } : null,
+          opponents,
+          ruleSet: resolveRuleSet(game),
           canArchive: sails.helpers.canArchiveGame(game, currentWeek),
         };
       });
