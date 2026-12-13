@@ -174,15 +174,18 @@ export default {
       let oneOffDisabled = this.allMovesAreDisabled;
       let oneOffDisabledExplanation = this.disabledText;
       if (!this.allMovesAreDisabled) {
-        // Twos target royals; Nines also target points
-        const targetCount = ({ points, faceCards }) => {
+        /**
+         * Whether a board holds anything this one-off could hit, before the Queens are considered.
+         * A Two hits a face card or the top stealer on a point card. A Nine hits any card, including a
+         * top stealer, and a stealer only ever sits on a card already in points or face cards
+         */
+        const hasTarget = ({ points, faceCards }) => {
           if (this.selectedCard.rank === 2) {
-            const jackCount = points.reduce((count, pointCard) => count + pointCard.attachments.length, 0);
-            return faceCards.length + jackCount;
+            return faceCards.length > 0 || points.some((pointCard) => pointCard.attachments.length > 0);
           }
-          return points.length + faceCards.length;
+          return points.length > 0 || faceCards.length > 0;
         };
-        const boardsWithTargets = this.gameStore.opponents.filter((opponent) => targetCount(opponent) > 0);
+        const boardsWithTargets = this.gameStore.opponents.filter(hasTarget);
         // A board with two or more Queens can't be targeted at all
         const isProtected = (opponent) => this.gameStore.queenCountOf(opponent.pNum) >= 2;
         if (boardsWithTargets.length === 0) {
