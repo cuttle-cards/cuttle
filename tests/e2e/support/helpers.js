@@ -389,6 +389,8 @@ export function setupSeasons() {
  *   p1Points: {suit: number, rank: number}[],
  *   p1FaceCards: {suit: number, rank: number}[],
  *   p2Hand?, p2Points?, p2FaceCards?: as above, for a three-player game
+ *   revealedCards?: {suit: number, rank: number}[] - cards everyone has seen
+ *   p<n>SeenCards?: {suit: number, rank: number}[] - cards elsewhere that only player n has seen
  * }
  * @param pNum: the seat the game is viewed from
  */
@@ -396,7 +398,8 @@ export function assertStoreMatchesFixture(pNum, fixture, isSpectating = false) {
   cy.window()
     .its('cuttle.gameStore')
     .then((game) => {
-      const deckShouldBeEmpty = fixture.deck?.length === 0;
+      // An empty deck shows every hand only where the rule set says so; cutthroat's doesn't
+      const handsShownOnEmptyDeck = fixture.deck?.length === 0 && game.ruleSet.revealHandsOnEmptyDeck;
       const playerShouldHaveGlasses = fixture[`p${pNum}FaceCards`].some((card) => card.rank === 8);
       for (const gamePlayer of game.players) {
         const i = gamePlayer.pNum;
@@ -410,7 +413,7 @@ export function assertStoreMatchesFixture(pNum, fixture, isSpectating = false) {
         // Check Hand
         const checkingCurrentPlayer = i === pNum;
         const handShouldBeRevealed =
-          checkingCurrentPlayer || playerShouldHaveGlasses || deckShouldBeEmpty || isSpectating;
+          checkingCurrentPlayer || playerShouldHaveGlasses || handsShownOnEmptyDeck || isSpectating;
         if (handShouldBeRevealed) {
           expect(cardListsMatch(gamePlayer.hand, fixturePlayer.hand)).to.eq(
             true,
@@ -426,17 +429,21 @@ export function assertStoreMatchesFixture(pNum, fixture, isSpectating = false) {
           `,
           );
 
-          // Cards both players have seen stay face up in an otherwise hidden hand
+          // Cards everyone has seen, and those the viewer has seen privately, stay face up in an
+          // otherwise hidden hand. Only the cards everyone has seen are marked as revealed
           const revealedCards = fixture.revealedCards ?? [];
+          const seenCards = fixture[`p${pNum}SeenCards`] ?? [];
+          const isIn = (cards) => (card) => cards.some((listedCard) => cardsMatch(card, listedCard));
           const faceUpCards = gamePlayer.hand.filter((card) => !card.isHidden);
-          const expectedFaceUpCards = fixturePlayer.hand.filter((card) =>
-            revealedCards.some((revealedCard) => cardsMatch(card, revealedCard)),
-          );
-          expect(
-            cardListsMatch(faceUpCards, expectedFaceUpCards) && faceUpCards.every((card) => card.isRevealed),
-          ).to.eq(
+          const expectedFaceUpCards = fixturePlayer.hand.filter(isIn([ ...revealedCards, ...seenCards ]));
+          expect(cardListsMatch(faceUpCards, expectedFaceUpCards)).to.eq(
             true,
-            `P${i} Hand should show only its revealed cards ${printCardList(expectedFaceUpCards)}, 
+            `P${i} Hand should show only its revealed and seen cards ${printCardList(expectedFaceUpCards)},
+            but actual hand showed: ${printCardList(faceUpCards)}`,
+          );
+          expect(faceUpCards.every((card) => Boolean(card.isRevealed) === isIn(revealedCards)(card))).to.eq(
+            true,
+            `P${i} Hand should mark only ${printCardList(revealedCards)} as revealed,
             but actual hand showed: ${printCardList(faceUpCards)}`,
           );
 

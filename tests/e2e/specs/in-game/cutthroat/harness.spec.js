@@ -60,6 +60,24 @@ describe('Three-player e2e harness', () => {
     });
   });
 
+  it('Shows the cards you have seen privately face up, but not as revealed', () => {
+    const seenAndRevealed = {
+      ...fixture,
+      revealedCards: [ Card.THREE_OF_CLUBS ],
+      p0SeenCards: [ Card.SIX_OF_HEARTS ],
+    };
+    cy.setupThreePlayerGame(0);
+    cy.loadGameFixture(0, seenAndRevealed);
+    assertStoreMatchesFixture(0, seenAndRevealed);
+  });
+
+  it('Keeps opponents\' hands hidden when the deck is empty', () => {
+    const emptyDeck = { ...fixture, deck: [] };
+    cy.setupThreePlayerGame(0);
+    cy.loadGameFixture(0, emptyDeck);
+    assertStoreMatchesFixture(0, emptyDeck);
+  });
+
   it('Declines a counter before the last in line resolves', () => {
     const seats = threePlayerSeats(2);
     cy.setupThreePlayerGame(2);
