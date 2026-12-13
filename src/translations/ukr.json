@@ -22,7 +22,16 @@
       "readyAlt": "Лицьова сторона карти — {playerUsername} готовий",
       "rematchAlt": "Лицьова сторона карти — {playerUsername} хоче ще один матч"
     },
-    "profile": "Мій профіль"
+    "profile": "Мій профіль",
+    "cutthroat": {
+      "label": "Cutthroat",
+      "short": "{count}Г",
+      "ariaLabel": "Cutthroat на {count} гравців",
+      "title": "Cutthroat: {count} гравці",
+      "pointsToWin": "Очок для перемоги: {thresholds}, менше з кожним Королем",
+      "handLimit": "Ліміт руки: {limit}",
+      "jokers": "Два Джокери в колоді"
+    }
   },
   "login": {
     "noAccount": "Не маєте облікового запису?",
@@ -428,15 +437,6 @@
     "archive": "Архівувати",
     "versus": "проти",
     "and": "і",
-    "cutthroat": {
-      "label": "Cutthroat",
-      "short": "{count}Г",
-      "ariaLabel": "Cutthroat на {count} гравців",
-      "title": "Cutthroat: {count} гравці",
-      "pointsToWin": "Очок для перемоги: {thresholds}, менше з кожним Королем",
-      "handLimit": "Ліміт руки: {limit}",
-      "jokers": "Два Джокери в колоді"
-    },
     "archiveBlockedActive": "Ця гра ще активна, її поки не можна архівувати.",
     "archiveBlockedRanked": "Рейтингові ігри цього тижня не можна архівувати.",
     "failedToArchiveGame": "Не вдалося архівувати гру. Спробуйте пізніше.",

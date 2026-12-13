@@ -12,34 +12,8 @@
           <p v-else-if="isJoinable" class="text-base-dark">
             {{ readyText }} {{ t('home.players') }}
           </p>
-          <!-- Marks a three-player game in every mode, after the player count or opponents; its
-               rules are a hover or tap away -->
-          <v-tooltip v-if="isCutthroat" location="end" open-on-click>
-            <template #activator="{ props: tooltipProps }">
-              <v-chip
-                v-bind="tooltipProps"
-                color="base-dark"
-                variant="outlined"
-                size="small"
-                prepend-icon="mdi-account-group"
-                tabindex="0"
-                :aria-label="t('home.cutthroat.ariaLabel', { count: ruleSet.playerCount })"
-                :data-cy="`${rootDataCy}-cutthroat`"
-              >
-                {{ xs ? t('home.cutthroat.short', { count: ruleSet.playerCount }) : t('home.cutthroat.label') }}
-              </v-chip>
-            </template>
-            <div :data-cy="`${rootDataCy}-cutthroat-rules`">
-              <p class="font-weight-bold">
-                {{ t('home.cutthroat.title', { count: ruleSet.playerCount }) }}
-              </p>
-              <p>{{ t('home.cutthroat.pointsToWin', { thresholds: ruleSet.winThresholds.join(' / ') }) }}</p>
-              <p>{{ t('home.cutthroat.handLimit', { limit: ruleSet.handLimit }) }}</p>
-              <p v-if="ruleSet.jokers">
-                {{ t('home.cutthroat.jokers') }}
-              </p>
-            </div>
-          </v-tooltip>
+          <!-- In every mode, after the player count or opponents -->
+          <CutthroatChip v-if="isCutthroat" :rule-set="ruleSet" :data-cy="`${rootDataCy}-cutthroat`" />
         </div>
       </v-col>
       <v-col lg="6" class="list-item__button pr-md-0">
@@ -136,11 +110,11 @@ export const GAME_LIST_ITEM_MODE = {
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { useDisplay } from 'vuetify';
 import dayjs from 'dayjs';
 import GameStatus from '_/utils/GameStatus.json';
 import gameActivity from '_/utils/gameActivity.json';
 import { useGameListStore } from '@/stores/gameList';
+import CutthroatChip from '@/components/CutthroatChip.vue';
 
 const props = defineProps({
   mode: {
@@ -199,7 +173,6 @@ const emit = defineEmits([ 'error' ]);
 
 const { t, te } = useI18n();
 const router = useRouter();
-const { xs } = useDisplay();
 const gameListStore = useGameListStore();
 
 const navigating = ref(false);

@@ -22,7 +22,16 @@
       "readyAlt": "Card front -- {playerUsername} is ready",
       "rematchAlt": "Card front -- {playerUsername} wants rematch"
     },
-    "profile": "My Profile"
+    "profile": "My Profile",
+    "cutthroat": {
+      "label": "Cutthroat",
+      "short": "{count}P",
+      "ariaLabel": "{count}-player Cutthroat",
+      "title": "Cutthroat: {count} players",
+      "pointsToWin": "Points to win: {thresholds}, fewer with each King",
+      "handLimit": "Hand limit: {limit}",
+      "jokers": "Two Jokers in the deck"
+    }
   },
   "login": {
     "noAccount": "Don't have an account?",
@@ -429,15 +438,6 @@
     "archive": "Archive",
     "versus": "vs",
     "and": "and",
-    "cutthroat": {
-      "label": "Cutthroat",
-      "short": "{count}P",
-      "ariaLabel": "{count}-player Cutthroat",
-      "title": "Cutthroat: {count} players",
-      "pointsToWin": "Points to win: {thresholds}, fewer with each King",
-      "handLimit": "Hand limit: {limit}",
-      "jokers": "Two Jokers in the deck"
-    },
     "archiveBlockedActive": "This game is still active and cannot be archived yet.",
     "archiveBlockedRanked": "Ranked games from this week's season cannot be archived.",
     "failedToArchiveGame": "Failed to archive game. Please try again later.",

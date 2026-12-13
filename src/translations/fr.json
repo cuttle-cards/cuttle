@@ -22,7 +22,16 @@
       "readyAlt": "Face de la carte -- {playerUsername} est prêt",
       "rematchAlt": "Face de la carte -- {playerUsername} veut une revanche"
     },
-    "profile": "Mon profil"
+    "profile": "Mon profil",
+    "cutthroat": {
+      "label": "Coupe gorge",
+      "short": "{count}J",
+      "ariaLabel": "Coupe gorge à {count} joueurs",
+      "title": "Coupe gorge : {count} joueurs",
+      "pointsToWin": "Points pour gagner : {thresholds}, moins avec chaque Roi",
+      "handLimit": "Limite de main : {limit}",
+      "jokers": "Deux Jokers dans le paquet"
+    }
   },
   "login": {
     "noAccount": "Vous n'avez pas de compte?",
@@ -428,15 +437,6 @@
     "archive": "Archiver",
     "versus": "contre",
     "and": "et",
-    "cutthroat": {
-      "label": "Coupe gorge",
-      "short": "{count}J",
-      "ariaLabel": "Coupe gorge à {count} joueurs",
-      "title": "Coupe gorge : {count} joueurs",
-      "pointsToWin": "Points pour gagner : {thresholds}, moins avec chaque Roi",
-      "handLimit": "Limite de main : {limit}",
-      "jokers": "Deux Jokers dans le paquet"
-    },
     "archiveBlockedActive": "Cette partie est encore active et ne peut pas encore être archivée.",
     "archiveBlockedRanked": "Les parties classées de cette semaine ne peuvent pas être archivées.",
     "failedToArchiveGame": "Impossible d'archiver la partie. Veuillez réessayer plus tard.",
