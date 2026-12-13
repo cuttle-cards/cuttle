@@ -12,7 +12,6 @@ class GameSummary {
     this.isRanked = Object.prototype.hasOwnProperty.call(obj, 'isRanked') ? obj.isRanked : false;
     // Every list response and gameCreated event carries the game's resolved rule set
     this.ruleSet = obj.ruleSet;
-    this.seatCount = obj.ruleSet.playerCount;
     this.isOver = false;
   }
 }
@@ -67,7 +66,7 @@ export const useGameListStore = defineStore('gameList', {
     joinGame(data) {
       const updatedGame = this.openGames.find((game) => game.id === data.gameId);
       if (updatedGame) {
-        updatedGame.numPlayers = Math.min(updatedGame.seatCount, updatedGame.numPlayers + 1);
+        updatedGame.numPlayers = Math.min(updatedGame.ruleSet.playerCount, updatedGame.numPlayers + 1);
         updatedGame.status = data.newStatus;
       }
     },

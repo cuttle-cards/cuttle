@@ -25,7 +25,6 @@
     "profile": "Мій профіль",
     "cutthroat": {
       "label": "Cutthroat",
-      "short": "{count}Г",
       "ariaLabel": "Cutthroat на {count} гравців",
       "title": "Cutthroat: {count} гравці",
       "pointsToWin": "Очок для перемоги: {thresholds}, менше з кожним Королем",

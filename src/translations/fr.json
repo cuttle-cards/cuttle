@@ -25,7 +25,6 @@
     "profile": "Mon profil",
     "cutthroat": {
       "label": "Coupe gorge",
-      "short": "{count}J",
       "ariaLabel": "Coupe gorge à {count} joueurs",
       "title": "Coupe gorge : {count} joueurs",
       "pointsToWin": "Points pour gagner : {thresholds}, moins avec chaque Roi",

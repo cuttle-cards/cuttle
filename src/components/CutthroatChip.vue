@@ -12,7 +12,8 @@
         :aria-label="t('global.cutthroat.ariaLabel', { count: ruleSet.playerCount })"
         :data-cy="dataCy"
       >
-        {{ xs ? t('global.cutthroat.short', { count: ruleSet.playerCount }) : t('global.cutthroat.label') }}
+        <!-- "3P" is a widely recognized gaming abbreviation, so it isn't translated -->
+        {{ xs ? `${ruleSet.playerCount}P` : t('global.cutthroat.label') }}
       </v-chip>
     </template>
     <div :data-cy="`${dataCy}-rules`">

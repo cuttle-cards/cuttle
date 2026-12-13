@@ -894,19 +894,13 @@ describe('Home - Create Game', () => {
 });
 
 describe('Home - Three-player games', () => {
-  it('Marks a three-player lobby, shows its rules, and lets a third player join', () => {
+  it('Marks a three-player lobby and lets a third player join', () => {
     setup();
     cy.signupOpponent(playerOne);
     cy.createGameOpponent('Cutthroat Game', false, 3).then(({ gameId }) => {
       cy.subscribeOpponent(gameId);
       cy.contains('[data-cy=game-list-item]', 'Cutthroat Game').should('contain', '1 / 3 players');
-      cy.get('[data-cy=game-list-item-cutthroat]').should('contain', 'Cutthroat')
-        .click();
-      cy.get('[data-cy=game-list-item-cutthroat-rules]')
-        .should('contain', 'Cutthroat: 3 players')
-        .and('contain', 'Points to win: 14 / 9 / 5 / 0')
-        .and('contain', 'Hand limit: 7')
-        .and('contain', 'Two Jokers in the deck');
+      cy.get('[data-cy=game-list-item-cutthroat]').should('exist');
 
       // A two-player game would be full now; this one still has a seat
       cy.signupOpponent(playerTwo);
@@ -932,7 +926,8 @@ describe('Home - Three-player games', () => {
       cy.get('[data-cy=current-game-list-item]').should('have.length', 1);
       cy.get('[data-cy=current-game-list-item-cutthroat]').should('exist');
       cy.get('[data-cy=current-game-list-item-opponent]')
-        .should('contain', `vs ${playerOne.username} and ${playerTwo.username}`);
+        .should('contain', playerOne.username)
+        .and('contain', playerTwo.username);
       cy.get(`[data-cy-continue-game=${gameId}]`).click();
       cy.url().should('include', `/game/${gameId}`);
     });

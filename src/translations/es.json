@@ -25,7 +25,6 @@
     "profile": "Mi perfil",
     "cutthroat": {
       "label": "Cutthroat",
-      "short": "{count}J",
       "ariaLabel": "Cutthroat para {count} jugadores",
       "title": "Cutthroat: {count} jugadores",
       "pointsToWin": "Puntos para ganar: {thresholds}, menos con cada Rey",
