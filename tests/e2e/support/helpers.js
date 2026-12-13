@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { SnackBarError } from '../fixtures/snackbarError';
-import { playerOne, playerTwo, playerThree } from '../fixtures/userFixtures';
+import { myUser, playerOne, playerTwo, playerThree } from '../fixtures/userFixtures';
 import { seasonFixtures } from '../fixtures/statsFixtures';
 
 dayjs.extend(utc);
@@ -227,6 +227,10 @@ function assertRevealedOpponentHandCards(opponentHand, revealedCards = []) {
 }
 
 function assertDomMatchesFixture(pNum, fixture, spectating) {
+  // The three-player board's seat-scoped selectors arrive with the board itself (Cutthroat 4a-3)
+  if (fixture.p2Hand) {
+    throw new Error('assertGameState cannot check a three-player board yet: use assertStoreMatchesFixture');
+  }
   const expectedP0Points = sumRanks(fixture.p0Points);
   const expectedP0PointsToWin = pointsToWin(countKings(fixture.p0FaceCards));
   const expectedP1Points = sumRanks(fixture.p1Points);
@@ -384,16 +388,21 @@ export function setupSeasons() {
  *   p1Hand: {suit: number, rank: number}[],
  *   p1Points: {suit: number, rank: number}[],
  *   p1FaceCards: {suit: number, rank: number}[],
+ *   p2Hand?, p2Points?, p2FaceCards?: as above, for a three-player game
+ *   revealedCards?: {suit: number, rank: number}[] - cards everyone has seen
+ *   p<n>SeenCards?: {suit: number, rank: number}[] - cards elsewhere that only player n has seen
  * }
+ * @param pNum: the seat the game is viewed from
  */
-function assertStoreMatchesFixture(pNum, fixture, isSpectating = false) {
+export function assertStoreMatchesFixture(pNum, fixture, isSpectating = false) {
   cy.window()
     .its('cuttle.gameStore')
     .then((game) => {
-      const deckShouldBeEmpty = fixture.deck?.length === 0;
+      // An empty deck shows every hand only where the rule set says so; cutthroat's doesn't
+      const handsShownOnEmptyDeck = fixture.deck?.length === 0 && game.ruleSet.revealHandsOnEmptyDeck;
       const playerShouldHaveGlasses = fixture[`p${pNum}FaceCards`].some((card) => card.rank === 8);
-      for (let i = 0; i <= 1; i++) {
-        const gamePlayer = game.players[i];
+      for (const gamePlayer of game.players) {
+        const i = gamePlayer.pNum;
 
         const fixturePlayer = {
           hand: fixture[`p${i}Hand`],
@@ -404,7 +413,7 @@ function assertStoreMatchesFixture(pNum, fixture, isSpectating = false) {
         // Check Hand
         const checkingCurrentPlayer = i === pNum;
         const handShouldBeRevealed =
-          checkingCurrentPlayer || playerShouldHaveGlasses || deckShouldBeEmpty || isSpectating;
+          checkingCurrentPlayer || playerShouldHaveGlasses || handsShownOnEmptyDeck || isSpectating;
         if (handShouldBeRevealed) {
           expect(cardListsMatch(gamePlayer.hand, fixturePlayer.hand)).to.eq(
             true,
@@ -420,17 +429,21 @@ function assertStoreMatchesFixture(pNum, fixture, isSpectating = false) {
           `,
           );
 
-          // Cards both players have seen stay face up in an otherwise hidden hand
+          // Cards everyone has seen, and those the viewer has seen privately, stay face up in an
+          // otherwise hidden hand. Only the cards everyone has seen are marked as revealed
           const revealedCards = fixture.revealedCards ?? [];
+          const seenCards = fixture[`p${pNum}SeenCards`] ?? [];
+          const isIn = (cards) => (card) => cards.some((listedCard) => cardsMatch(card, listedCard));
           const faceUpCards = gamePlayer.hand.filter((card) => !card.isHidden);
-          const expectedFaceUpCards = fixturePlayer.hand.filter((card) =>
-            revealedCards.some((revealedCard) => cardsMatch(card, revealedCard)),
-          );
-          expect(
-            cardListsMatch(faceUpCards, expectedFaceUpCards) && faceUpCards.every((card) => card.isRevealed),
-          ).to.eq(
+          const expectedFaceUpCards = fixturePlayer.hand.filter(isIn([ ...revealedCards, ...seenCards ]));
+          expect(cardListsMatch(faceUpCards, expectedFaceUpCards)).to.eq(
             true,
-            `P${i} Hand should show only its revealed cards ${printCardList(expectedFaceUpCards)}, 
+            `P${i} Hand should show only its revealed and seen cards ${printCardList(expectedFaceUpCards)},
+            but actual hand showed: ${printCardList(faceUpCards)}`,
+          );
+          expect(faceUpCards.every((card) => Boolean(card.isRevealed) === isIn(revealedCards)(card))).to.eq(
+            true,
+            `P${i} Hand should mark only ${printCardList(revealedCards)} as revealed,
             but actual hand showed: ${printCardList(faceUpCards)}`,
           );
 
@@ -640,6 +653,18 @@ export function assertStalemate(score = null) {
         .should('contain', `T: ${stalemates}`)
         .should('have.class', 'selected');
     });
+}
+
+/**
+ * Who sits in each seat of a game set up with cy.setupThreePlayerGame(pNum): myUser in seat pNum,
+ * and playerOne then playerTwo in the other seats, lowest first. To act as an opponent, log the
+ * test's socket in as them with cy.recoverSessionOpponent(threePlayerSeats(pNum)[opponentPNum])
+ * @param pNum: 0 | 1 | 2 - the seat the page plays in
+ * @returns userFixture[] indexed by pNum
+ */
+export function threePlayerSeats(pNum) {
+  const opponents = [ playerOne, playerTwo ];
+  return [ 0, 1, 2 ].map((seat) => (seat === pNum ? myUser : opponents.shift()));
 }
 
 export function setupGameBetweenTwoUnseenPlayers(gameName, isRanked = false) {
