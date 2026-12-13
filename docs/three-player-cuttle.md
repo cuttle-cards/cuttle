@@ -1520,26 +1520,27 @@ No Cypress command can drive a third seat today:
   counter.
 
 **Acting as either opponent (decided): one socket, logged in as whoever acts.** The `*Opponent`
-move commands stay one set and gain no parameter. A block helper names the opponent for the
-commands inside it:
+move commands stay one set and gain no parameter. Before an opponent moves, the spec logs the
+test's socket in as them with `recoverSessionOpponent`, just as the spectating specs switch between
+the two players they drive:
 
 ```js
-cy.asOpponent(2, () => {
-  cy.playPointsOpponent(Card.TEN_OF_HEARTS);
-});
+const seats = threePlayerSeats(0); // the user fixture in each seat
+cy.setupThreePlayerGame(0);
+cy.recoverSessionOpponent(seats[2]);
+cy.playPointsOpponent(Card.TEN_OF_HEARTS);
 ```
 
-`asOpponent(pNum, fn)` logs the test's socket in as the user in that seat, through the `reLogin`
-route that `recoverSessionOpponent` already uses, then runs the block. The setup commands record
-which user sits in each seat, and the helper skips the login when that seat is already the one
-logged in. Outside any block the commands act as they do today, so every two-player spec is
-unchanged. In a three-player game a move command outside a block throws, rather than act as
-whichever opponent happened to be logged in last.
+`setupThreePlayerGame(pNum)` seats the page in seat `pNum`, and `playerOne` then `playerTwo` in the
+other seats, lowest first. `threePlayerSeats(pNum)` returns that seating, so a spec names who acts
+by seat without restating the convention.
 
-The 35 commands don't share an argument shape (some take a trailing `gameId`, three take any
-number of cards, `rematchOpponent` takes an object), so a per-command opponent argument would sit
-in a different place on each. The block keeps the choice in one place, and a turn of several moves
-reads as one block.
+A block helper, `asOpponent(pNum, fn)`, was considered and set aside. It would have logged in
+through the same `reLogin` route, and added only a skipped login when the seat was already logged
+in and a guard that threw on a move command outside a block. The server already rejects a move from
+the wrong player, and `makeSocketRequest` fails the test on any rejection, so the guard repeated
+that check at the cost of state shared by all 35 commands and a block of queued Cypress commands to
+set and clear it around.
 
 **One socket per opponent was tried and rejected.** A proof of concept found that a socket's
 session comes from whatever cookie the browser holds when it connects. Sockets opened during a test
@@ -1551,16 +1552,17 @@ would quietly rejoin the page's session. Logging the one socket in as each playe
 spectating specs already do (`live-spectating.spec.js`), and the proof drove a three-player game
 that way: p0 and p1 each drew on their own turn while the page held p2.
 
-Add a three-seat setup command for each seat; teach `loadGameFixture` the p2 fields; give
-`assertGameState` a role per seat, an N-seat store loop and the rule set's win table; add
-`declineCounterOpponent`; and let `withFourTarget` take the victim. The DOM half of
-`assertGameState` needs the board's seat-scoped selectors, so it is written against the contract
-fixed here and first exercised in 4a-3.
+Add `setupThreePlayerGame(pNum)` and `threePlayerSeats(pNum)`; teach `loadGameFixture` the p2
+fields; loop `assertStoreMatchesFixture` over every seat by `pNum`, and export it; add
+`declineCounterOpponent`; and let `withFourTarget` take the victim, as an optional `targetPNum` on
+`playOneOffOpponent` and `playOneOffFromSevenOpponent`. The DOM half of `assertGameState` needs the
+board's seat-scoped selectors, a role per seat and the rule set's win table, so it lands with the
+board in 4a-3. Until then it throws for a fixture with p2 fields rather than check only two seats.
 
 **Acceptance criteria:** the existing suite passes unchanged; a spec sets up a three-player game as
-each seat, loads a fixture with three hands, has each opponent move in turn inside `asOpponent`,
-and passes `assertStoreMatchesFixture` for all three players; a move command outside `asOpponent`
-in a three-player game throws.
+each seat, loads a fixture with three hands, has each opponent move in turn after
+`recoverSessionOpponent`, and passes `assertStoreMatchesFixture` for all three players; a spec has
+one opponent decline to counter before the last in line resolves.
 
 **Depends on:** nothing open. Test-only.
 

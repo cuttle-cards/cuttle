@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { SnackBarError } from '../fixtures/snackbarError';
-import { playerOne, playerTwo, playerThree } from '../fixtures/userFixtures';
+import { myUser, playerOne, playerTwo, playerThree } from '../fixtures/userFixtures';
 import { seasonFixtures } from '../fixtures/statsFixtures';
 
 dayjs.extend(utc);
@@ -227,6 +227,10 @@ function assertRevealedOpponentHandCards(opponentHand, revealedCards = []) {
 }
 
 function assertDomMatchesFixture(pNum, fixture, spectating) {
+  // The three-player board's seat-scoped selectors arrive with the board itself (Cutthroat 4a-3)
+  if (fixture.p2Hand) {
+    throw new Error('assertGameState cannot check a three-player board yet: use assertStoreMatchesFixture');
+  }
   const expectedP0Points = sumRanks(fixture.p0Points);
   const expectedP0PointsToWin = pointsToWin(countKings(fixture.p0FaceCards));
   const expectedP1Points = sumRanks(fixture.p1Points);
@@ -384,16 +388,18 @@ export function setupSeasons() {
  *   p1Hand: {suit: number, rank: number}[],
  *   p1Points: {suit: number, rank: number}[],
  *   p1FaceCards: {suit: number, rank: number}[],
+ *   p2Hand?, p2Points?, p2FaceCards?: as above, for a three-player game
  * }
+ * @param pNum: the seat the game is viewed from
  */
-function assertStoreMatchesFixture(pNum, fixture, isSpectating = false) {
+export function assertStoreMatchesFixture(pNum, fixture, isSpectating = false) {
   cy.window()
     .its('cuttle.gameStore')
     .then((game) => {
       const deckShouldBeEmpty = fixture.deck?.length === 0;
       const playerShouldHaveGlasses = fixture[`p${pNum}FaceCards`].some((card) => card.rank === 8);
-      for (let i = 0; i <= 1; i++) {
-        const gamePlayer = game.players[i];
+      for (const gamePlayer of game.players) {
+        const i = gamePlayer.pNum;
 
         const fixturePlayer = {
           hand: fixture[`p${i}Hand`],
@@ -640,6 +646,18 @@ export function assertStalemate(score = null) {
         .should('contain', `T: ${stalemates}`)
         .should('have.class', 'selected');
     });
+}
+
+/**
+ * Who sits in each seat of a game set up with cy.setupThreePlayerGame(pNum): myUser in seat pNum,
+ * and playerOne then playerTwo in the other seats, lowest first. To act as an opponent, log the
+ * test's socket in as them with cy.recoverSessionOpponent(threePlayerSeats(pNum)[opponentPNum])
+ * @param pNum: 0 | 1 | 2 - the seat the page plays in
+ * @returns userFixture[] indexed by pNum
+ */
+export function threePlayerSeats(pNum) {
+  const opponents = [ playerOne, playerTwo ];
+  return [ 0, 1, 2 ].map((seat) => (seat === pNum ? myUser : opponents.shift()));
 }
 
 export function setupGameBetweenTwoUnseenPlayers(gameName, isRanked = false) {
