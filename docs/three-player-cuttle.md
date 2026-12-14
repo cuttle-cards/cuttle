@@ -1655,6 +1655,22 @@ Required by 4c, and not deferrable: `find-current-games-for-user.js:45` derives 
 opponent by alternation (sweep category C5). Go Home is only an exit if the player can get back,
 so the home-page current-games list must render three-player games in the first release.
 
+**Also the join and spectate lists** (moved here from 4g, since all three are rows of one
+component). `GameListItem.vue` showed `numPlayers / 2` and counted a game as full at two players,
+so the third player could never join from the list. It reads the seat count from the rule set
+each list now carries (current and spectatable games gain `ruleSet`; open games had it from 2c).
+
+- **Current games** search every seat, populate p2, and send `opponents[]` in seat order instead of
+  one `opponent`. Every seat column is dropped from the response, p2's included.
+- **The marker.** A three-player row carries an outlined chip, `mdi-account-group` with the label
+  "Cutthroat" ("3P" on phones), in every mode. Hovering or tapping it shows the rule set: player
+  count, win thresholds, hand limit and jokers. Two-player rows are unchanged.
+
+**Acceptance criteria:** p2 sees their game in the current-games list, and every seated player
+sees both opponents; a three-player lobby shows `n / 3` and stays joinable at `2 / 3`; three-player
+rows are marked in all three lists, live and after a reload, with the rules on the marker;
+two-player rows are unchanged.
+
 #### 4e. Jokers on the board
 
 Jokers ship in the first release: card art for `XR`/`XB`, and stacks drawn on face cards.
@@ -1686,22 +1702,17 @@ come from the rule set each game carries (4a-1), never from a hard-coded two.
 - **Creation.** `CreateGameDialog.vue` sends `isRanked` and no player count. It gains a choice of
   two or three players. Ranked is offered only for two, the same rule as `canBeRanked` in
   `utils/variants`; the server already rejects it (2a), so this is presentation only.
-- **The home-page list.** `GameListItem.vue` shows `numPlayers / 2` (line 179) and counts a game as
-  full at two players (183), so the third player could never join from the list. It reads the seat
-  count from the game's rule set. Each game also shows its rules, so a player can see what they
-  are joining before they join: at least the player count and that it is cutthroat, with the win
-  thresholds, hand limit and jokers a click or hover away.
+- **The home-page list** moved to [4d](#4d-three-player-games-in-the-current-games-list).
 - **Lobby.** `LobbyView.vue` shows two `PlayerReadyIndicator`s, "you" and `opponentUsername`
   (lines 12-30), and `iAmReady` is `myPNum === 0 ? p0Ready : p1Ready` (127-129). It shows one
   indicator per seat, readiness per seat from 4a-1's `p2Ready`, and plays the join and leave sound
-  for any seat. It shows the game's rules the same way the home-page list does.
+  for any seat. It shows the game's rules the same way the home-page list does (4d's chip).
 - **Waiting to start.** `GameOverlays.vue:194` waits on `p0Ready && p1Ready`; it waits on every
   seat.
 
 **Acceptance criteria:** three users create, find, join and ready a three-player game from the UI,
-and it starts; the home-page list shows a three-player game's seats as `n / 3` and its rules, and
-lets a third player join; the ranked toggle is unavailable for three players; two-player creation,
-the list and the lobby are otherwise unchanged.
+and it starts; the ranked toggle is unavailable for three players; two-player creation and the
+lobby are otherwise unchanged.
 
 **Depends on:** 4a-1, for the store's seats, `p2Ready`, and the rule set on the lobby and list
 responses.

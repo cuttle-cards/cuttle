@@ -5,12 +5,16 @@
         <p class="game-name text-base-dark" :data-cy="`${rootDataCy}-name`">
           {{ name }}
         </p>
-        <p v-if="isCurrent && opponent" class="text-base-dark" data-cy="current-game-list-item-opponent">
-          {{ t('home.versus') }} {{ opponent.username }}
-        </p>
-        <p v-else-if="isJoinable" class="text-base-dark">
-          {{ readyText }} {{ t('home.players') }}
-        </p>
+        <div class="list-item__details">
+          <p v-if="isCurrent && opponents.length > 0" class="text-base-dark" data-cy="current-game-list-item-opponent">
+            {{ t('home.versus') }} {{ opponentNames }}
+          </p>
+          <p v-else-if="isJoinable" class="text-base-dark">
+            {{ readyText }} {{ t('home.players') }}
+          </p>
+          <!-- In every mode, after the player count or opponents -->
+          <CutthroatChip v-if="isCutthroat" :rule-set="ruleSet" :data-cy="`${rootDataCy}-cutthroat`" />
+        </div>
       </v-col>
       <v-col lg="6" class="list-item__button pr-md-0">
         <!-- Join Button -->
@@ -88,8 +92,8 @@
 <script>
 /**
  * One row of the home page game lists. Three mutually exclusive modes:
- *  - join     an open lobby waiting for a second player  -> /lobby/:id
- *  - spectate a game in progress between two others      -> /spectate/:id
+ *  - join     an open lobby waiting for players          -> /lobby/:id
+ *  - spectate a game in progress between others          -> /spectate/:id
  *  - current  a game you are in yourself                 -> /game/:id, plus Archive
  *
  * Each mode uses its own subset of the props below; the shared ones are gameId, name and isRanked.
@@ -110,6 +114,7 @@ import dayjs from 'dayjs';
 import GameStatus from '_/utils/GameStatus.json';
 import gameActivity from '_/utils/gameActivity.json';
 import { useGameListStore } from '@/stores/gameList';
+import CutthroatChip from '@/components/CutthroatChip.vue';
 
 const props = defineProps({
   mode: {
@@ -128,6 +133,11 @@ const props = defineProps({
   isRanked: {
     type: Boolean,
     default: false,
+  },
+  // The rule set the game is played under
+  ruleSet: {
+    type: Object,
+    required: true,
   },
   // join
   status: {
@@ -152,9 +162,10 @@ const props = defineProps({
     type: String,
     default: null,
   },
-  opponent: {
-    type: Object,
-    default: null,
+  // Every other player in the game, in seat order
+  opponents: {
+    type: Array,
+    default: () => [],
   },
 });
 
@@ -176,11 +187,22 @@ const isCurrent = computed(() => props.mode === GAME_LIST_ITEM_MODE.CURRENT);
 const rootDataCy = computed(() => (isCurrent.value ? 'current-game-list-item' : 'game-list-item'));
 
 const modeIcon = computed(() => (props.isRanked ? 'mdi-sword-cross' : 'mdi-coffee-outline'));
-const readyText = computed(() => `${props.numPlayers} / 2`);
+const seatCount = computed(() => props.ruleSet.playerCount);
+const isCutthroat = computed(() => seatCount.value === 3);
+const readyText = computed(() => `${props.numPlayers} / ${seatCount.value}`);
 const joinButtonText = computed(
   () => `${t('home.join')} ${props.isRanked ? t('global.ranked') : t('global.casual')}`,
 );
-const gameIsFull = computed(() => props.numPlayers >= 2 || props.status !== GameStatus.CREATED);
+const gameIsFull = computed(() => props.numPlayers >= seatCount.value || props.status !== GameStatus.CREATED);
+
+// "Alice", "Alice and Bob", "Alice, Bob and Carol"
+const opponentNames = computed(() => {
+  const names = props.opponents.map(({ username }) => username);
+  if (names.length <= 1) {
+    return names.join('');
+  }
+  return `${names.slice(0, -1).join(', ')} ${t('home.and')} ${names.at(-1)}`;
+});
 
 const buttonAttrs = computed(() => ({
   color: 'base-dark',
@@ -258,6 +280,18 @@ async function archive() {
   & p {
     line-height: 1;
     margin: 3px auto;
+  }
+  // The player count or opponents, then the cutthroat chip, wrapping under them when narrow. After
+  // the rule above, whose auto margins would center the text in the row
+  &__details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 4px;
+    & p {
+      margin: 3px 0;
+    }
   }
   &__inner-text {
     align-items: center;

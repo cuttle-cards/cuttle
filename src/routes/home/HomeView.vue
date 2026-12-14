@@ -64,7 +64,8 @@
                       :is-ranked="game.isRanked"
                       :can-archive="game.canArchive"
                       :updated-at="game.updatedAt"
-                      :opponent="game.opponent"
+                      :rule-set="game.ruleSet"
+                      :opponents="game.opponents"
                       @error="handleError"
                     />
                   </div>
@@ -80,6 +81,7 @@
                     :status="game.status"
                     :num-players="game.numPlayers"
                     :is-ranked="game.isRanked"
+                    :rule-set="game.ruleSet"
                     @error="handleSubscribeError(game.id, $event)"
                   />
                 </div>
@@ -100,6 +102,7 @@
                     :status="game.status"
                     :num-players="game.numPlayers"
                     :is-ranked="game.isRanked"
+                    :rule-set="game.ruleSet"
                     :disable-spectate="game.isOver"
                     @error="handleError"
                   />

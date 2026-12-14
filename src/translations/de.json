@@ -22,7 +22,15 @@
       "readyAlt": "Kartenfront -- {playerUsername} ist bereit",
       "rematchAlt": "Kartenfront -- {playerUsername} möchte ein Rückspiel"
     },
-    "profile": "Mein Profil"
+    "profile": "Mein Profil",
+    "cutthroat": {
+      "label": "Cutthroat",
+      "ariaLabel": "Cutthroat für {count} Spieler",
+      "title": "Cutthroat: {count} Spieler",
+      "pointsToWin": "Punkte zum Sieg: {thresholds}, weniger mit jedem König",
+      "handLimit": "Handlimit: {limit}",
+      "jokers": "Zwei Joker im Deck"
+    }
   },
   "login": {
     "noAccount": "Hast du kein Konto?",
@@ -427,6 +435,7 @@
     "continue": "Fortsetzen",
     "archive": "Archivieren",
     "versus": "gegen",
+    "and": "und",
     "archiveBlockedActive": "Dieses Spiel ist noch aktiv und kann noch nicht archiviert werden.",
     "archiveBlockedRanked": "Gewertete Spiele aus dieser Woche können nicht archiviert werden.",
     "failedToArchiveGame": "Spiel konnte nicht archiviert werden. Bitte versuche es später erneut.",

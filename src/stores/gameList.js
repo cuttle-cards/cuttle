@@ -10,6 +10,8 @@ class GameSummary {
     this.numPlayers = Object.prototype.hasOwnProperty.call(obj, 'players') ? obj.players.length : 0;
     this.status = Object.prototype.hasOwnProperty.call(obj, 'status') ? obj.status : GameStatus.ARCHIVED;
     this.isRanked = Object.prototype.hasOwnProperty.call(obj, 'isRanked') ? obj.isRanked : false;
+    // Every list response and gameCreated event carries the game's resolved rule set
+    this.ruleSet = obj.ruleSet;
     this.isOver = false;
   }
 }
@@ -18,7 +20,7 @@ export const useGameListStore = defineStore('gameList', {
     openGames: [],
     spectateGames: [],
     // In-progress games the current user is playing in. Stored as returned by the API (rather than
-    // mapped through GameSummary) so the canArchive/opponent fields survive.
+    // mapped through GameSummary) so the canArchive/opponents fields survive.
     myCurrentGames: [],
   }),
   actions: {
@@ -64,7 +66,7 @@ export const useGameListStore = defineStore('gameList', {
     joinGame(data) {
       const updatedGame = this.openGames.find((game) => game.id === data.gameId);
       if (updatedGame) {
-        updatedGame.numPlayers = Math.min(2, updatedGame.numPlayers + 1);
+        updatedGame.numPlayers = Math.min(updatedGame.ruleSet.playerCount, updatedGame.numPlayers + 1);
         updatedGame.status = data.newStatus;
       }
     },
