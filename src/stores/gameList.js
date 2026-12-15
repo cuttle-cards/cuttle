@@ -82,9 +82,6 @@ export const useGameListStore = defineStore('gameList', {
         updatedGame.isRanked = isRanked;
       }
     },
-    addSpectateGameToList(newGame) {
-      this.spectateGames.push(new GameSummary(newGame));
-    },
     requestGameList() {
       return new Promise((resolve, reject) => {
         io.socket.get('/api/game', (resData, jwres) => {
