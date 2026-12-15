@@ -57,7 +57,7 @@ module.exports = async function(req, res) {
       const usernames = Object.fromEntries(
         Array.from({ length: MAX_PLAYER_COUNT }, (_, seat) => [ `p${seat}`, game[`p${seat}`]?.username ?? null ]),
       );
-      return res.ok({ ...game, ...usernames });
+      return res.ok({ ...game, ...usernames, ruleSet: resolveRuleSet(game) });
     }
 
     const {

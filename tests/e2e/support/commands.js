@@ -1,4 +1,4 @@
-import { hasValidSuitAndRank, cardsMatch, printCard } from './helpers';
+import { hasValidSuitAndRank, cardsMatch, printCard, threePlayerSeats } from './helpers';
 import { myUser, opponentOne, playerOne, playerTwo } from '../fixtures/userFixtures';
 import MoveType from '../../../utils/MoveType.json';
 
@@ -34,6 +34,7 @@ const transformGameUrl = (api, slug, gameId = null) => {
     case 'targetedOneOff':
     case 'jack':
     case 'counter':
+    case 'declineCounter':
     case 'resolve':
     case 'resolveThree':
     case 'resolveFive':
@@ -209,6 +210,40 @@ Cypress.Commands.add('setupGameAsSpectator', (isRanked = false, gameIdAlias = 'g
   });
 });
 
+/**
+ * Seats a three-player game with the page in seat pNum, and playerOne then playerTwo in the other
+ * seats, lowest first (see threePlayerSeats). Seats fill in the order players join, so everyone joins
+ * in seat order. The test's socket ends setup logged in as playerTwo: before an opponent moves, log
+ * it in as them with cy.recoverSessionOpponent()
+ * @param pNum: 0 | 1 | 2 - the seat the page plays in
+ */
+Cypress.Commands.add('setupThreePlayerGame', (pNum) => {
+  cy.wipeDatabase();
+  cy.visit('/');
+  cy.signupPlayer(myUser);
+  cy.signupOpponent(playerOne);
+  cy.signupOpponent(playerTwo);
+  cy.createGameOpponent('Test Game', false, 3).then(({ gameId }) => {
+    cy.wrap(gameId).as('gameId');
+    threePlayerSeats(pNum).forEach((user, seat) => {
+      if (seat === pNum) {
+        cy.window()
+          .its('cuttle.gameStore')
+          .then((store) => store.requestSubscribe(gameId));
+        cy.vueRoute(`/lobby/${gameId}`);
+        return;
+      }
+      cy.recoverSessionOpponent(user);
+      cy.subscribeOpponent(gameId);
+      cy.readyOpponent(gameId);
+    });
+    cy.get('[data-cy=ready-button]').click();
+    // Every seat is dealt 5 in a three-player game
+    cy.get('#player-hand-cards .player-card').should('have.length', 5);
+  });
+  cy.log(`Finished setting up three-player game as p${pNum}`);
+});
+
 Cypress.Commands.add('signupOpponent', (opponent) => {
   cy.makeSocketRequest('user', 'signup', {
     username: opponent.username,
@@ -228,10 +263,11 @@ Cypress.Commands.add('loginPlayer', (player) => {
   cy.log(`Logged in as player ${player.username}`);
 });
 
-Cypress.Commands.add('createGameOpponent', (name, isRanked = false) => {
+Cypress.Commands.add('createGameOpponent', (name, isRanked = false, playerCount = 2) => {
   cy.makeSocketRequest('game', '', {
     gameName: name,
-    isRanked
+    isRanked,
+    playerCount,
   });
 });
 
@@ -395,23 +431,33 @@ Cypress.Commands.add('scuttleOpponent', (card, target, gameId = null) => {
 });
 
 /**
- * Yields body, naming the player as the victim when the opponent plays a four: the player is the
- * opponent's only opponent, and their page holds their pNum
+ * Yields body, naming the victim when the opponent plays a four: targetPNum if given, else the
+ * player, whose page holds their pNum. At two players the player is the opponent's only opponent
  */
-const withFourTarget = (card, body) =>
-  card.rank === 4
-    ? cy.window()
-      .its('cuttle.gameStore.myPNum')
-      .then((targetPNum) => ({ ...body, targetPNum }))
-    : cy.wrap(body, { log: false });
+const withFourTarget = (card, body, targetPNum = null) => {
+  if (card.rank !== 4) {
+    return cy.wrap(body, { log: false });
+  }
+  if (targetPNum !== null) {
+    return cy.wrap({ ...body, targetPNum }, { log: false });
+  }
+  return cy.window()
+    .its('cuttle.gameStore.myPNum')
+    .then((myPNum) => ({ ...body, targetPNum: myPNum }));
+};
 
-Cypress.Commands.add('playOneOffOpponent', (card, gameId = null) => {
+/**
+ * @param card {suit: number, rank: number}
+ * @param gameId - optional; defaults to the page's game
+ * @param targetPNum - optional; who a four targets. Defaults to the player
+ */
+Cypress.Commands.add('playOneOffOpponent', (card, gameId = null, targetPNum = null) => {
   if (!hasValidSuitAndRank(card)) {
     throw new Error(`Cannot play one-off as opponent with invalid card ${card}`);
   }
 
   const moveType = MoveType.ONE_OFF;
-  withFourTarget(card, { moveType, cardId: card.id }).then((body) => {
+  withFourTarget(card, { moveType, cardId: card.id }, targetPNum).then((body) => {
     cy.makeSocketRequest('game', 'untargetedOneOff', body, 'POST', gameId);
   });
 });
@@ -448,6 +494,15 @@ Cypress.Commands.add('counterOpponent', (card, gameId = null) => {
   const moveType = MoveType.COUNTER;
   const cardId = card.id;
   cy.makeSocketRequest('game', 'counter', { moveType, cardId }, 'POST', gameId);
+});
+
+/**
+ * Passes the chance to counter to the next in line. The last in line resolves instead
+ * (cy.resolveOpponent()), so this only applies with more than two players
+ */
+Cypress.Commands.add('declineCounterOpponent', (gameId = null) => {
+  const moveType = MoveType.DECLINE_COUNTER;
+  cy.makeSocketRequest('game', 'declineCounter', { moveType }, 'POST', gameId);
 });
 
 Cypress.Commands.add('resolveFiveOpponent', (card) => {
@@ -617,8 +672,9 @@ Cypress.Commands.add('sevenDiscardOpponent', (card) => {
 
 /**
  * @param card {suit: number, rank: number}
+ * @param targetPNum - optional; who a four targets. Defaults to the player
  */
-Cypress.Commands.add('playOneOffFromSevenOpponent', (card) => {
+Cypress.Commands.add('playOneOffFromSevenOpponent', (card, targetPNum = null) => {
   if (!hasValidSuitAndRank(card)) {
     throw new Error(`Cannot play one-off via seven with invalid card ${card}`);
   }
@@ -628,7 +684,7 @@ Cypress.Commands.add('playOneOffFromSevenOpponent', (card) => {
     message: printCard(card),
   });
 
-  withFourTarget(card, { moveType: MoveType.SEVEN_ONE_OFF, cardId: card.id }).then((body) => {
+  withFourTarget(card, { moveType: MoveType.SEVEN_ONE_OFF, cardId: card.id }, targetPNum).then((body) => {
     cy.makeSocketRequest('game', 'seven/untargetedOneOff', body);
   });
 });
@@ -770,7 +826,7 @@ Cypress.Commands.add('vueRoute', (route) => {
 /**
  * Set the current game into a state specified by a fixture object :
  *
- * @param pNum{ 0 | 1 -- whether viewing game from perspective of player 0 or player 1 }
+ * @param pNum{ 0 | 1 | 2 -- the seat the game is viewed from }
  * @param fixture
  * {
  * 	 p0Hand: {suit: number, rank: number}[],
@@ -799,7 +855,7 @@ Cypress.Commands.add('loadGameFixture', (pNum, fixture, gameId = null) => {
     .its('cuttle.gameStore.id')
     .then(async (gameIdFromStore) => {
       await cy.makeSocketRequest(`game/${gameIdFromStore}`, 'game-state',  fixture );
-      const playerHandLength = pNum === 0 ? fixture.p0Hand.length : fixture.p1Hand.length;
+      const playerHandLength = fixture[`p${pNum}Hand`].length;
       cy.get('[data-player-hand-card]').should('have.length', playerHandLength);
       return;
     });

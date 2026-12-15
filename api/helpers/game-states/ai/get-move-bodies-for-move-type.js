@@ -1,5 +1,6 @@
 const MoveType = require('../../../../utils/MoveType.json');
 const { opponentsOf } = require('../../../../utils/variants');
+const { stealTargetsOf } = require('../../../../utils/game-utils');
 
 // Every k-sized subset of arr, preserving order
 const getCombinations = (arr, k) => {
@@ -51,7 +52,13 @@ module.exports = {
     // board says who it targets, so bodies name only the card
     const getTargetedOneOffBodies = (card) =>
       opponents.flatMap(({ faceCards, points }) => [
-        ...faceCards.map((faceCard) => ({ moveType, playedBy, cardId: card.id, targetId: faceCard.id })),
+        ...faceCards.flatMap((faceCard) => [
+          { moveType, playedBy, cardId: card.id, targetId: faceCard.id },
+          // A joker on the face card
+          ...(faceCard.attachments.length
+            ? [ { moveType, playedBy, cardId: card.id, targetId: faceCard.attachments.at(-1).id } ]
+            : []),
+        ]),
         ...points.flatMap((pointCard) => [
           // Only nines can target the point card itself
           ...(card.rank === 9 ? [ { moveType, playedBy, cardId: card.id, targetId: pointCard.id } ] : []),
@@ -72,6 +79,12 @@ module.exports = {
     const getPointTargetBodies = (cards) =>
       cards.flatMap((card) => opponents.flatMap(({ points }) =>
         points.map((targetCard) => ({ moveType, playedBy, cardId: card.id, targetId: targetCard.id }))));
+
+    // Every body that plays one of jokers onto a Royal of each opponent: a face card, or the top
+    // stealer of any stack
+    const getRoyalTargetBodies = (jokers) =>
+      jokers.flatMap((card) => opponents.flatMap((opponent) => stealTargetsOf(opponent, card)
+        .map((targetCard) => ({ moveType, playedBy, cardId: card.id, targetId: targetCard.id }))));
 
     let res = [];
     switch (moveType) {
@@ -101,6 +114,10 @@ module.exports = {
 
       case MoveType.JACK:
         res = getPointTargetBodies(playerHand.filter((card) => card.rank === 11));
+        break;
+
+      case MoveType.JOKER:
+        res = getRoyalTargetBodies(playerHand.filter((card) => card.rank === 14));
         break;
 
       case MoveType.ONE_OFF:
@@ -185,9 +202,13 @@ module.exports = {
         res = getPointTargetBodies(deck.slice(0, 2).filter((card) => card.rank === 11));
         break;
 
+      case MoveType.SEVEN_JOKER:
+        res = getRoyalTargetBodies(deck.slice(0, 2).filter((card) => card.rank === 14));
+        break;
+
       case MoveType.SEVEN_DISCARD:
         res = deck.slice(0, 2)
-          .filter((card) => card.rank === 11)
+          .filter((card) => [ 11, 14 ].includes(card.rank))
           .map((card) => ({ moveType, playedBy, cardId: card.id }));
         break;
 

@@ -1026,3 +1026,70 @@ describe('Email Preference Dialog', () => {
     cy.get('[data-cy=email-preference-dialog]').should('be.visible');
   });
 });
+
+describe('Home - Three-player games', () => {
+  it('Marks a three-player lobby and lets a third player join', () => {
+    setup();
+    cy.signupOpponent(playerOne);
+    cy.createGameOpponent('Cutthroat Game', false, 3).then(({ gameId }) => {
+      cy.subscribeOpponent(gameId);
+      cy.contains('[data-cy=game-list-item]', 'Cutthroat Game').should('contain', '1 / 3 players');
+      cy.get('[data-cy=game-list-item-cutthroat]').should('exist');
+
+      // A two-player game would be full now; this one still has a seat
+      cy.signupOpponent(playerTwo);
+      cy.subscribeOpponent(gameId);
+      cy.contains('[data-cy=game-list-item]', 'Cutthroat Game').should('contain', '2 / 3 players');
+      cy.get(`[data-cy-join-game=${gameId}]`).should('not.be.disabled')
+        .click();
+      cy.location('pathname').should('contain', `/lobby/${gameId}`);
+    });
+  });
+
+  it('Leaves two-player games unmarked', () => {
+    setup();
+    cy.createGamePlayer({ gameName: 'Two Player Game', isRanked: false });
+    cy.contains('[data-cy=game-list-item]', 'Two Player Game').should('contain', '0 / 2 players');
+    cy.get('[data-cy=game-list-item-cutthroat]').should('not.exist');
+  });
+
+  it('Lists a three-player game for its third player, with both opponents', () => {
+    cy.setupThreePlayerGame(2);
+    cy.get('@gameId').then((gameId) => {
+      cy.vueRoute('/');
+      cy.get('[data-cy=current-game-list-item]').should('have.length', 1);
+      cy.get('[data-cy=current-game-list-item-cutthroat]').should('exist');
+      cy.get('[data-cy=current-game-list-item-opponent]')
+        .should('contain', playerOne.username)
+        .and('contain', playerTwo.username);
+      cy.get(`[data-cy-continue-game=${gameId}]`).click();
+      cy.url().should('include', `/game/${gameId}`);
+    });
+  });
+
+  it('Marks a three-player game in the spectate list, live and after a reload', () => {
+    setup();
+    cy.get('[data-cy-game-list-selector=spectate]').click();
+    cy.signupOpponent(playerOne);
+    cy.createGameOpponent('Cutthroat Game', false, 3).then(({ gameId }) => {
+      [ playerOne, playerTwo, opponentOne ].forEach((user, seat) => {
+        if (seat > 0) {
+          cy.signupOpponent(user);
+        }
+        cy.subscribeOpponent(gameId);
+        cy.readyOpponent(gameId);
+      });
+
+      // Moved over from the open games when the last player readied
+      cy.get(`[data-cy-spectate-game=${gameId}]`).should('not.be.disabled');
+      cy.get('[data-cy=game-list-item-cutthroat]').should('exist');
+
+      // Loaded from the API
+      cy.visit('/');
+      cy.get('[data-cy-game-list-selector=spectate]').click();
+      cy.get('[data-cy=game-list-item-cutthroat]').should('exist');
+      cy.get(`[data-cy-spectate-game=${gameId}]`).click();
+      cy.url().should('include', `/spectate/${gameId}`);
+    });
+  });
+});

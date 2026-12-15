@@ -251,7 +251,7 @@ describe('Lobby - P0 Perspective', () => {
       .then((store) => {
         // Test: store state
         expect(store.p0Ready).to.eq(true); // Player is ready
-        expect(store.opponentIsReady).to.eq(null); // Opponent is missing (not ready)
+        expect(store.opponents).to.have.length(0); // Opponent is missing (not ready)
         // Click Unready button
         cy.get('[data-cy=ready-button]').click();
         cy.get('[data-cy=my-indicator]')
@@ -318,7 +318,7 @@ describe('Lobby - P0 Perspective', () => {
         cy.get('[data-cy=opponent-indicator]').find('[data-cy="lobby-card-container"]')
           .should('not.exist');
         expect(gameData.p1Ready).to.eq(false);
-        expect(gameData.opponentIsReady).to.eq(null);
+        expect(gameData.opponents).to.have.length(0);
         cy.subscribeOpponent(gameId);
         expect(gameData.p1Ready).to.eq(false);
         cy.get('[data-cy=opponent-indicator]').find('[data-cy="lobby-card-container"]')
@@ -560,7 +560,7 @@ describe('Lobby - P1 Perspective', () => {
       .then((store) => {
         // Test: store state
         expect(store.p1Ready).to.eq(true); // Player is ready
-        expect(store.opponentIsReady).to.eq(false); // Opponent is not ready
+        expect(store.isReady(store.opponents[0].pNum)).to.eq(false); // Opponent is not ready
         // Click Unready button
         cy.get('[data-cy=ready-button]')
           .should('contain', 'UNREADY')

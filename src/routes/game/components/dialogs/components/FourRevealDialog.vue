@@ -7,7 +7,7 @@
   >
     <template #body>
       <p class="mb-4">
-        {{ t('game.dialogs.fourReveal.body', { opponentUsername: gameStore.opponentUsername }) }}
+        {{ t('game.dialogs.fourReveal.body', { opponentUsername }) }}
       </p>
       <!-- Cards in hand -->
       <div class="d-flex flex-wrap card-container">
@@ -59,6 +59,8 @@ const emit = defineEmits([ 'reveal' ]);
 const { t } = useI18n();
 const gameStore = useGameStore();
 const { player } = storeToRefs(gameStore);
+// The four's caster, who chooses two of the cards revealed here: it is their turn
+const opponentUsername = computed(() => gameStore.turnPlayer?.username ?? null);
 
 const show = computed({
   get: () => props.modelValue,

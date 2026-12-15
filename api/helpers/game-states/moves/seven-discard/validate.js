@@ -1,11 +1,12 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
 const { whoseTurn, opponentsOf } = require('../../../../../utils/variants');
+const { stealTargetsOf, targetBlockedReason } = require('../../../../../utils/game-utils');
 
 module.exports = {
   friendlyName: 'Validate request to seven-discard',
 
-  description: 'Verifies whether a request to discard a jack via a seven is legal (because no cards can be played), throwing an explanatory error if not.',
+  description: 'Verifies whether a request to discard a jack or joker via a seven is legal (because neither revealed card can be played), throwing an explanatory error if not.',
 
   inputs: {
     currentState: {
@@ -63,19 +64,21 @@ module.exports = {
         throw new BadRequestError('game.snackbar.seven.pickAndPlay');
       }
 
-      // Top 2 cards must both be jacks
-      if (topTwoCards.some((card) => card.rank !== 11)) {
-        throw new BadRequestError('game.snackbar.jack.mustBeDoubleJacks');
+      // Neither revealed card may be legally playable. Every other card can at least be played for
+      // points or as a face card, so only stealers (jacks and jokers) can be unplayable
+      if (topTwoCards.some((card) => ![ 11, 14 ].includes(card.rank))) {
+        throw new BadRequestError('game.snackbar.oneOffs.seven.mustBeDoubleJacks');
       }
 
-      // Jacks must be unplayable against every opponent, due to a queen or a lack of points. With
-      // jokers, 3d (#1507) widens this to "neither revealed card can legally be played"
-      const jacksArePlayable = opponentsOf(currentState, playedBy).some((pNum) => {
-        const opponent = currentState.players[pNum];
-        return !opponent.faceCards.some(({ rank }) => rank === 12) && opponent.points.length > 0;
-      });
-      if (jacksArePlayable) {
-        throw new BadRequestError('game.snackbar.jack.jacksMustBeUnplayable');
+      // A stealer is unplayable when no opponent's field holds a card it may target, due to Queens
+      // or a lack of targets
+      const stealerIsPlayable = (stealer) =>
+        opponentsOf(currentState, playedBy).some((pNum) => {
+          const opponent = currentState.players[pNum];
+          return stealTargetsOf(opponent, stealer).some((target) => !targetBlockedReason(opponent, target));
+        });
+      if (topTwoCards.some(stealerIsPlayable)) {
+        throw new BadRequestError('game.snackbar.oneOffs.seven.jacksMustBeUnplayable');
       }
 
       return exits.success();

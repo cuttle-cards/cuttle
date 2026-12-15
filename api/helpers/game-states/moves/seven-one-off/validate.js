@@ -2,6 +2,7 @@ const GamePhase = require('../../../../../utils/GamePhase.json');
 const TargetType = require('../../../../../utils/TargetType.json');
 const BadRequestError = require('../../../../errors/badRequestError');
 const { whoseTurn } = require('../../../../../utils/variants');
+const { targetBlockedReason } = require('../../../../../utils/game-utils');
 
 module.exports = {
   friendlyName: 'Validate sevenOneOff',
@@ -82,38 +83,16 @@ module.exports = {
           }
           const { card: targetCard, targetType, opponent } = target;
 
-          if (playedCard.rank === 2 && ![ TargetType.faceCard, TargetType.jack ].includes(targetType)) {
+          if (playedCard.rank === 2 && targetType === TargetType.point) {
             throw new BadRequestError('Twos can only target royals or glasses');
           }
 
-          // Only the top attachment can be targeted
-          if (
-            targetType === TargetType.jack &&
-            !sails.helpers.gameStates.isTopJack(requestedMove.targetId, opponent)
-          ) {
-            throw new BadRequestError('game.snackbar.oneOffs.onlyTopJack');
+          // Only the top stealer of a stack, and nothing past the opponent's queens
+          const blockedReason = targetBlockedReason(opponent, targetCard);
+          if (blockedReason) {
+            throw new BadRequestError(blockedReason);
           }
-
-          const queenCount = opponent.faceCards.filter((faceCard) => faceCard.rank === 12).length;
-
-          // Legal if not blocked by opponent's queen(s)
-          switch (queenCount) {
-            // No queens => always allowed
-            case 0:
-              return exits.success();
-
-            // One queen => can only target the queen
-            case 1: {
-              if (targetCard.rank !== 12) {
-                throw new BadRequestError('game.snackbar.global.blockedByQueen');
-              }
-              return exits.success();
-            }
-
-            // 2+ queens => Can't target at all
-            default:
-              throw new BadRequestError('game.snackbar.global.blockedByMultipleQueens');
-          }
+          return exits.success();
         }
 
         // Three requires non-three card(s) in scrap

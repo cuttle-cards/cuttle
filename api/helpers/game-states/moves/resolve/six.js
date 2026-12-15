@@ -16,14 +16,14 @@ module.exports = {
 
     const points = result.players.flatMap((player) => player.points);
 
-    // Scrap the face cards, and clear the points to be refilled by owner
+    // Scrap the face cards with any stealers on them, and clear the points to be refilled by owner
     result.players.forEach((player) => {
-      result.scrap.push(...player.faceCards);
+      result.scrap.push(...player.faceCards.flatMap((card) => [ { ...card, attachments: [] }, ...card.attachments ]));
       player.faceCards = [];
       player.points = [];
     });
 
-    // Scrap jacks and return each point card to its original owner
+    // Scrap stealers and return each point card to its original owner
     points.forEach((point) => {
       result.scrap.push(...point.attachments);
       point.attachments = [];

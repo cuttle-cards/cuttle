@@ -3,6 +3,7 @@ import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
 import GameStatus from '../../../../utils/GameStatus.json';
 import { gameFixture } from '../Game';
+import { STANDARD } from '../../../../utils/variants';
 
 const gameStateRow = {
   p0Hand: [ 'AS' ],
@@ -157,8 +158,10 @@ export const points = {
       chat: [],
       activePlayerPNum: 1,
       status: 3,
+      ruleSet: STANDARD,
       p0Ready: true,
       p1Ready: true,
+      p2Ready: false,
       p0Rematch: null,
       p1Rematch: null,
       phase: GamePhase.MAIN,
@@ -184,6 +187,7 @@ export const points = {
             p1: gameFixture.p1.id,
             p1Ready: true,
             p1Rematch: null,
+            p2Ready: false,
             rematchGame: null,
             spectatingUsers: [],
             status: 3,
@@ -218,6 +222,7 @@ export const points = {
       oneOff: null,
       oneOffTarget: null,
       oneOffTargetType: null,
+      oneOffTargetPNum: null,
       fourRevealedCards: [],
       lastEvent: {
         change: MoveType.POINTS,
@@ -256,6 +261,7 @@ export const points = {
             p1: gameFixture.p1.id,
             p1Ready: true,
             p1Rematch: null,
+            p2Ready: false,
             rematchGame: null,
             spectatingUsers: [],
             status: 3,

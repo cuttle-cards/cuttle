@@ -12,7 +12,7 @@
     <CannotCounterDialog
       :model-value="showCannotCounterDialog"
       :one-off="gameStore.oneOff"
-      :opponent-queen-count="gameStore.opponentQueenCount"
+      :opponent-queen-count="stackTopQueenCount"
       :player-two-count="playerTwoCount"
       :twos-played="twosPlayed"
       :target="gameStore.oneOffTarget"
@@ -85,7 +85,6 @@ export default {
     OpponentRequestedStalemateDialog,
     FiveDialog
   },
-
   emits: [ 'clear-selection', 'handle-error' ],
   computed: {
     ...mapStores(useGameStore, useAuthStore),
@@ -119,21 +118,25 @@ export default {
     secondCard() {
       return this.gameStore.secondCard;
     },
+    // A Queen belonging to whoever played the top of the stack blocks every counter, as the server checks
+    stackTopQueenCount() {
+      return this.gameStore.queenCountOf(this.gameStore.stackTopPNum);
+    },
     showCannotCounterDialog() {
       return (
         (this.myTurnToCounter && !this.hasTwoInHand) ||
-        (this.myTurnToCounter && this.hasTwoInHand && this.gameStore.opponentQueenCount > 0)
+        (this.myTurnToCounter && this.hasTwoInHand && this.stackTopQueenCount > 0)
       );
     },
     showCounterDialog() {
-      return this.myTurnToCounter && this.hasTwoInHand && this.gameStore.opponentQueenCount === 0;
+      return this.myTurnToCounter && this.hasTwoInHand && this.stackTopQueenCount === 0;
     },
     showSevenDoubleJacksDialog() {
       return (
         this.gameStore.playingFromDeck &&
         this.topCard.rank === 11 &&
         (!this.secondCard || this.secondCard.rank === 11) &&
-        (this.gameStore.opponentPointTotal === 0 || this.gameStore.opponentQueenCount > 0)
+        !this.gameStore.hasJackTargets(this.gameStore.myPNum)
       );
     },
     stalemate() {

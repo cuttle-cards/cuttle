@@ -32,6 +32,8 @@ export const gameFixture = {
   spectatingUsers: [],
   p0Ready: true,
   p1Ready: true,
+  // A two-player game's row keeps the third seat's column at its default
+  p2Ready: false,
   p0Rematch: null,
   p1Rematch: null,
   isRanked: false,

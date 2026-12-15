@@ -347,9 +347,9 @@ describe('Cross-board targeting', () => {
 
     it('Is rejected while either opponent could still be jacked', () => {
       expect(() => validate(stateWith({ p1: { faceCards: queen(1) } })))
-        .to.throw('game.snackbar.jack.jacksMustBeUnplayable');
+        .to.throw('game.snackbar.oneOffs.seven.jacksMustBeUnplayable');
       expect(() => validate(stateWith({ p2: { faceCards: queen(2) } })))
-        .to.throw('game.snackbar.jack.jacksMustBeUnplayable');
+        .to.throw('game.snackbar.oneOffs.seven.jacksMustBeUnplayable');
     });
   });
 

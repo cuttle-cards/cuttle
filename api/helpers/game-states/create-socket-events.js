@@ -160,8 +160,11 @@ module.exports = {
         name: game.name,
         chat: game.chat,
         status: game.status,
+        // The rule set the server resolved, so the client never works one out for itself
+        ruleSet,
         p0Ready: game.p0Ready,
         p1Ready: game.p1Ready,
+        p2Ready: game.p2Ready,
         p0Rematch: game.p0Rematch,
         p1Rematch: game.p1Rematch,
         lock: game.lock,
@@ -184,6 +187,8 @@ module.exports = {
         oneOff: gameState.oneOff,
         oneOffTarget: gameState.oneOffTarget,
         oneOffTargetType: gameState.oneOffTargetType,
+        // Who a pending Two, Four or Nine acts on; the four's victim, while it reveals and discards
+        oneOffTargetPNum: gameState.oneOffTargetPNum,
         // Both players know which cards a four's victim revealed, so these sit outside the
         // hand-hiding of players[].hand
         fourRevealedCards: gameState.fourRevealedCards ?? [],

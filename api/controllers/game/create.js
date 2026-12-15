@@ -1,5 +1,5 @@
 const gameAPI = sails.hooks['customgamehook'];
-const { STANDARD, MAX_PLAYER_COUNT, isValidPlayerCount, canBeRanked } = require('../../../utils/variants');
+const { STANDARD, MAX_PLAYER_COUNT, isValidPlayerCount, canBeRanked, resolveRuleSet } = require('../../../utils/variants');
 
 module.exports = function (req, res) {
   const { gameName, isRanked = false, playerCount = STANDARD.playerCount } = req.body;
@@ -21,6 +21,7 @@ module.exports = function (req, res) {
           status: game.status,
           isRanked: game.isRanked,
           players: [],
+          ruleSet: resolveRuleSet(game),
         });
         return res.ok({ gameId: game.id });
       })
