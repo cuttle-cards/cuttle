@@ -19,7 +19,10 @@ module.exports = async function (req, res) {
     const gameUpdates = { [`p${pNum}Ready`]: false, [`p${pNum}`]: null };
 
     Game.unsubscribe(req, [ game.id ]);
-  
+    // Leave this seat's room too; rejoining can seat you elsewhere, and staying in both rooms
+    // would deliver every game event twice
+    sails.sockets.leave(req, `game_${game.id}_p${pNum}`);
+
     const playerUpdates = {
       pNum: null,
     };
