@@ -1,4 +1,21 @@
 const nodemailer = require('nodemailer');
+const PendingType = require('../../../utils/PendingType.json');
+
+// Subject and body differ per flow, so the mail says what the code is actually for
+const COPY = {
+  [PendingType.EMAIL]: {
+    subject: 'Your Cuttle verification code',
+    purpose: 'verification code',
+  },
+  [PendingType.PASSWORD]: {
+    subject: 'Your Cuttle password reset code',
+    purpose: 'password reset code',
+  },
+  [PendingType.USERNAME]: {
+    subject: 'Your Cuttle username change code',
+    purpose: 'username change code',
+  },
+};
 
 module.exports = {
   friendlyName: 'Send Verification Email',
@@ -18,17 +35,24 @@ module.exports = {
       type: 'number',
       required: true,
     },
+    pendingType: {
+      type: 'string',
+      description: 'Which flow the code is for, choosing the subject and body copy',
+      isIn: Object.values(PendingType),
+      defaultsTo: PendingType.EMAIL,
+    },
   },
 
-  fn: async function ({ email, code, expiresInMinutes }, exits) {
+  fn: async function ({ email, code, expiresInMinutes, pendingType }, exits) {
     const { GMAIL_USER, GMAIL_APP_PASSWORD } = process.env;
+    const { subject, purpose } = COPY[pendingType];
 
     // Without credentials, log the code locally instead of sending it
     if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
       if (sails.config.environment === 'production') {
         return exits.error(new Error('Email credentials are not configured'));
       }
-      sails.log.info(`Email verification code for ${email}: ${code}`);
+      sails.log.info(`Email ${purpose} for ${email}: ${code}`);
       return exits.success();
     }
 
@@ -44,8 +68,8 @@ module.exports = {
       await transporter.sendMail({
         from: `Cuttle <${GMAIL_USER}>`,
         to: email,
-        subject: 'Your Cuttle verification code',
-        text: `Your Cuttle verification code is ${code}. It expires in ${expiresInMinutes} minutes.\n\n`
+        subject,
+        text: `Your Cuttle ${purpose} is ${code}. It expires in ${expiresInMinutes} minutes.\n\n`
           + 'If you didn\'t request this code, you can safely ignore this email.',
       });
 

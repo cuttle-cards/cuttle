@@ -87,22 +87,17 @@ module.exports = {
 
     try {
       // If the user is logged in, see if we can find them first to verify they exist
-      const { username, identities } = await User.findOne({ id }).populate('identities');
+      const { username, identities, email, promotional } = await User.findOne({ id }).populate('identities');
+      // customToJSON keeps email and promotional off every serialized user record, so this
+      // action sends the user their own explicitly
       const status = {
         id,
         username,
         authenticated,
         identities,
+        email: email ?? null,
+        promotional,
       };
-      // A failed email lookup shouldn't log the user out. The email fields are left off so the
-      // client knows the email is unknown rather than missing
-      try {
-        const userEmail = await UserEmail.findOne({ user: id });
-        status.email = userEmail?.email ?? null;
-        status.promotional = userEmail?.promotional ?? false;
-      } catch (err) {
-        sails.log.error(err);
-      }
       return res.ok(status);
     } catch (err) {
       // Something happened and we couldn't verify the user, log them out

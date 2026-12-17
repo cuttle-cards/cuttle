@@ -1,0 +1,66 @@
+const crypto = require('crypto');
+const dayjs = require('dayjs');
+const utc = require('dayjs/plugin/utc');
+dayjs.extend(utc);
+
+const PendingType = require('../../../utils/PendingType.json');
+const PendingChangeReason = require('../../../utils/PendingChangeReason.json');
+const BadRequestError = require('../../errors/badRequestError');
+
+module.exports = {
+  friendlyName: 'Consume Token',
+
+  description: 'Spends the token minted by verifyCode and returns the change it authorizes',
+
+  extendedDescription:
+    'Single use: the row is destroyed as the token is accepted, so the same token can never '
+    + 'apply a change twice. The caller applies the returned payload.',
+
+  inputs: {
+    userId: {
+      type: 'number',
+      required: true,
+    },
+    pendingType: {
+      type: 'string',
+      description: 'Which change the caller is applying. Must match the pending row',
+      isIn: Object.values(PendingType),
+      required: true,
+    },
+    token: {
+      type: 'string',
+      required: true,
+    },
+  },
+
+  fn: async ({ userId, pendingType, token }, exits) => {
+    const invalid = () => {
+      const err = new BadRequestError('Pending change rejected: INVALID_TOKEN');
+      err.reason = PendingChangeReason.INVALID_TOKEN;
+      return err;
+    };
+
+    const pending = await PendingChange.findOne({ user: userId });
+    // A token minted for one change must not be spendable on another
+    if (!pending || pending.pendingType !== pendingType || !pending.token) {
+      throw invalid();
+    }
+    if (dayjs.utc().isAfter(dayjs.utc(pending.tokenExpiresAt))) {
+      throw invalid();
+    }
+
+    const expected = Buffer.from(pending.token);
+    const actual = Buffer.from(sails.helpers.email.hashVerificationCode(token));
+    if (!crypto.timingSafeEqual(expected, actual)) {
+      throw invalid();
+    }
+
+    // Matching the hash again means parallel requests can't both spend the same token
+    const spent = await PendingChange.destroyOne({ id: pending.id, token: pending.token });
+    if (!spent) {
+      throw invalid();
+    }
+
+    return exits.success(spent.payload);
+  },
+};

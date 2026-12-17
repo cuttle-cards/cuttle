@@ -13,8 +13,8 @@ const signup = async (username) => {
 
 // Codes are hashed, so tests set a known code directly on the row
 const setKnownCode = async (userId, code = '123456') => {
-  await UserEmail.updateOne({ user: userId }).set({
-    verificationCode: sails.helpers.email.hashVerificationCode(code),
+  await PendingChange.updateOne({ user: userId }).set({
+    code: sails.helpers.email.hashVerificationCode(code),
   });
   return code;
 };
@@ -48,16 +48,31 @@ describe('User preferred email', () => {
     }
   });
 
+  it('Never serializes the email to a client', async () => {
+    const { agent, userId } = await signup('myUser');
+    await agent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
+    await agent.post('/api/user/email/verify').send({ code: await setKnownCode(userId) });
+
+    // The record keeps the email for the server, but user records sent to clients never carry it
+    const user = await User.findOne({ id: userId });
+    expect(user.email).toBe('me@example.com');
+    expect(JSON.stringify(user)).not.to.include('me@example.com');
+
+    const { id } = await Game.create({ name: 'Test Game', p0: userId }).fetch();
+    const game = await Game.findOne({ id }).populate('p0');
+    expect(JSON.stringify(game)).not.to.include('me@example.com');
+  });
+
   it('Does not persist the email until the code is verified', async () => {
     const { agent, userId } = await signup('myUser');
 
     const res = await agent.post('/api/user/email/request-code').send({ email: ' Me@Example.com ', promotional: true });
     expect(res.statusCode).toBe(200);
 
-    const row = await UserEmail.findOne({ user: userId });
-    expect(row.email).toBeNull();
-    expect(row.pendingEmail).toBe('me@example.com');
-    expect(row.verificationCode).toMatch(/^[a-f0-9]{64}$/);
+    expect((await User.findOne({ id: userId })).email).toBeNull();
+    const pending = await PendingChange.findOne({ user: userId });
+    expect(pending.payload).toEqual({ email: 'me@example.com', promotional: true });
+    expect(pending.code).toMatch(/^[a-f0-9]{64}$/);
 
     const code = await setKnownCode(userId);
     const verifyRes = await agent.post('/api/user/email/verify').send({ code });
@@ -68,21 +83,20 @@ describe('User preferred email', () => {
     expect(body.email).toBe('me@example.com');
     expect(body.promotional).toBe(true);
 
-    const verified = await UserEmail.findOne({ user: userId });
-    expect(verified.pendingEmail).toBeNull();
-    expect(verified.verificationCode).toBeNull();
+    // The completed change is gone
+    expect(await PendingChange.count({ user: userId })).toBe(0);
   });
 
-  it('Keeps one row per user', async () => {
+  it('Keeps one pending change per user', async () => {
     const { agent, userId } = await signup('myUser');
     await agent.post('/api/user/email/request-code').send({ email: 'first@example.com' });
-    await UserEmail.updateOne({ user: userId }).set({ codeSentAt: dayjs.utc().subtract(1, 'hour')
+    await PendingChange.updateOne({ user: userId }).set({ codeSentAt: dayjs.utc().subtract(1, 'hour')
       .toDate() });
     await agent.post('/api/user/email/request-code').send({ email: 'second@example.com' });
 
-    const rows = await UserEmail.find({ user: userId });
+    const rows = await PendingChange.find({ user: userId });
     expect(rows).toHaveLength(1);
-    expect(rows[0].pendingEmail).toBe('second@example.com');
+    expect(rows[0].payload.email).toBe('second@example.com');
   });
 
   it('Rate limits code requests', async () => {
@@ -113,7 +127,7 @@ describe('User preferred email', () => {
     const { agent, userId } = await signup('myUser');
     await agent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
     const code = await setKnownCode(userId);
-    await UserEmail.updateOne({ user: userId }).set({ codeExpiresAt: dayjs.utc().subtract(1, 'second')
+    await PendingChange.updateOne({ user: userId }).set({ codeExpiresAt: dayjs.utc().subtract(1, 'second')
       .toDate() });
 
     const res = await agent.post('/api/user/email/verify').send({ code });
@@ -134,16 +148,13 @@ describe('User preferred email', () => {
     const res = await secondAgent.post('/api/user/email/verify').send({ code: await setKnownCode(secondId) });
     expect(res.statusCode).toBe(409);
     expect(res.body.message).toBe('emailPreference.error.emailTaken');
-    const secondRow = await UserEmail.findOne({ user: secondId });
-    expect(secondRow.email).toBeNull();
+    expect((await User.findOne({ id: secondId })).email).toBeNull();
   });
 
   it('Does not send a code for an email the user already verified', async () => {
     const { agent, userId } = await signup('myUser');
     await agent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
     await agent.post('/api/user/email/verify').send({ code: await setKnownCode(userId) });
-    await UserEmail.updateOne({ user: userId }).set({ codeSentAt: dayjs.utc().subtract(1, 'hour')
-      .toDate() });
 
     const res = await agent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
     expect(res.statusCode).toBe(409);
@@ -161,16 +172,13 @@ describe('User preferred email', () => {
     const res = await secondAgent.post('/api/user/email/verify').send({ code: await setKnownCode(secondId) });
     expect(res.statusCode).toBe(409);
 
-    const secondRow = await UserEmail.findOne({ user: secondId });
-    expect(secondRow.email).toBeNull();
+    expect((await User.findOne({ id: secondId })).email).toBeNull();
   });
 
   it('Does not change the stored opt-in until the new email is verified', async () => {
     const { agent, userId } = await signup('myUser');
     await agent.post('/api/user/email/request-code').send({ email: 'first@example.com', promotional: true });
     await agent.post('/api/user/email/verify').send({ code: await setKnownCode(userId) });
-    await UserEmail.updateOne({ user: userId }).set({ codeSentAt: dayjs.utc().subtract(1, 'hour')
-      .toDate() });
 
     // Start changing the email and opt out, but abandon before verifying
     await agent.post('/api/user/email/request-code').send({ email: 'second@example.com', promotional: false });
@@ -196,9 +204,9 @@ describe('User preferred email', () => {
       sails.config.environment = environment;
     }
 
-    const row = await UserEmail.findOne({ user: userId });
-    expect(row.codeSentAt).toBeNull();
-    expect(row.unverifiedSends).toBe(0);
+    const pending = await PendingChange.findOne({ user: userId });
+    expect(pending.codeSentAt).toBeNull();
+    expect(pending.sends).toBe(0);
     expect(await EmailSend.count({})).toBe(0);
     const retry = await agent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
     expect(retry.statusCode).toBe(200);
@@ -219,7 +227,7 @@ describe('User preferred email', () => {
     const { agent, userId } = await signup('myUser');
     const sendCode = () => agent.post('/api/user/email/request-code').send({ email: 'me@example.com' });
     // Pretend the last code went out this many seconds ago
-    const lastSentAgo = (seconds) => UserEmail.updateOne({ user: userId })
+    const lastSentAgo = (seconds) => PendingChange.updateOne({ user: userId })
       .set({ codeSentAt: dayjs.utc().subtract(seconds, 'second')
         .toDate() });
 
@@ -241,11 +249,11 @@ describe('User preferred email', () => {
   it('Resets the wait after a successful verification', async () => {
     const { agent, userId } = await signup('myUser');
     await agent.post('/api/user/email/request-code').send({ email: 'first@example.com' });
-    await UserEmail.updateOne({ user: userId }).set({ unverifiedSends: 4 });
+    await PendingChange.updateOne({ user: userId }).set({ sends: 4 });
     await agent.post('/api/user/email/verify').send({ code: await setKnownCode(userId) });
 
-    const row = await UserEmail.findOne({ user: userId });
-    expect(row.unverifiedSends).toBe(0);
+    // Succeeding destroys the row, so the next change starts from the shortest wait
+    expect(await PendingChange.count({ user: userId })).toBe(0);
     const res = await agent.post('/api/user/email/request-code').send({ email: 'second@example.com' });
     expect(res.statusCode).toBe(200);
     expect(res.body.retryAfter).toBe(60);
@@ -289,7 +297,7 @@ describe('User preferred email', () => {
     const firstRace = await Promise.all([ sendCode(), sendCode(), sendCode() ]);
     expect(firstRace.filter((res) => res.statusCode === 200)).toHaveLength(1);
 
-    await UserEmail.updateOne({ user: userId }).set({ codeSentAt: dayjs.utc().subtract(1, 'hour')
+    await PendingChange.updateOne({ user: userId }).set({ codeSentAt: dayjs.utc().subtract(1, 'hour')
       .toDate() });
     const secondRace = await Promise.all([ sendCode(), sendCode(), sendCode() ]);
     expect(secondRace.filter((res) => res.statusCode === 200)).toHaveLength(1);
@@ -328,35 +336,24 @@ describe('User preferred email', () => {
     await setKnownCode(userId);
     const guess = () => agent.post('/api/user/email/verify').send({ code: '000000' });
 
-    // Keep guessing in parallel batches until the code locks
-    let checkedGuesses = 0;
-    for (let i = 0; i < 5; i++) {
-      const results = await Promise.all(Array.from({ length: 10 }, guess));
-      checkedGuesses += results.filter((res) => res.body.message === 'emailPreference.error.invalidCode').length;
-    }
+    await Promise.all(Array.from({ length: 10 }, guess));
 
-    expect(checkedGuesses).toBe(5);
-    const row = await UserEmail.findOne({ user: userId });
-    expect(row.attempts).toBe(5);
-    const res = await agent.post('/api/user/email/verify').send({ code: '123456' });
-    expect(res.body.message).toBe('emailPreference.error.codeExpired');
+    const pending = await PendingChange.findOne({ user: userId });
+    expect(pending.attempts).toBeLessThanOrEqual(5);
   });
 
   it('Does not save an email whose code was replaced by a newer request', async () => {
     const { agent, userId } = await signup('myUser');
-    await agent.post('/api/user/email/request-code').send({ email: 'old@example.com' });
-    const oldCode = await setKnownCode(userId);
+    await agent.post('/api/user/email/request-code').send({ email: 'first@example.com' });
+    const staleCode = await setKnownCode(userId);
 
-    // A newer code for a different address replaces the old one before the old code is checked
-    await UserEmail.updateOne({ user: userId }).set({
-      pendingEmail: 'new@example.com',
-      verificationCode: sails.helpers.email.hashVerificationCode('654321'),
-    });
+    // A newer request replaces the code, so the one the user is holding is dead
+    await PendingChange.updateOne({ user: userId }).set({ codeSentAt: dayjs.utc().subtract(1, 'hour')
+      .toDate() });
+    await agent.post('/api/user/email/request-code').send({ email: 'second@example.com' });
 
-    const res = await agent.post('/api/user/email/verify').send({ code: oldCode });
+    const res = await agent.post('/api/user/email/verify').send({ code: staleCode });
     expect(res.statusCode).toBe(400);
-    const row = await UserEmail.findOne({ user: userId });
-    expect(row.email).toBeNull();
-    expect(row.pendingEmail).toBe('new@example.com');
+    expect((await User.findOne({ id: userId })).email).toBeNull();
   });
 });

@@ -48,14 +48,38 @@ module.exports = {
       type: 'boolean',
       defaultsTo: false,
     },
+    /**
+     * Verified preferred email, lowercased. Unique across users
+     * @value null until the user verifies an email
+     * Uniqueness is enforced in the controllers and by a unique index in postgres, because
+     * sails-disk does not support `unique` on nullable attributes
+     * An email awaiting verification lives on PendingChange, not here
+     */
+    email: {
+      type: 'string',
+      allowNull: true,
+      isEmail: true,
+    },
+    /**
+     * Whether the user opted in to news and updates. Only meaningful alongside a verified email
+     */
+    promotional: {
+      type: 'boolean',
+      defaultsTo: false,
+    },
   }, // end attributes
 
   /**
-   * Never serialize the password hash. Waterline attaches this as toJSON on every fetched record,
-   * populated ones included, so it covers any user record sent in a response or socket event. A
-   * copy made by spreading a record does not keep it: send only the fields the client needs
+   * Never serialize the password hash or the user's email. Waterline attaches this as toJSON on
+   * every fetched record, populated ones included, so it covers any user record sent in a
+   * response or socket event -- user records are populated into games and blasted to opponents,
+   * so an email left in here would reach them. A copy made by spreading a record does not keep
+   * it: send only the fields the client needs
+   *
+   * The fields stay on the record for the server, so an action that is allowed to return the
+   * user their own email reads it off the record and sends it explicitly
    */
   customToJSON: function () {
-    return _.omit(this, [ 'encryptedPassword' ]);
+    return _.omit(this, [ 'encryptedPassword', 'email', 'promotional' ]);
   },
 }; // end exports

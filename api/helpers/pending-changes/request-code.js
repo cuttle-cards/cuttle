@@ -1,0 +1,120 @@
+const crypto = require('crypto');
+const dayjs = require('dayjs');
+const utc = require('dayjs/plugin/utc');
+dayjs.extend(utc);
+
+const PendingType = require('../../../utils/PendingType.json');
+const TooManyRequestsError = require('../../errors/tooManyRequestsError');
+
+const CODE_TTL_MINUTES = 10;
+
+module.exports = {
+  friendlyName: 'Request Code',
+
+  description: 'Emails the user a code they must enter to confirm a pending change',
+
+  extendedDescription:
+    'One row per user, so this overwrites whatever change was pending, clearing any attempts and '
+    + 'any token already minted: a new flow never inherits the previous one\'s state. Throws a '
+    + 'TooManyRequestsError while the cooldown is running and a ServiceUnavailableError once the '
+    + 'shared daily send cap is reached.',
+
+  inputs: {
+    userId: {
+      type: 'number',
+      description: 'User whose change is pending',
+      required: true,
+    },
+    pendingType: {
+      type: 'string',
+      description: 'Which change the code is for',
+      isIn: Object.values(PendingType),
+      required: true,
+    },
+    email: {
+      type: 'string',
+      description: 'Address the code is sent to',
+      required: true,
+    },
+    payload: {
+      type: 'json',
+      description: 'The staged change, applied when the token is consumed',
+      defaultsTo: {},
+    },
+  },
+
+  fn: async ({ userId, pendingType, email, payload }, exits) => {
+    const existing = await PendingChange.findOne({ user: userId });
+
+    // Limit how often this user can request a code. The error says how long is left so a caller
+    // that's allowed to reveal the cooldown can count it down
+    const now = dayjs.utc();
+    const sends = existing?.sends ?? 0;
+    if (existing?.codeSentAt) {
+      const retryAfter = sails.helpers.email.cooldownAfter(sends)
+        - now.diff(dayjs.utc(existing.codeSentAt), 'second');
+      if (retryAfter > 0) {
+        throw new TooManyRequestsError('pendingChange.error.tooManyRequests', retryAfter);
+      }
+    }
+
+    const { release: releaseSend } = await sails.helpers.email.reserveSend(userId);
+
+    const code = crypto.randomInt(0, 1_000_000).toString()
+      .padStart(6, '0');
+    const updates = {
+      pendingType,
+      payload,
+      code: sails.helpers.email.hashVerificationCode(code),
+      codeExpiresAt: now.add(CODE_TTL_MINUTES, 'minute').toDate(),
+      codeSentAt: now.toDate(),
+      attempts: 0,
+      sends: sends + 1,
+      // Any token minted for the change this row used to hold stops working now
+      token: null,
+      tokenExpiresAt: null,
+    };
+
+    // Claim the cooldown before sending. Every send writes a new code hash, so the update only
+    // matches if no parallel request has sent a code since we read the row
+    let claimed;
+    try {
+      if (existing) {
+        claimed = await PendingChange.updateOne({ id: existing.id, code: existing.code }).set(updates);
+      } else {
+        try {
+          claimed = await PendingChange.create({ user: userId, ...updates }).fetch();
+        } catch (err) {
+          // A parallel request created this user's row first
+          if (err.code !== 'E_UNIQUE') {
+            throw err;
+          }
+        }
+      }
+    } catch (err) {
+      await releaseSend();
+      throw err;
+    }
+    if (!claimed) {
+      await releaseSend();
+      throw new TooManyRequestsError(
+        'pendingChange.error.tooManyRequests',
+        sails.helpers.email.cooldownAfter(sends + 1),
+      );
+    }
+
+    try {
+      await sails.helpers.email.sendVerificationEmail(email, code, CODE_TTL_MINUTES, pendingType);
+    } catch (err) {
+      // Don't hold the user in the cooldown, or count toward the cap, for a code they never got.
+      // Matching on this request's code hash means a newer request's state is never undone, and
+      // leaving the hash in place keeps the claim above guarding parallel requests
+      await PendingChange.updateOne({ id: claimed.id, code: claimed.code })
+        .set({ codeSentAt: null, sends });
+      await releaseSend();
+      throw err;
+    }
+
+    return exits.success({ retryAfter: sails.helpers.email.cooldownAfter(sends + 1) });
+  },
+};
