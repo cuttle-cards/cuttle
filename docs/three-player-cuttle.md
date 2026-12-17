@@ -1582,7 +1582,7 @@ first and leaves the board PR as board work only:
   moved) otherwise. `ThreePlayerGameView` is a placeholder, `[data-cy=three-player-game-view]`.
   The parent holds what any board needs from the route: the `beforeRouteUpdate` guard (as
   `onBeforeRouteUpdate`, since in-component route guards only run on the route component) and the
-  reauthentication check. Shared components stay in `src/routes/game/components/`. The e2e specs
+  reauthentication check. The e2e specs
   under `in-game/` move to `in-game/two-player/`, and `in-game/cutthroat/` becomes
   `in-game/three-player/`. Since 4a-2's harness drove the page through the two-player board's DOM,
   `setupThreePlayerGame` and a three-player `loadGameFixture` wait on the store instead, and the
@@ -1591,6 +1591,27 @@ first and leaves the board PR as board work only:
 - **Board.** Replaces the placeholder with the seat-based board below, moving whatever shell the
   two boards share (menu, overlays, dialogs, the unavailable view) up into `GameView` once the
   three-player board shows what that is.
+
+**Components are shared by default (decided).** The two boards reuse most of their components,
+and at minimum `GameCard`, `GameDialogs` and `GameOverlays` (with the `MoveChoiceOverlay` and
+`TargetSelectionOverlay` they show). Following the convention for components a route's child views
+share, those live in `src/routes/game/components/`, the sibling of `two-player/` and
+`three-player/`, which is where every game component already is:
+
+```
+src/routes/game/
+  GameView.vue                         picks a board by seat count
+  components/                          shared by both boards
+  two-player/TwoPlayerGameView.vue
+  two-player/components/               only if a component is two-player only
+  three-player/ThreePlayerGameView.vue
+  three-player/components/             seat-based pieces only the three-player board uses
+```
+
+A component used by one board goes in that board's `components/` directory, and moves up to
+`src/routes/game/components/` when the other board starts using it. Where the three-player board
+needs a variant of a shared component, such as `GameCard` attributing a jack to its owner rather
+than to `'player' | 'opponent'`, the shared component gains the option rather than being forked.
 
 **Selector contract.** Each opponent seat is wrapped in `[data-opponent-seat="<pNum>"]` and keeps
 the existing `data-opponent-hand-card`, `data-opponent-point-card` and `data-opponent-face-card`
