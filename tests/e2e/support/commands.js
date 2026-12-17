@@ -238,8 +238,12 @@ Cypress.Commands.add('setupThreePlayerGame', (pNum) => {
       cy.readyOpponent(gameId);
     });
     cy.get('[data-cy=ready-button]').click();
+    // Read the deal from the store rather than a board, so setup holds whichever board is showing.
     // Every seat is dealt 5 in a three-player game
-    cy.get('#player-hand-cards .player-card').should('have.length', 5);
+    cy.get('[data-cy=three-player-game-view]').should('exist');
+    cy.window()
+      .its('cuttle.gameStore.player.hand')
+      .should('have.length', 5);
   });
   cy.log(`Finished setting up three-player game as p${pNum}`);
 });
@@ -856,6 +860,16 @@ Cypress.Commands.add('loadGameFixture', (pNum, fixture, gameId = null) => {
     .then(async (gameIdFromStore) => {
       await cy.makeSocketRequest(`game/${gameIdFromStore}`, 'game-state',  fixture );
       const playerHandLength = fixture[`p${pNum}Hand`].length;
+      // A three-player fixture waits on the store, since the three-player board is still a
+      // placeholder (4a-3); a two-player one waits for the board to draw the hand
+      if (fixture.p2Hand) {
+        cy.window()
+          .its('cuttle.gameStore')
+          .invoke('playerAt', pNum)
+          .its('hand')
+          .should('have.length', playerHandLength);
+        return;
+      }
       cy.get('[data-player-hand-card]').should('have.length', playerHandLength);
       return;
     });
