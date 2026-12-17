@@ -67,14 +67,14 @@ and 4h.
 ### Phase 4 issues
 
 - [**4a** — seat-based board and target picker](#4a-seat-based-board-and-target-picker) ([#1508](https://github.com/cuttle-cards/cuttle/issues/1508)): a three-seat board, and a picker for
-  choosing which opponent a targeted card hits. Tracks the five PRs that deliver it:
+  choosing which opponent a targeted card hits. Tracks the five items that deliver it:
   - [**4a-1** — store and payload for three seats](#4a-1-store-and-payload-for-three-seats) ([#1539](https://github.com/cuttle-cards/cuttle/issues/1539)): a second
     opponent in the client store; the rule set on every game sent to the client; and the Four's
     target and the third seat's readiness in the payload.
   - [**4a-2** — three-player e2e harness](#4a-2-three-player-e2e-harness) ([#1540](https://github.com/cuttle-cards/cuttle/issues/1540)): Cypress commands and assertions
     that set up, drive and check a three-player game.
   - [**4a-3** — seat-based board](#4a-3-seat-based-board) ([#1541](https://github.com/cuttle-cards/cuttle/issues/1541)): the board with two opponent seats, and card
-    targeting on either one.
+    targeting on either one. Lands as a scaffold PR, then the board.
   - [**4a-4** — Four target picker and counter flow](#4a-4-four-target-picker-and-counter-flow) ([#1542](https://github.com/cuttle-cards/cuttle/issues/1542)): choose who a
     Four hits, and decline a counter when someone after you can still counter.
   - [**4a-5** — who knows each card](#4a-5-who-knows-each-card) ([#1543](https://github.com/cuttle-cards/cuttle/issues/1543)): mark cards in your hand that only some
@@ -1381,12 +1381,12 @@ Seat-based board component; `opponents[]` in the store; seat-scoped
 `data-cy` contract leaving the existing two-player selectors untouched; a player picker for the
 Four, the only move whose target is a player rather than a card (picking a card on a seat's board
 already picks that seat; see 3b). `owner` reaches the client for free via
-`create-socket-events`, and is needed to attribute jacks per player — `GameView.vue:240` currently
-hardcodes `controlled-by="opponent"`, which is meaningless with two opponents. Private glasses
+`create-socket-events`, and is needed to attribute jacks per player — `TwoPlayerGameView.vue:220`
+currently hardcodes `controlled-by="opponent"`, which is meaningless with two opponents. Private glasses
 need a second indicator: "everyone knows this" (the existing eye icon) versus "known to pX", from
 the `knownBy` the server sends (1f).
 
-**Delivered as five PRs.** A survey of the client found that almost all of it assumes exactly one
+**Delivered as five items.** A survey of the client found that almost all of it assumes exactly one
 opponent: the store, the board, the move-choice and waiting overlays, the counter and Four
 dialogs, and the whole Cypress harness. As one change that would be a PR of over 2,000 lines
 across the store, a new board, the dialogs and the tests. It splits along those seams instead, and
@@ -1396,11 +1396,12 @@ reachable.
 | Order | Item | Why |
 |---|---|---|
 | 1 | **4a-1**, **4a-2** (parallel) | Independent: one is application code, the other test-only. Together they unblock the board. |
-| 2 | **4a-3** | The board itself; needs the store and the harness. |
+| 2 | **4a-3** | The board itself; needs the store and the harness. Two PRs: a scaffold, then the board (see 4a-3). |
 | 3 | **4a-4**, **4a-5** (parallel) | Each builds on the board, and neither needs the other. |
 
-**The seat-based board is for three-player games only (decided).** `GameView.vue` and its
-selector contract stay as they are; the new board is chosen when `players.length === 3`. Moving
+**The seat-based board is for three-player games only (decided).** The two-player board,
+`two-player/TwoPlayerGameView.vue`, and its selector contract stay as they are; `GameView.vue`
+chooses the new board when the rule set's `playerCount` (`gameStore.seatCount`) is 3. Moving
 two-player games onto it is a separate decision, for later.
 
 ##### 4a-1. Store and payload for three seats
@@ -1458,8 +1459,8 @@ Cypress's `window.cuttle.gameStore`, choose a store before the player count is k
 
 **The single-opponent conveniences leave the store (decided).** `opponent`, `opponentPNum`,
 `opponentUsername`, `opponentPointTotal`, `opponentQueenCount` and `opponentIsReady` are a
-two-player view's way of reading the store, so the existing `GameView.vue` defines them as
-computeds over `opponents[0]`, the sole opponent at two players, for its own board.
+two-player view's way of reading the store, so the two-player board (`TwoPlayerGameView.vue`)
+defines them as computeds over `opponents[0]`, the sole opponent at two players, for its own board.
 
 **Shared components read the players a move involves, not an opponent (decided).** Both boards
 render `GameOverlays`, `MoveChoiceOverlay`, `GameDialogs` and the Four dialogs. At two players
@@ -1477,7 +1478,7 @@ them is right, so the store names each role, and these components read it direct
 | `hasJackTargets(pNum)` | Whether any other board has a point card and no Queen | The Seven double-jack dialog and its scrim |
 
 `MoveChoiceOverlay` offers a move when it has a target on any of `opponents`, each with its own
-Queens. Cards keep their `owner` on the client. Only the board itself, and so `GameView`'s
+Queens. Cards keep their `owner` on the client. Only the board itself, and so `TwoPlayerGameView`'s
 targeting, still reads one opponent. This also fixes the double-jack scrim, which checked the
 Seven player's own points and Queens rather than their opponent's. Outside the game view:
 
@@ -1572,6 +1573,25 @@ The board component, chosen for three-player games. Its layout is still open: ca
 for desktop, tablet and phone have been mocked up, and phone needs a different arrangement from
 the larger screens, since two readable opponent fields do not fit side by side at 390px.
 
+**Delivered as two PRs: a scaffold, then the board.** The scaffold needs no layout, so it lands
+first and leaves the board PR as board work only:
+
+- **Scaffold.** `src/routes/game/GameView.vue` stays the route component for `/game`, `/ai` and
+  `/spectate`, and becomes a thin parent that renders `three-player/ThreePlayerGameView.vue` when
+  `gameStore.seatCount` is 3 and `two-player/TwoPlayerGameView.vue` (the old `GameView.vue`,
+  moved) otherwise. `ThreePlayerGameView` is a placeholder, `[data-cy=three-player-game-view]`.
+  The parent holds what any board needs from the route: the `beforeRouteUpdate` guard (as
+  `onBeforeRouteUpdate`, since in-component route guards only run on the route component) and the
+  reauthentication check. Shared components stay in `src/routes/game/components/`. The e2e specs
+  under `in-game/` move to `in-game/two-player/`, and `in-game/cutthroat/` becomes
+  `in-game/three-player/`. Since 4a-2's harness drove the page through the two-player board's DOM,
+  `setupThreePlayerGame` and a three-player `loadGameFixture` wait on the store instead, and the
+  harness spec makes the page's own moves through `window.cuttle.gameStore`, until the board gives
+  them selectors.
+- **Board.** Replaces the placeholder with the seat-based board below, moving whatever shell the
+  two boards share (menu, overlays, dialogs, the unavailable view) up into `GameView` once the
+  three-player board shows what that is.
+
 **Selector contract.** Each opponent seat is wrapped in `[data-opponent-seat="<pNum>"]` and keeps
 the existing `data-opponent-hand-card`, `data-opponent-point-card` and `data-opponent-face-card`
 attributes inside it, so a spec scopes to a seat and then uses the selectors it already knows.
@@ -1579,9 +1599,9 @@ Seat scores and usernames are scoped the same way. The two-player board's select
 
 **Targeting.** The single-opponent lookups go: `validMoves`, `validScuttleIds`,
 `validFaceCardTargetIds`, `targetOpponentPointCard`/`FaceCard`, `scuttle`, `playJack` and
-`playTargetedOneOff` (`GameView.vue:658-1059`). Valid targets are worked out per seat, with each
-board's own Queens, as `MoveChoiceOverlay` already does (4a-1). The request already names only
-`targetId` (3b).
+`playTargetedOneOff` (`TwoPlayerGameView.vue:666-1062`). Valid targets are worked out per seat,
+with each board's own Queens, as `MoveChoiceOverlay` already does (4a-1). The request already names
+only `targetId` (3b).
 
 **Attribution.** Cards carry `owner` (1a). Jacks show whose they are, and `GameCard`'s
 `controlledBy` (`'player' | 'opponent'`) gives way to the owner, so a jack is attributed to its
@@ -1595,8 +1615,8 @@ their owner; each seat shows its score and goal.
 
 ##### 4a-4. Four target picker and counter flow
 
-**Four picker.** `fourTargetPNum` (`GameView.vue:1060-1063`) returns the sole opponent, and the
-server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
+**Four picker.** `fourTargetPNum` (`TwoPlayerGameView.vue:1064-1066`) returns the sole opponent,
+and the server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
 Seven, opens a picker of the opponents before the request is sent.
 
 **Decline or resolve.** Only the last player in line may `resolve`, and anyone before them must
@@ -1674,7 +1694,7 @@ two-player rows are unchanged.
 #### 4e. Jokers on the board
 
 Jokers ship in the first release: card art for `XR`/`XB`, and stacks drawn on face cards.
-`GameView.vue` only draws attachments under point cards (lines 244-289).
+`TwoPlayerGameView.vue` only draws attachments under point cards (lines 210-278).
 
 **Also playing a joker.** The engine has the `joker` and `sevenJoker` moves (3d), but the client
 has neither: no move choice and no targeting. A joker targets a Royal base or the top stealer of
