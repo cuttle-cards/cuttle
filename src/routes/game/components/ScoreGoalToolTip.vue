@@ -1,20 +1,19 @@
 <template>
-  <span>
+  <span class="d-inline-flex align-center">
     <span class="ml-4" :data-cy="dataCyName"> {{ $t('game.score.goal') }}: {{ pointsToWin }} </span>
     <BaseMenu v-model="show" :location="isPlayer ? 'top' : 'bottom'">
       <template #activator="{ props }">
         <v-btn
-          class="mb-2"
-          size="x-small"
+          size="small"
           icon
           v-bind="{ ...props }"
-          variant="plain"
+          variant="text"
           :aria-label="`Open scoring goal menu for ${isPlayer ? 'your score' : 'your opponents score'}`"
         >
           <v-icon
             color="white"
-            icon="mdi-information"
-            size="small" 
+            icon="mdi-information-slab-circle"
+            size="default"
             aria-hidden="true"
           />
         </v-btn>
