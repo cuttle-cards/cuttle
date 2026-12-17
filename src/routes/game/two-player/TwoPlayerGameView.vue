@@ -426,7 +426,6 @@ import { useSnackbarStore } from '@/stores/snackbar';
 import UsernameToolTip from '@/routes/game/components/UsernameToolTip.vue';
 import GameCard from '@/routes/game/components/GameCard.vue';
 import GameDialogs from '@/routes/game/components/dialogs/GameDialogs.vue';
-import { ROUTE_NAME_SPECTATE, setupSpectate } from '@/router';
 import GameMenu from '@/routes/game/components/GameMenu.vue';
 import GameOverlays from '@/routes/game/components/GameOverlays.vue';
 import ScoreGoalToolTip from '@/routes/game/components/ScoreGoalToolTip.vue';
@@ -434,11 +433,11 @@ import GameUnavailableView from '@/routes/game/components/GameUnavailableView.vu
 import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOverlay.vue';
 import ScrapPile from '@/routes/game/components/ScrapPile.vue';
 import SpectatorListMenu from '@/routes/game/components/SpectatorListMenu.vue';
-import PlaybackControls from './components/PlaybackControls.vue';
+import PlaybackControls from '@/routes/game/components/PlaybackControls.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 
 export default {
-  name: 'GameView',
+  name: 'TwoPlayerGameView',
   components: {
     GameCard,
     GameDialogs,
@@ -452,16 +451,6 @@ export default {
     SpectatorListMenu,
     PlaybackControls,
     HandSizeBadge,
-  },
-  async beforeRouteUpdate(to, from) {
-    // Switching games keeps us on the same route, so beforeEnter doesn't re-run.
-    // Without this the previous game stays on the board under the new URL --
-    // browser back/forward between games of a match hits exactly that.
-    const isNewSpectatedGame = to.name === ROUTE_NAME_SPECTATE &&
-      to.params.gameId !== from.params.gameId &&
-      Number(to.params.gameId) !== this.gameStore.id;
-
-    return isNewSpectatedGame ? setupSpectate(to) : undefined;
   },
   setup() {
     const { t } = useI18n();
@@ -766,11 +755,6 @@ export default {
         this.showCustomSnackbarMessage('game.snackbar.draw.exhaustedDeck');
       }
     },
-  },
-  created() {
-    if (!this.authStore.authenticated) {
-      this.authStore.mustReauthenticate = true;
-    }
   },
   async mounted() {
     document.documentElement.style.setProperty('--browserHeight', `${window.innerHeight / 100}px`);
