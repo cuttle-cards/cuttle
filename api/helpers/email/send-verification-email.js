@@ -14,9 +14,13 @@ module.exports = {
       type: 'string',
       required: true,
     },
+    expiresInMinutes: {
+      type: 'number',
+      required: true,
+    },
   },
 
-  fn: async function ({ email, code }, exits) {
+  fn: async function ({ email, code, expiresInMinutes }, exits) {
     const { GMAIL_USER, GMAIL_APP_PASSWORD } = process.env;
 
     // Without credentials, log the code locally instead of sending it
@@ -41,7 +45,7 @@ module.exports = {
         from: `Cuttle <${GMAIL_USER}>`,
         to: email,
         subject: 'Your Cuttle verification code',
-        text: `Your Cuttle verification code is ${code}. It expires in 10 minutes.\n\n`
+        text: `Your Cuttle verification code is ${code}. It expires in ${expiresInMinutes} minutes.\n\n`
           + 'If you didn\'t request this code, you can safely ignore this email.',
       });
 

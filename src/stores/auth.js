@@ -22,8 +22,9 @@ export const useAuthStore = defineStore('auth', {
   }),
   actions: {
     authSuccess(username, userId) {
-      // Don't keep the previous account's email when switching accounts
-      if (userId !== this.userId) {
+      // Don't keep the previous account's email when switching accounts. Logging back in after a
+      // logout counts too, since clearAuth() keeps userId
+      if (!this.authenticated || userId !== this.userId) {
         this.email = null;
         this.promotional = false;
         this.hasLoadedEmail = false;

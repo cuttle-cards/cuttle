@@ -106,7 +106,7 @@ module.exports = async function (req, res) {
     }
 
     try {
-      await sails.helpers.email.sendVerificationEmail(email, code);
+      await sails.helpers.email.sendVerificationEmail(email, code, CODE_TTL_MINUTES);
     } catch (err) {
       // Don't hold the user in the cooldown, or count toward the cap, for a code they never got.
       // Matching on this request's code hash means a newer request's state is never undone, and

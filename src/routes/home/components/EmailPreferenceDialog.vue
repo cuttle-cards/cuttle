@@ -292,14 +292,15 @@ watch(
 );
 
 // Login and signup don't return the email, so load it for whichever account is signed in.
-// Runs again when the account changes, e.g. after finishing OAuth signup or switching accounts
+// Runs again when the account changes, e.g. after finishing OAuth signup, switching accounts, or
+// logging back in to the same account
 function loadEmail() {
   if (authStore.authenticated && !authStore.hasLoadedEmail) {
     authStore.requestStatus(true);
   }
 }
 
-watch(() => authStore.userId, loadEmail);
+watch(() => authStore.authVersion, loadEmail);
 
 onMounted(loadEmail);
 
