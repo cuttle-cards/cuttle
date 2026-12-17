@@ -11,14 +11,14 @@
         icon
         variant="text"
         color="base-light"
-        size="x-large"
+        size="72"
         data-cy="cancel-move"
         aria-label="Cancel Move"
         @click="$emit('cancel')"
       >
         <v-icon
           icon="mdi-close"
-          size="x-large" 
+          size="56"
           aria-hidden="true"
         />
       </v-btn>
