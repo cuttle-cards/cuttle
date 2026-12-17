@@ -7,12 +7,12 @@
           size="small"
           icon
           v-bind="{ ...props }"
-          variant="plain"
+          variant="text"
           :aria-label="`Open scoring goal menu for ${isPlayer ? 'your score' : 'your opponents score'}`"
         >
           <v-icon
             color="white"
-            icon="mdi-information"
+            icon="mdi-information-slab-circle"
             size="default"
             aria-hidden="true"
           />
