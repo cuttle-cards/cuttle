@@ -1,6 +1,6 @@
 <template>
   <div id="lobby-wrapper">
-    <div class="langauge-selector">
+    <div class="language-selector">
       <TheLanguageSelector variant="light" />
     </div>
     <v-container>
@@ -54,7 +54,7 @@
                 <v-switch
                   v-model="gameStore.isRanked"
                   variant="outlined"
-                  class="mx-md-4 pl-2 flex-shrink-0"
+                  class="flex-shrink-0"
                   :label="gameStore.isRanked ? t('global.ranked') : t('global.casual')"
                   data-cy="edit-game-ranked-switch"
                   color="primary"
@@ -63,7 +63,7 @@
                   @keydown.enter.stop="(e) => e.target.click()"
                 />
                 <v-icon
-                  class="mr-2 mr-md-4"
+                  class="ml-2"
                   size="medium"
                   :icon="`mdi-${rankedIcon}`"
                   aria-hidden="true"
@@ -210,11 +210,23 @@ onBeforeRouteLeave((to, from, next) => {
 </script>
 
 <style scoped lang="scss">
-.langauge-selector {
+.language-selector {
   position: absolute;
-  right: 0;
+  right: 8px;
   top: 20px;
-  width: min-content;
+  width: max-content;
+
+  // Vuetify's default 32px gap between a list item's icon and title leaves the globe stranded
+  // far from the locale text; the icon's own mr-2 is enough spacing on its own. The title's
+  // 40px min-width would otherwise center the short locale code with extra slack around it.
+  :deep(.v-list-item) {
+    --v-list-prepend-gap: 0px;
+    padding-inline: 8px;
+  }
+
+  :deep(.v-list-item__content) {
+    min-width: 0;
+  }
 }
 
 .rank-switch {
