@@ -1574,9 +1574,9 @@ The board component, chosen for three-player games.
 **Layout (decided): stacked strips.** The design is in
 [`docs/designs/cutthroat-board-layouts/project/`](designs/cutthroat-board-layouts/project/). Its
 Final page has two boards: `StackedDesktopOrange.dc.html` (desktop, 1440×900) and
-`PhoneStackedOrange.dc.html` (phone, 390×844). The other boards are the explorations that led to it
-(split top, flanking, angled seats, seat tabs and others), kept for comparison, and `canvas.json`
-holds the design notes behind each choice. The files are the design tool's source. They need its
+`PhoneStackedOrange.dc.html` (phone, 390×844). `canvas.json` holds the design notes behind each
+choice, including notes on the explorations that led to it (split top, flanking, angled seats,
+seat tabs and others), whose boards are not kept here. The files are the design tool's source. They need its
 runtime (`support.js`) and its hosted card art to render, so read them as reference for structure,
 sizes and colours.
 
@@ -1607,8 +1607,8 @@ don't fit at 390px, but two stacked strips do.
   at full width with rounded top corners: your points (50px) and a Royals slot, your identity
   line, then your hand at 50px. The strips fill 844px with little to spare, so a long field
   scrolls sideways within its strip.
-- **Tablet** has no final board. Unless decided otherwise, it uses the desktop strips with History
-  as the phone's drawer, and card sizes step down to fit.
+- **Tablet (decided)** matches the desktop layout, History rail included, with card sizes stepped
+  down to fit.
 - **Your turn.** Your panel takes today's 1v1 turn treatment (the `.my-turn` orange gradient and
   green border and glow) while it is your turn, with a dark green `Your turn` chip. The design
   shows your turn; at other times the panel is plain like the opponents'.
@@ -1628,9 +1628,6 @@ don't hold it know it, everyone does. So one colour and one initial always suffi
 **Jacks.** As in 1v1, a stolen point card shows only its Jack, half-size on its top-right corner,
 with no "from" label: which strip the card sits in says who controls it, and the steal animation
 shows where it came from.
-
-The design also has a phone Four picker as a bottom sheet (`PhoneFour.dc.html`), an exploration
-that 4a-4 can start from.
 
 **Delivered as two PRs: a scaffold, then the board.** The scaffold needs no layout, so it lands
 first and leaves the board PR as board work only:
