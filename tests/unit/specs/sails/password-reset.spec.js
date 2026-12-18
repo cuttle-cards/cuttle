@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -322,6 +322,33 @@ describe('Password reset', () => {
     // The intruder is out, and the owner is still in
     expect((await intruder.get('/api/user/status')).body.authenticated).toBeFalsy();
     expect((await owner.get('/api/user/status')).body.authenticated).toBe(true);
+  });
+
+  it('Does not make a registered address wait for delivery, which would time it apart', async () => {
+    const { email } = await withVerifiedEmail('myUser', 'me@example.com');
+    const SEND_MS = 1500;
+    const sendSpy = vi.spyOn(sails.helpers.email, 'sendVerificationEmail')
+      .mockImplementation(() => new Promise((resolve) => setTimeout(resolve, SEND_MS)));
+
+    try {
+      const knownStarted = Date.now();
+      const known = await requestCode(email);
+      const knownMs = Date.now() - knownStarted;
+
+      const unknownStarted = Date.now();
+      const unknown = await requestCode('nobody@example.com');
+      const unknownMs = Date.now() - unknownStarted;
+
+      expect(known.statusCode).toBe(200);
+      expect(unknown.statusCode).toBe(200);
+      // The registered address must not carry the cost of the send. A wide margin keeps this
+      // from flaking: the point is that delivery is off the response path, not an exact time
+      expect(knownMs).toBeLessThan(SEND_MS / 2);
+      expect(sendSpy).toHaveBeenCalledTimes(1);
+      sails.log.info(`known ${knownMs}ms vs unknown ${unknownMs}ms, send stubbed at ${SEND_MS}ms`);
+    } finally {
+      sendSpy.mockRestore();
+    }
   });
 
   it('Answers the same for known and unknown addresses once sending is paused', async () => {

@@ -41,9 +41,18 @@ module.exports = {
       description: 'The staged change, applied when the token is consumed',
       defaultsTo: {},
     },
+    detachSend: {
+      type: 'boolean',
+      defaultsTo: false,
+      description: 'Return before the email is delivered rather than waiting for it',
+      extendedDescription:
+        'For unauthenticated flows, where waiting for delivery would reveal whether the address '
+        + 'belongs to an account. The caller gives up the ability to report a delivery failure, '
+        + 'so only use it where that failure must not be reported anyway.',
+    },
   },
 
-  fn: async ({ userId, pendingType, email, payload }, exits) => {
+  fn: async ({ userId, pendingType, email, payload, detachSend }, exits) => {
     const existing = await PendingChange.findOne({ user: userId });
 
     // Limit how often this user can request a code. The error says how long is left so a caller
@@ -103,17 +112,32 @@ module.exports = {
       );
     }
 
-    try {
-      await sails.helpers.email.sendVerificationEmail(email, code, CODE_TTL_MINUTES, pendingType);
-    } catch (err) {
-      // Don't hold the user in the cooldown, or count toward the cap, for a code they never got.
-      // Matching on this request's code hash means a newer request's state is never undone, and
-      // leaving the hash in place keeps the claim above guarding parallel requests
-      await PendingChange.updateOne({ id: claimed.id, code: claimed.code })
-        .set({ codeSentAt: null, sends });
-      await releaseSend();
-      throw err;
+    const deliver = async () => {
+      try {
+        await sails.helpers.email.sendVerificationEmail(email, code, CODE_TTL_MINUTES, pendingType);
+      } catch (err) {
+        // Don't hold the user in the cooldown, or count toward the cap, for a code they never got.
+        // Matching on this request's code hash means a newer request's state is never undone, and
+        // leaving the hash in place keeps the claim above guarding parallel requests
+        await PendingChange.updateOne({ id: claimed.id, code: claimed.code })
+          .set({ codeSentAt: null, sends });
+        await releaseSend();
+        throw err;
+      }
+    };
+
+    if (detachSend) {
+      // Deliberately not awaited. An unauthenticated caller must not be able to tell a registered
+      // address from an unknown one, and waiting for delivery would time-stamp the real ones: the
+      // address with an account takes as long as an email send, the one without returns at once.
+      // Everything that has to be durable is already written above, so only delivery is in flight
+      deliver().catch((err) => {
+        sails.log.error(`Could not deliver a ${pendingType} code to a pending change for user ${userId}: ${err}`);
+      });
+      return exits.success({ retryAfter: sails.helpers.email.cooldownAfter(sends + 1) });
     }
+
+    await deliver();
 
     return exits.success({ retryAfter: sails.helpers.email.cooldownAfter(sends + 1) });
   },

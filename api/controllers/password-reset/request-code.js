@@ -20,7 +20,15 @@ module.exports = async function (req, res) {
     const user = await User.findOne({ email });
     // No account on this address. Answer exactly as though a code went out
     if (user) {
-      await sails.helpers.pendingChanges.requestCode(user.id, PendingType.PASSWORD, email);
+      // detachSend: this endpoint answers identically for every address, and waiting for
+      // delivery would undo that by making a registered address measurably slower
+      await sails.helpers.pendingChanges.requestCode(
+        user.id,
+        PendingType.PASSWORD,
+        email,
+        {},
+        true,
+      );
     }
   } catch (err) {
     // Backstop for a request that passed the check above and then lost the race to fill the last
