@@ -1619,6 +1619,11 @@ earlier orange, which disappeared against the wood. Valid targets use the existi
 (`#43B16C` with glow), which none of the seat colours conflict with. The same colours mark who
 knows a card (4a-5).
 
+The colours are relative to the seat you view from, not fixed to p0, p1 and p2: you are always
+pink, whoever acts after you cyan and whoever acts before you violet, matching the `next`/`prev`
+chips. So the same player can be cyan on one screen and violet on another. Spectators get the
+colours of the seat they watch from, and switching seats (4h) recolours the board.
+
 **Card visibility (decided, for 4a-5).** The eye stays at the top right inside the card, as in
 1v1. A card everyone knows shows today's dark eye on a cream disc. A card only one other player
 knows shows the same eye on a disc in that player's seat colour, with their initial, and a tooltip
