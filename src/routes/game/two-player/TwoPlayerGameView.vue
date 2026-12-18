@@ -426,7 +426,7 @@ import ScrapPile from '@/routes/game/components/ScrapPile.vue';
 import SpectatorListMenu from '@/routes/game/components/SpectatorListMenu.vue';
 import PlaybackControls from '@/routes/game/components/PlaybackControls.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
-import { useMoveTargeting } from '@/routes/game/composables/useMoveTargeting';
+import { useMoveLogic } from '@/routes/game/composables/useMoveLogic';
 
 export default {
   name: 'TwoPlayerGameView',
@@ -447,10 +447,10 @@ export default {
     const { t } = useI18n();
     const gameStore = useGameStore();
     // A four names its victim: the opponent, on this two-seat board
-    const moveTargeting = useMoveTargeting({
+    const moveLogic = useMoveLogic({
       fourTargetPNum: (card) => (card.rank === 4 ? gameStore.opponents[0]?.pNum : undefined),
     });
-    return { t, Transitions, ...moveTargeting };
+    return { t, Transitions, ...moveLogic };
   },
   data() {
     return {

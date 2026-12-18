@@ -18,7 +18,7 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => `t:${key}` }) }));
 
 const { useGameStore } = await import('@/stores/game');
 const { useSnackbarStore } = await import('@/stores/snackbar');
-const { useMoveTargeting } = await import('@/routes/game/composables/useMoveTargeting');
+const { useMoveLogic } = await import('@/routes/game/composables/useMoveLogic');
 
 // Suits: 0 clubs, 1 diamonds, 2 hearts, 3 spades
 const card = (id, rank, suit, attachments = []) => ({ id, rank, suit, attachments });
@@ -49,13 +49,13 @@ const scuttleMove = { eventName: 'scuttle', displayName: 'Scuttle' };
 const jackMove = { eventName: 'jack', displayName: 'Royal' };
 const oneOffMove = { eventName: 'targetedOneOff', displayName: 'One-Off' };
 
-describe('useMoveTargeting', () => {
+describe('useMoveLogic', () => {
   let store;
-  let targeting;
+  let moveLogic;
 
   // Selects the hand card with this id, wherever sorting put it
   function select(id) {
-    targeting.selectCard(store.player.hand.findIndex((handCard) => handCard.id === id));
+    moveLogic.selectCard(store.player.hand.findIndex((handCard) => handCard.id === id));
   }
 
   beforeEach(() => {
@@ -72,11 +72,11 @@ describe('useMoveTargeting', () => {
         hand: [ card(1, 7, 1) ],
         boards: { 1: { points: [ card(10, 6, 3), card(11, 7, 0), card(12, 7, 2), card(13, 9, 0) ] } },
       }));
-      targeting = useMoveTargeting();
+      moveLogic = useMoveLogic();
       select(1);
-      targeting.beginTargeting(scuttleMove);
+      moveLogic.beginTargeting(scuttleMove);
 
-      expect(targeting.validTargetIds.value).toEqual([ 10, 11 ]);
+      expect(moveLogic.validTargetIds.value).toEqual([ 10, 11 ]);
     });
 
     it('Works out each seat against its own Queens', () => {
@@ -89,25 +89,25 @@ describe('useMoveTargeting', () => {
           2: { points: [ card(20, 6, 0, [ card(24, 11, 0), card(25, 11, 2) ]) ], faceCards: [ card(21, 13, 1) ] },
         },
       }));
-      targeting = useMoveTargeting();
+      moveLogic = useMoveLogic();
 
       select(1);
-      targeting.beginTargeting(jackMove);
-      expect(targeting.validTargetIdsOn(1)).toEqual([]);
-      expect(targeting.validTargetIdsOn(2)).toEqual([ 20 ]);
+      moveLogic.beginTargeting(jackMove);
+      expect(moveLogic.validTargetIdsOn(1)).toEqual([]);
+      expect(moveLogic.validTargetIdsOn(2)).toEqual([ 20 ]);
 
-      targeting.clearSelection();
+      moveLogic.clearSelection();
       select(2);
-      targeting.beginTargeting(oneOffMove);
-      expect(targeting.validTargetIdsOn(1)).toEqual([ 11 ]);
-      expect(targeting.validTargetIdsOn(2)).toEqual([ 21, 25 ]);
+      moveLogic.beginTargeting(oneOffMove);
+      expect(moveLogic.validTargetIdsOn(1)).toEqual([ 11 ]);
+      expect(moveLogic.validTargetIdsOn(2)).toEqual([ 21, 25 ]);
 
-      targeting.clearSelection();
+      moveLogic.clearSelection();
       select(3);
-      targeting.beginTargeting(oneOffMove);
-      expect(targeting.validTargetIdsOn(1)).toEqual([ 11 ]);
-      expect(targeting.validTargetIdsOn(2)).toEqual([ 21, 25, 20 ]);
-      expect(targeting.validTargetIds.value).toEqual([ 11, 21, 25, 20 ]);
+      moveLogic.beginTargeting(oneOffMove);
+      expect(moveLogic.validTargetIdsOn(1)).toEqual([ 11 ]);
+      expect(moveLogic.validTargetIdsOn(2)).toEqual([ 21, 25, 20 ]);
+      expect(moveLogic.validTargetIds.value).toEqual([ 11, 21, 25, 20 ]);
     });
 
     it('Has no Royal or jack targets on a board with two Queens', () => {
@@ -116,25 +116,25 @@ describe('useMoveTargeting', () => {
         hand: [ card(1, 2, 3) ],
         boards: { 1: { faceCards: [ card(10, 12, 0), card(11, 12, 1), card(12, 13, 0) ] } },
       }));
-      targeting = useMoveTargeting();
+      moveLogic = useMoveLogic();
       select(1);
-      targeting.beginTargeting(oneOffMove);
+      moveLogic.beginTargeting(oneOffMove);
 
-      expect(targeting.validTargetIds.value).toEqual([]);
+      expect(moveLogic.validTargetIds.value).toEqual([]);
     });
 
     it('Has no targets when it is not your turn, or nothing is selected', () => {
       const boards = { 1: { points: [ card(10, 2, 0) ] }, 2: { points: [ card(20, 3, 0) ] } };
       store.updateGame(game({ hand: [ card(1, 10, 3) ], boards }));
-      targeting = useMoveTargeting();
-      targeting.beginTargeting(scuttleMove);
-      expect(targeting.validTargetIds.value).toEqual([]);
+      moveLogic = useMoveLogic();
+      moveLogic.beginTargeting(scuttleMove);
+      expect(moveLogic.validTargetIds.value).toEqual([]);
 
       select(1);
-      expect(targeting.validTargetIds.value).toEqual([ 10, 20 ]);
+      expect(moveLogic.validTargetIds.value).toEqual([ 10, 20 ]);
 
       store.updateGame(game({ hand: [ card(1, 10, 3) ], boards, turn: 1 }));
-      expect(targeting.validTargetIds.value).toEqual([]);
+      expect(moveLogic.validTargetIds.value).toEqual([]);
     });
 
     it('Targets with the deck card a Seven is playing', () => {
@@ -143,12 +143,12 @@ describe('useMoveTargeting', () => {
         boards: { 1: { points: [ card(10, 5, 0) ] }, 2: { points: [ card(20, 12, 0) ] } },
         deck: [ card(90, 9, 1), card(91, 13, 1) ],
       }));
-      targeting = useMoveTargeting();
-      targeting.selectTopCard();
-      targeting.beginTargeting(scuttleMove);
+      moveLogic = useMoveLogic();
+      moveLogic.selectTopCard();
+      moveLogic.beginTargeting(scuttleMove);
 
-      expect(targeting.cardSelectedFromDeck.value.id).toBe(90);
-      expect(targeting.validTargetIds.value).toEqual([ 10 ]);
+      expect(moveLogic.cardSelectedFromDeck.value.id).toBe(90);
+      expect(moveLogic.validTargetIds.value).toEqual([ 10 ]);
     });
   });
 
@@ -169,34 +169,34 @@ describe('useMoveTargeting', () => {
         hand: [ card(1, 10, 3), card(2, 11, 3), card(3, 9, 3) ],
         boards: { 1: { points: [ card(10, 4, 0) ] }, 2: { points: [ card(20, 5, 0) ] } },
       }));
-      targeting = useMoveTargeting();
+      moveLogic = useMoveLogic();
 
       select(1);
-      await targeting.targetPointCard(20);
+      await moveLogic.targetPointCard(20);
       expect(store.requestScuttle).toHaveBeenCalledWith({ cardId: 1, targetId: 20 });
 
       select(2);
-      await targeting.targetPointCard(10);
+      await moveLogic.targetPointCard(10);
       expect(store.requestPlayJack).toHaveBeenCalledWith({ cardId: 2, targetId: 10 });
 
       // A Nine scuttles unless it is being played as a one-off
       select(3);
-      targeting.beginTargeting(oneOffMove);
-      await targeting.targetPointCard(20);
+      moveLogic.beginTargeting(oneOffMove);
+      await moveLogic.targetPointCard(20);
       expect(store.requestPlayTargetedOneOff).toHaveBeenCalledWith({ cardId: 3, targetId: 20 });
       expect(store.requestScuttle).toHaveBeenCalledTimes(1);
     });
 
     it('Clears the selection once a move is made', async () => {
       store.updateGame(game({ hand: [ card(1, 10, 3) ], boards: { 1: { points: [ card(10, 4, 0) ] } } }));
-      targeting = useMoveTargeting();
+      moveLogic = useMoveLogic();
       select(1);
-      targeting.beginTargeting(scuttleMove);
-      await targeting.targetPointCard(10);
+      moveLogic.beginTargeting(scuttleMove);
+      await moveLogic.targetPointCard(10);
 
-      expect(targeting.selectedCard.value).toBeNull();
-      expect(targeting.targeting.value).toBe(false);
-      expect(targeting.targetingMoveName.value).toBeNull();
+      expect(moveLogic.selectedCard.value).toBeNull();
+      expect(moveLogic.targeting.value).toBe(false);
+      expect(moveLogic.targetingMoveName.value).toBeNull();
     });
 
     it('Hits the top jack of a stack when any of its jacks is clicked', async () => {
@@ -204,18 +204,18 @@ describe('useMoveTargeting', () => {
         hand: [ card(1, 2, 3) ],
         boards: { 2: { points: [ card(20, 6, 0, [ card(24, 11, 0), card(25, 11, 2) ]) ] } },
       }));
-      targeting = useMoveTargeting();
+      moveLogic = useMoveLogic();
       select(1);
-      await targeting.targetFaceCard(24);
+      await moveLogic.targetFaceCard(24);
 
       expect(store.requestPlayTargetedOneOff).toHaveBeenCalledWith({ cardId: 1, targetId: 25 });
     });
 
     it('Only targets a Royal with a Two or a Nine', async () => {
       store.updateGame(game({ hand: [ card(1, 10, 3) ], boards: { 1: { faceCards: [ card(11, 13, 0) ] } } }));
-      targeting = useMoveTargeting();
+      moveLogic = useMoveLogic();
       select(1);
-      await targeting.targetFaceCard(11);
+      await moveLogic.targetFaceCard(11);
 
       expect(store.requestPlayTargetedOneOff).not.toHaveBeenCalled();
     });
@@ -226,9 +226,9 @@ describe('useMoveTargeting', () => {
         boards: { 1: { points: [ card(10, 5, 0) ] } },
         deck: [ card(90, 13, 1), card(91, 9, 1) ],
       }));
-      targeting = useMoveTargeting();
-      targeting.selectSecondCard();
-      await targeting.targetPointCard(10);
+      moveLogic = useMoveLogic();
+      moveLogic.selectSecondCard();
+      await moveLogic.targetPointCard(10);
 
       expect(store.requestScuttleSeven).toHaveBeenCalledWith({ cardId: 91, targetId: 10, index: 1 });
     });
@@ -236,27 +236,27 @@ describe('useMoveTargeting', () => {
     it('Asks the board who a Four hits', async () => {
       store.updateGame(game({ hand: [ card(1, 4, 3), card(2, 1, 3) ] }));
       const fourTargetPNum = vi.fn((played) => (played.rank === 4 ? 2 : undefined));
-      targeting = useMoveTargeting({ fourTargetPNum });
+      moveLogic = useMoveLogic({ fourTargetPNum });
 
       select(1);
-      await targeting.playOneOff();
+      await moveLogic.playOneOff();
       expect(store.requestPlayOneOff).toHaveBeenLastCalledWith(1, 2);
 
       select(2);
-      await targeting.playOneOff();
+      await moveLogic.playOneOff();
       expect(store.requestPlayOneOff).toHaveBeenLastCalledWith(2, undefined);
     });
 
     it('Shows a rejected move as a snackbar and clears the selection', async () => {
       store.updateGame(game({ hand: [ card(1, 10, 3) ], boards: { 1: { points: [ card(10, 4, 0) ] } } }));
       store.requestScuttle.mockRejectedValue('game.snackbar.scuttle.mustBeHigher');
-      targeting = useMoveTargeting();
+      moveLogic = useMoveLogic();
       select(1);
-      await targeting.targetPointCard(10);
+      await moveLogic.targetPointCard(10);
 
       const snackbarStore = useSnackbarStore();
       expect(snackbarStore.getSnackMessage).toBe('t:game.snackbar.scuttle.mustBeHigher');
-      expect(targeting.selectedCard.value).toBeNull();
+      expect(moveLogic.selectedCard.value).toBeNull();
     });
   });
 });

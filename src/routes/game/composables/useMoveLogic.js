@@ -4,7 +4,9 @@ import { useGameStore } from '@/stores/game';
 import { useSnackbarStore } from '@/stores/snackbar';
 
 /**
- * The card a player has picked and the moves they make with it, shared by both boards.
+ * A board's move logic, shared by both boards: the card a player has picked, the targets it can
+ * hit, and every move they make with it (draw, points, Royal, one-off, scuttle, Jack), including
+ * playing from the deck during a Seven.
  *
  * Valid targets are worked out per opponent seat, each against that seat's own Queens, and every
  * target handler takes the id of the card clicked, so nothing here assumes a single opponent.
@@ -13,7 +15,7 @@ import { useSnackbarStore } from '@/stores/snackbar';
  * @param {(card: object) => number | undefined} options.fourTargetPNum names the victim of a Four
  *   played with the given card, and undefined for any other one-off. The board decides it.
  */
-export function useMoveTargeting({ fourTargetPNum = () => undefined } = {}) {
+export function useMoveLogic({ fourTargetPNum = () => undefined } = {}) {
   const { t } = useI18n();
   const gameStore = useGameStore();
   const snackbarStore = useSnackbarStore();
