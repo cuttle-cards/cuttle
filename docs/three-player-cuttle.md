@@ -22,8 +22,8 @@ Variant rules as written live in `src/translations/en.json` under `rules.3Player
 
 Each line is a GitHub issue, labelled `three-player`, and links both to the issue and to its
 detailed section below. Phase 1 changes
-nothing for two-player games. The first user-facing release needs everything below except 2d
-and 4h.
+nothing for two-player games. The first user-facing release needs everything below except 2d,
+4a-7 and 4h.
 
 ### Phase 1 issues
 
@@ -67,18 +67,23 @@ and 4h.
 ### Phase 4 issues
 
 - [**4a** — seat-based board and target picker](#4a-seat-based-board-and-target-picker) ([#1508](https://github.com/cuttle-cards/cuttle/issues/1508)): a three-seat board, and a picker for
-  choosing which opponent a targeted card hits. Tracks the five items that deliver it:
+  choosing which opponent a targeted card hits. Tracks the seven items that deliver it:
   - [**4a-1** — store and payload for three seats](#4a-1-store-and-payload-for-three-seats) ([#1539](https://github.com/cuttle-cards/cuttle/issues/1539)): a second
     opponent in the client store; the rule set on every game sent to the client; and the Four's
     target and the third seat's readiness in the payload.
   - [**4a-2** — three-player e2e harness](#4a-2-three-player-e2e-harness) ([#1540](https://github.com/cuttle-cards/cuttle/issues/1540)): Cypress commands and assertions
     that set up, drive and check a three-player game.
   - [**4a-3** — seat-based board](#4a-3-seat-based-board) ([#1541](https://github.com/cuttle-cards/cuttle/issues/1541)): the board with two opponent seats, and card
-    targeting on either one. Lands as a scaffold PR, then the board.
+    targeting on either one. Lands as four PRs: a scaffold, the game view shell, a shared
+    targeting composable, then the board.
   - [**4a-4** — Four target picker and counter flow](#4a-4-four-target-picker-and-counter-flow) ([#1542](https://github.com/cuttle-cards/cuttle/issues/1542)): choose who a
     Four hits, and decline a counter when someone after you can still counter.
   - [**4a-5** — who knows each card](#4a-5-who-knows-each-card) ([#1543](https://github.com/cuttle-cards/cuttle/issues/1543)): mark cards in your hand that only some
-    players know, through Glasses.
+    players know, through Glasses, and name whose Glasses see your hand.
+  - [**4a-6** — seat-aware animations](#4a-6-seat-aware-animations) ([#1561](https://github.com/cuttle-cards/cuttle/issues/1561)): cards on the
+    three-player board animate from the seat they leave to the seat they reach.
+  - [**4a-7** — jack ownership](#4a-7-jack-ownership) ([#1562](https://github.com/cuttle-cards/cuttle/issues/1562)): show who owns each
+    jack in a stack. Deferred, and not yet designed.
 - [**4b** — simplified game-over dialog](#4b-simplified-game-over-dialog) ([#1509](https://github.com/cuttle-cards/cuttle/issues/1509)): game over offers Go Home only, with no rematch.
 - [**4c** — Go Home in the game menu](#4c-go-home-in-the-game-menu) ([#1510](https://github.com/cuttle-cards/cuttle/issues/1510)): replace concede and stalemate with Go Home.
 - [**4d** — three-player games in the current-games list](#4d-three-player-games-in-the-current-games-list) ([#1511](https://github.com/cuttle-cards/cuttle/issues/1511)): show three-player games on
@@ -1381,12 +1386,12 @@ Seat-based board component; `opponents[]` in the store; seat-scoped
 `data-cy` contract leaving the existing two-player selectors untouched; a player picker for the
 Four, the only move whose target is a player rather than a card (picking a card on a seat's board
 already picks that seat; see 3b). `owner` reaches the client for free via
-`create-socket-events`, and is needed to attribute jacks per player — `TwoPlayerGameView.vue:220`
+`create-socket-events`, and is needed to attribute jacks per player — `TwoPlayerGameView.vue:213`
 currently hardcodes `controlled-by="opponent"`, which is meaningless with two opponents. Private glasses
 need a second indicator: "everyone knows this" (the existing eye icon) versus "known to pX", from
 the `knownBy` the server sends (1f).
 
-**Delivered as five items.** A survey of the client found that almost all of it assumes exactly one
+**Delivered as seven items.** A survey of the client found that almost all of it assumes exactly one
 opponent: the store, the board, the move-choice and waiting overlays, the counter and Four
 dialogs, and the whole Cypress harness. As one change that would be a PR of over 2,000 lines
 across the store, a new board, the dialogs and the tests. It splits along those seams instead, and
@@ -1396,8 +1401,13 @@ reachable.
 | Order | Item | Why |
 |---|---|---|
 | 1 | **4a-1**, **4a-2** (parallel) | Independent: one is application code, the other test-only. Together they unblock the board. |
-| 2 | **4a-3** | The board itself; needs the store and the harness. Two PRs: a scaffold, then the board (see 4a-3). |
-| 3 | **4a-4**, **4a-5** (parallel) | Each builds on the board, and neither needs the other. |
+| 2 | **4a-3** | The board itself; needs the store and the harness. Four PRs: a scaffold, the game view shell, the targeting composable, then the board (see 4a-3). |
+| 3 | **4a-4**, **4a-5**, **4a-6** (parallel) | Each builds on the board, and none needs another. |
+| — | **4a-7** | Deferred (decided): jack ownership is not designed yet, and the first release ships without it. |
+
+**New text ships in every locale (decided).** Each PR that adds user-facing text adds it to all
+five locale files (`src/translations/*.json`), following `docs/translation-guidelines.md`. Nothing
+is left in English for a later translation pass.
 
 **The seat-based board is for three-player games only (decided).** The two-player board,
 `two-player/TwoPlayerGameView.vue`, and its selector contract stay as they are; `GameView.vue`
@@ -1597,7 +1607,8 @@ don't fit at 390px, but two stacked strips do.
 
   Deck (130px tall, with its count) and scrap (90px, with its count and View) sit centred on one
   row below the strips. Your panel fills the bottom: identity (your dot, `You`, the turn chip,
-  score and goal, and a line naming whose Glasses see your hand), `POINTS` at 70px and `ROYALS`
+  score and goal; the design's line naming whose Glasses see your hand lands with 4a-5),
+  `POINTS` at 70px and `ROYALS`
   (a dashed "None yet" slot when empty), then your hand centred below at 84px. Next to a 5-card
   hand an opponent strip has room for about five 90px field cards; a bigger field needs smaller
   cards or a second row.
@@ -1613,6 +1624,11 @@ don't fit at 390px, but two stacked strips do.
 - **Your turn.** Your panel takes today's 1v1 turn treatment (the `.my-turn` orange gradient and
   green border and glow) while it is your turn, with a dark green `Your turn` chip. The design
   shows your turn; at other times the panel is plain like the opponents'.
+- **An opponent's turn (decided).** While it is an opponent's turn (`whoseTurn`), their strip's
+  identity shows a `Their turn` chip filled with their seat colour, next to the `next`/`prev`
+  chip: beside the username on desktop, in the header row on phone. The strip itself stays
+  plain. Who must act during a counter or a Four's discard is
+  already named by the waiting scrims (4a-1).
 
 **Seat colours (decided).** Each player's panel is marked with their seat colour: you `#E1306C`
 (pink), the next seat `#4DD0E1` (cyan) and the previous seat `#C5A3FF` (violet). Violet replaced an
@@ -1633,10 +1649,11 @@ don't hold it know it, everyone does. So one colour and one initial always suffi
 
 **Jacks.** As in 1v1, a stolen point card shows only its Jack, half-size on its top-right corner,
 with no "from" label: which strip the card sits in says who controls it, and the steal animation
-shows where it came from.
+(4a-6) shows where it came from. Marking who owns each jack is deferred to 4a-7.
 
-**Delivered as two PRs: a scaffold, then the board.** The scaffold needs no layout, so it lands
-first and leaves the board PR as board work only:
+**Delivered as four PRs: a scaffold, the game view shell, the targeting composable, then the
+board.** The first three need no layout, so they land first and leave the board PR as board work
+only. Each passes the existing suite unchanged:
 
 - **Scaffold.** `src/routes/game/GameView.vue` stays the route component for `/game`, `/ai` and
   `/spectate`, and becomes a thin parent that renders `three-player/ThreePlayerGameView.vue` when
@@ -1649,13 +1666,24 @@ first and leaves the board PR as board work only:
   `in-game/three-player/`. Since 4a-2's harness drove the page through the two-player board's DOM,
   `setupThreePlayerGame` and a three-player `loadGameFixture` wait on the store instead, and the
   harness spec makes the page's own moves through `window.cuttle.gameStore`, until the board gives
-  them selectors.
-- **Board.** Replaces the placeholder with the seat-based board below, moving whatever shell the
-  two boards share (menu, overlays, dialogs, the unavailable view) up into `GameView` once the
-  three-player board shows what that is. That includes `GameUnavailableView`: `GameView` shows it
-  whenever there is no game, before choosing a board, so an empty store (a 401, or the moment after
-  `requestSpectateLeave` resets it) never mounts the two-player board for a three-player game, and
-  two-player games stop flashing their unavailable screen when you stop spectating.
+  them selectors. Merged in #1560.
+- **Game view shell.** `GameView` shows `GameUnavailableView` whenever there is no game, before
+  choosing a board, so an empty store (a 401, or the moment after `requestSpectateLeave` resets
+  it) never mounts the two-player board for a three-player game: with no rule set, the store's
+  seat count reads as two. `GameUnavailableView` brings the board background with it. The
+  `--browserHeight` resize handler, which every board's sizing reads, moves up too. Moving the
+  view does not change what a two-player spectator sees on leaving: `GameMenu` resets the store
+  before it navigates home, so the unavailable overlay can still show for a moment, as it does
+  today. The menu, overlays and dialogs stay in each board: `GameOverlays` and `GameDialogs`
+  report the card selection back to the board that holds it, so they can move up only with the
+  selection, which the next PR keeps per board.
+- **Targeting composable.** The card selection and targeting move out of `TwoPlayerGameView`'s
+  Options API into one composable, `src/routes/game/composables/useMoveTargeting.js`, which both
+  boards use (see Targeting below). `TwoPlayerGameView` switches to it with no change in
+  behaviour or selectors, so the two-player suite is the regression test; unit tests cover the
+  valid targets over two- and three-player store states.
+- **Board.** Replaces the placeholder with the seat-based board below, on the composable. It uses
+  simple default transitions: the direction-aware ones are 4a-6.
 
 **Components are shared by default (decided).** The two boards reuse most of their components,
 and at minimum `GameCard`, `GameDialogs` and `GameOverlays` (with the `MoveChoiceOverlay` and
@@ -1685,26 +1713,46 @@ Seat scores and usernames are scoped the same way. The two-player board's select
 
 **Targeting.** The single-opponent lookups go: `validMoves`, `validScuttleIds`,
 `validFaceCardTargetIds`, `targetOpponentPointCard`/`FaceCard`, `scuttle`, `playJack` and
-`playTargetedOneOff` (`TwoPlayerGameView.vue:666-1062`). Valid targets are worked out per seat,
-with each board's own Queens, as `MoveChoiceOverlay` already does (4a-1). The request already names
-only `targetId` (3b).
+`playTargetedOneOff` (`TwoPlayerGameView.vue:652-1037`). They move into `useMoveTargeting` (the
+targeting composable PR), which holds:
 
-**Attribution.** Cards carry `owner` (1a). Jacks show whose they are, and `GameCard`'s
-`controlledBy` (`'player' | 'opponent'`) gives way to the owner, so a jack is attributed to its
-seat. Each seat shows its own score against its own goal, from the rule set.
+- the selected hand card, and the Seven's choice of the deck's top or second card;
+- `beginTargeting` and `clearSelection`, and the move name and display name being targeted;
+- valid targets per seat, each with that seat's own Queens, as `MoveChoiceOverlay` already does
+  (4a-1): scuttle, Jack, and Two or Nine on face cards, the top jack of each stack and, for a
+  Nine, points on a board with no Queens;
+- one handler per target kind that takes the target card's id instead of an index into the one
+  opponent's lists. The request already names only `targetId` (3b);
+- the move requests, with their Seven variants, and error handling.
+
+The board supplies a Four's victim: `TwoPlayerGameView` passes its sole opponent, as today.
+**Until 4a-4, the three-player board disables the Four (decided).** Its move choice is shown
+disabled, with an explanation, rather than sending a target the player didn't choose; 4a-4
+replaces that with the picker.
+
+**Attribution.** Cards carry `owner` (1a). Each seat shows its own score against its own goal,
+from the rule set. `GameCard`'s `controlledBy` (`'player' | 'opponent'`) sets which way a
+scuttled card's scuttler slides in, so it gives way to the owner with the animations (4a-6);
+marking whose each jack is waits for 4a-7.
+
+**Text.** The board's new strings (the `next`/`prev` and `Their turn` chips, `HAND`, "None yet",
+`n in hand`, the History button and the disabled Four's explanation) ship in all five locales.
 
 **Acceptance criteria:** the existing suite passes unchanged; three-player e2e specs jack, scuttle,
-Two and Nine a card on each opponent's board, including one protected by a Queen; jacks show
-their owner; each seat shows its score and goal in its seat colour; the board follows the
-stacked-strips design at desktop (1440×900) and phone (390×844) widths, with your hand and both
-opponents' strips on screen without scrolling the page; `docs/designs/cutthroat-board-layouts/`
-is deleted, and the spec's link to it points at a commit that still has it.
+Two and Nine a card on each opponent's board, including one protected by a Queen; a Four is
+disabled in the three-player move choice; each seat shows its score and goal in its seat colour,
+and the strip of the opponent whose turn it is shows a `Their turn` chip in that colour; the board
+follows the stacked-strips design at desktop (1440×900) and phone (390×844) widths, with your
+hand and both opponents' strips on screen without scrolling the page;
+`docs/designs/cutthroat-board-layouts/` is deleted, and the spec's link to it points at a commit
+that still has it.
 
-**Depends on:** 4a-1, 4a-2 and the scaffold PR. The layout is decided (above).
+**Depends on:** 4a-1, 4a-2, the scaffold, game view shell and targeting composable PRs. The layout
+is decided (above).
 
 ##### 4a-4. Four target picker and counter flow
 
-**Four picker.** `fourTargetPNum` (`TwoPlayerGameView.vue:1064-1066`) returns the sole opponent,
+**Four picker.** `fourTargetPNum` (`TwoPlayerGameView.vue:1039-1041`) returns the sole opponent,
 and the server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
 Seven, opens a picker of the opponents before the request is sent.
 
@@ -1733,9 +1781,51 @@ Cards in your own hand carry `knownBy: [pNum…]` (1f), and nothing reads it yet
 for cards everyone knows (`isRevealed`), and mark a card that only some players know with those
 players, in their seat colour. Spectators get `knownBy` on every hand and see the same marks.
 
+**Whose Glasses see your hand.** Your panel's identity column adds the design's line naming who
+holds Glasses that see your hand: on desktop a disc in their seat colour with their initial and
+"Ben's Glasses see your hand", on phone the disc and "sees your hand". It comes from the
+opponents' face cards (an Eight played as Glasses, not being topdecked), not from `knownBy`, and
+is absent when no opponent holds Glasses. Its text ships in all five locales.
+
 **Acceptance criteria:** with an opponent holding Glasses, every card in your hand shows that
-opponent's mark and no eye; a card revealed to everyone shows the eye only; two-player games show
-no new marks, since the server never sets `knownBy` there.
+opponent's mark and no eye, and your panel names them; a card revealed to everyone shows the eye
+only; two-player games show no new marks, since the server never sets `knownBy` there.
+
+**Depends on:** 4a-3.
+
+##### 4a-6. Seat-aware animations
+
+The board PR (4a-3) ships with simple default transitions. The two-player board's are
+direction-aware: each list picks its enter and leave direction from the last event, assuming one
+opponent above and the player below (`TwoPlayerGameView.vue`'s transition computeds, and
+`toDeckTransition` for a Nine's topdeck). At three players a card can move between any two of
+four places, both opponents' strips, your panel and the deck or scrap, so the direction comes
+from the seats involved rather than from "player" or "opponent":
+
+- **Points, Royals and jacks** on each seat enter from and leave toward the seat or pile the card
+  comes from or goes to: a Jack or a Two or Six moving control between strips, a Nine's topdeck
+  toward the deck, a scuttle or a one-off toward the scrap, a Seven's play from the deck.
+- **The scuttler.** `GameCard`'s `controlledBy` (`'player' | 'opponent'`) gives way to the
+  card's owner, so a scuttled card's scuttler slides in from the seat that played it.
+- **The Three and Four.** `ScrapPile`'s threes transition and the store's discard animation
+  (`showOpponentDiscards`) go toward or come from the seat that chose or discarded.
+
+Two-player animations stay as they are.
+
+**Acceptance criteria:** stealing from one opponent animates the card from that opponent's strip
+to the thief's, whichever seats they are; a scuttle's scuttler slides in from the scuttling seat;
+a Nine's topdeck leaves toward the deck from every seat; two-player animations are unchanged.
+
+**Depends on:** 4a-3.
+
+##### 4a-7. Jack ownership
+
+**Deferred (decided).** The board (4a-3) shows a jack by the strip it sits in, which says who
+controls the stack. At three players a stack's jacks can belong to different players (each steal
+adds the thief's jack, and with jokers, 3d and 4e, a joker can steal a jack), so where the card
+sits says who controls the stack but not who owns each jack. How to show
+that is not designed yet: the board design deliberately has no "from" label on stolen cards. The
+first release ships without it.
 
 **Depends on:** 4a-3.
 
@@ -1783,7 +1873,7 @@ two-player rows are unchanged.
 #### 4e. Jokers on the board
 
 Jokers ship in the first release: card art for `XR`/`XB`, and stacks drawn on face cards.
-`TwoPlayerGameView.vue` only draws attachments under point cards (lines 210-278).
+`TwoPlayerGameView.vue` only draws attachments under point cards (lines 202-271).
 
 **Also playing a joker.** The engine has the `joker` and `sevenJoker` moves (3d), but the client
 has neither: no move choice and no targeting. A joker targets a Royal base or the top stealer of

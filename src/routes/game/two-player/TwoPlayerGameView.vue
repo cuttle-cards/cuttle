@@ -1,417 +1,409 @@
 <template>
   <div id="game-view-wrapper">
-    <!-- Unauthenticated/Must re-log in/ Unavailable game -->
-    <template v-if="isGameUnavailable">
-      <GameUnavailableView />
-    </template>
-
-    <!-- Authenticated View -->
-    <template v-else>
-      <div
-        id="game-menu-wrapper"
-        class="d-flex flex-column flex-sm-row align-center"
-        :class="{ 'is-spectating': isSpectating }"
-      >
-        <SpectatorListMenu :spectating-users="spectatingUsers" :vuetify-display="$vuetify" />
-        <GameMenu :is-spectating="isSpectating" @handle-error="handleError" />
-        <v-icon
-          v-if="$vuetify.display.xs"
-          color="white"
-          icon="mdi-account-clock"
-          size="large"
-          aria-label="Show game history"
-          aria-hidden="false"
-          role="button"
-          @click.stop="showHistoryDrawer = !showHistoryDrawer"
-        />
-      </div>
-
-      <!-- Mobile History Drawer -->
-      <v-navigation-drawer
+    <div
+      id="game-menu-wrapper"
+      class="d-flex flex-column flex-sm-row align-center"
+      :class="{ 'is-spectating': isSpectating }"
+    >
+      <SpectatorListMenu :spectating-users="spectatingUsers" :vuetify-display="$vuetify" />
+      <GameMenu :is-spectating="isSpectating" @handle-error="handleError" />
+      <v-icon
         v-if="$vuetify.display.xs"
-        v-model="showHistoryDrawer"
-        class="c-history-drawer"
-        location="right"
-      >
-        <template #prepend>
-          <v-list-item>
-            <h3>{{ t('game.history.title') }}</h3>
-            <template #append>
-              <v-btn icon variant="text" @click.stop="showHistoryDrawer = !showHistoryDrawer">
-                <v-icon
-                  color="neutral"
-                  icon="mdi-window-close"
-                  size="large"
-                  aria-label="window close icon"
-                  aria-hidden="false"
-                  role="img"
+        color="white"
+        icon="mdi-account-clock"
+        size="large"
+        aria-label="Show game history"
+        aria-hidden="false"
+        role="button"
+        @click.stop="showHistoryDrawer = !showHistoryDrawer"
+      />
+    </div>
+
+    <!-- Mobile History Drawer -->
+    <v-navigation-drawer
+      v-if="$vuetify.display.xs"
+      v-model="showHistoryDrawer"
+      class="c-history-drawer"
+      location="right"
+    >
+      <template #prepend>
+        <v-list-item>
+          <h3>{{ t('game.history.title') }}</h3>
+          <template #append>
+            <v-btn icon variant="text" @click.stop="showHistoryDrawer = !showHistoryDrawer">
+              <v-icon
+                color="neutral"
+                icon="mdi-window-close"
+                size="large"
+                aria-label="window close icon"
+                aria-hidden="false"
+                role="img"
+              />
+            </v-btn>
+          </template>
+        </v-list-item>
+      </template>
+
+      <v-divider />
+
+      <v-list density="compact">
+        <v-list-item v-for="(log, index) in logs" :key="index" class="my-2">
+          <p>
+            {{ log }}
+          </p>
+        </v-list-item>
+      </v-list>
+    </v-navigation-drawer>
+
+    <!-- Opponent Hand -->
+    <div class="opponent-hand-container">
+      <div id="opponent-hand" class="d-flex flex-column justify-start align-center px-2 pb-2 mx-auto">
+        <div class="user-cards-grid-container">
+          <UsernameToolTip id="opponent-username-container" :username="opponentUsername" />
+          <div class="opponent-cards-container">
+            <div id="opponent-hand-cards" class="d-flex justify-center align-start">
+              <!-- One list for hidden and revealed cards. handKey keeps a card on the same node when revealed -->
+              <div v-if="$vuetify.display.xs" class="opponent-hand-wrapper">
+                <!-- No v-slide-group-item: it renders no element, so the cards couldn't animate -->
+                <v-slide-group :show-arrows="true" :class="{ 'fit-hidden-hand': !showOpponentHand }">
+                  <TransitionGroup :name="Transitions.SLIDE_UP">
+                    <GameCard
+                      v-for="card in opponent.hand"
+                      :key="card.handKey"
+                      :suit="card.suit ?? undefined"
+                      :rank="card.rank ?? undefined"
+                      :is-revealed="card.isRevealed"
+                      :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
+                      class="opponent-hand-card"
+                      animate-flip
+                    />
+                  </TransitionGroup>
+                </v-slide-group>
+              </div>
+              <TransitionGroup
+                v-else
+                tag="div"
+                :name="Transitions.SLIDE_UP"
+                class="opponent-hand-wrapper"
+              >
+                <GameCard
+                  v-for="card in opponent.hand"
+                  :key="card.handKey"
+                  :suit="card.suit ?? undefined"
+                  :rank="card.rank ?? undefined"
+                  :is-revealed="card.isRevealed"
+                  :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
+                  class="opponent-hand-card"
+                  animate-flip
                 />
-              </v-btn>
-            </template>
-          </v-list-item>
-        </template>
+              </TransitionGroup>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
-        <v-divider />
+    <!-- Opponent Score -->
+    <h3 id="opponent-score" class="mb-3">
+      <span>{{ t('game.score.points') }}: {{ opponentPointTotal }}</span>
+      <ScoreGoalToolTip
+        :king-count="opponentKingCount"
+        :points-to-win="opponentPointsToWin"
+        :is-player="false"
+      />
+    </h3>
 
-        <v-list density="compact">
-          <v-list-item v-for="(log, index) in logs" :key="index" class="my-2">
-            <p>
-              {{ log }}
+    <!-- Draw / Scrap Piles -->
+    <div class="deck-container">
+      <div id="field-left">
+        <v-card
+          id="deck"
+          :class="{ 'reveal-top-two': gameStore.resolvingSeven }"
+          elevation="0"
+          @click="drawCard"
+        >
+          <template v-if="!gameStore.resolvingSeven">
+            <GameCard
+              v-if="topCard?.isRevealed"
+              :suit="topCard.suit"
+              :rank="topCard.rank"
+              :is-revealed="true"
+              :data-revealed-top-card="`${topCard.rank}-${topCard.suit}`"
+              class="revealed-top-card"
+            />
+            <v-card-actions class="c-deck-count">
+              ({{ deckLength }})
+            </v-card-actions>
+            <h1 v-if="deckLength === 0" id="empty-deck-text">
+              {{ t('game.pass') }}
+            </h1>
+          </template>
+
+          <div
+            v-if="gameStore.resolvingSeven"
+            class="seven-reveal-outer"
+            :class="{ 'seven-animating': gameStore.showingSevenReveal }"
+          >
+            <div
+              id="seven-reveal-inner"
+              class="d-flex"
+            >
+              <div
+                class="seven-card-wrapper"
+                :class="{
+                  'seven-card-offset': !gameStore.firstCardRevealed,
+                  'seven-card-revealing': gameStore.firstCardRevealed,
+                }"
+              >
+                <GameCard
+                  v-if="topCard"
+                  :suit="gameStore.firstCardRevealed ? topCard?.suit : undefined"
+                  :rank="gameStore.firstCardRevealed ? topCard?.rank : undefined"
+                  :data-top-card="(gameStore.firstCardRevealed && topCard)
+                    ? `${topCard.rank}-${topCard.suit}` : undefined"
+                  :is-selected="topCardIsSelected"
+                  class="mb-4 resolving-seven-card"
+                  @click="selectTopCard"
+                />
+              </div>
+              <div
+                v-if="secondCard"
+                class="seven-card-wrapper"
+                :class="{
+                  'seven-card-offset': !gameStore.secondCardRevealed,
+                  'seven-card-revealing': gameStore.secondCardRevealed,
+                }"
+              >
+                <GameCard
+                  :suit="gameStore.secondCardRevealed ? secondCard?.suit : undefined"
+                  :rank="gameStore.secondCardRevealed ? secondCard?.rank : undefined"
+                  :data-second-card="(gameStore.secondCardRevealed && secondCard)
+                    ? `${secondCard.rank}-${secondCard.suit}` : undefined"
+                  :is-selected="secondCardIsSelected"
+                  class="mb-4 resolving-seven-card"
+                  @click="selectSecondCard"
+                />
+              </div>
+            </div>
+            <p class="seven-reveal-label mt-2">
+              {{ t('game.playFromDeck') }}
             </p>
-          </v-list-item>
-        </v-list>
-      </v-navigation-drawer>
+          </div>
+        </v-card>
+        <ScrapPile :scrap="scrap" />
+      </div>
+    </div>
 
-      <!-- Opponent Hand -->
-      <div class="opponent-hand-container">
-        <div id="opponent-hand" class="d-flex flex-column justify-start align-center px-2 pb-2 mx-auto">
-          <div class="user-cards-grid-container">
-            <UsernameToolTip id="opponent-username-container" :username="opponentUsername" />
-            <div class="opponent-cards-container">
-              <div id="opponent-hand-cards" class="d-flex justify-center align-start">
-                <!-- One list for hidden and revealed cards. handKey keeps a card on the same node when revealed -->
-                <div v-if="$vuetify.display.xs" class="opponent-hand-wrapper">
-                  <!-- No v-slide-group-item: it renders no element, so the cards couldn't animate -->
-                  <v-slide-group :show-arrows="true" :class="{ 'fit-hidden-hand': !showOpponentHand }">
-                    <TransitionGroup :name="Transitions.SLIDE_UP">
-                      <GameCard
-                        v-for="card in opponent.hand"
-                        :key="card.handKey"
-                        :suit="card.suit ?? undefined"
-                        :rank="card.rank ?? undefined"
-                        :is-revealed="card.isRevealed"
-                        :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
-                        class="opponent-hand-card"
-                        animate-flip
-                      />
-                    </TransitionGroup>
-                  </v-slide-group>
-                </div>
-                <TransitionGroup
-                  v-else
-                  tag="div"
-                  :name="Transitions.SLIDE_UP"
-                  class="opponent-hand-wrapper"
-                >
+    <!-- Field -->
+    <div class="field-container">
+      <div id="field" class="d-flex justify-center align-center p-2 mx-auto">
+        <div id="field-center">
+          <div id="opponent-field">
+            <TransitionGroup :name="opponentPointsTransition" tag="div" class="field-points">
+              <div
+                v-for="(card, index) in opponent.points"
+                :key="card.id"
+                class="field-point-container"
+              >
+                <GameCard
+                  :suit="faceDownWhenTopdecked(card).suit"
+                  :rank="faceDownWhenTopdecked(card).rank"
+                  :is-valid-target="validMoves.includes(card.id)"
+                  :data-opponent-point-card="`${card.rank}-${card.suit}`"
+                  controlled-by="opponent"
+                  :scuttled-by="card.scuttledBy"
+                  @click="targetOpponentPointCard(index)"
+                />
+                <TransitionGroup :name="opponentJacksTransition" tag="div" class="jacks-container">
                   <GameCard
-                    v-for="card in opponent.hand"
-                    :key="card.handKey"
-                    :suit="card.suit ?? undefined"
-                    :rank="card.rank ?? undefined"
-                    :is-revealed="card.isRevealed"
-                    :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
-                    class="opponent-hand-card"
-                    animate-flip
+                    v-for="jack in card.attachments"
+                    :key="jack.id"
+                    :suit="faceDownWhenTopdecked(jack).suit"
+                    :rank="faceDownWhenTopdecked(jack).rank"
+                    :is-jack="true"
+                    :is-valid-target="validMoves.includes(jack.id)"
+                    :data-opponent-face-card="`${jack.rank}-${jack.suit}`"
+                    @click="targetOpponentFaceCard(-index - 1)"
                   />
                 </TransitionGroup>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Opponent Score -->
-      <h3 id="opponent-score" class="mb-3">
-        <span>{{ t('game.score.points') }}: {{ opponentPointTotal }}</span>
-        <ScoreGoalToolTip
-          :king-count="opponentKingCount"
-          :points-to-win="opponentPointsToWin"
-          :is-player="false"
-        />
-      </h3>
-
-      <!-- Draw / Scrap Piles -->
-      <div class="deck-container">
-        <div id="field-left">
-          <v-card
-            id="deck"
-            :class="{ 'reveal-top-two': gameStore.resolvingSeven }"
-            elevation="0"
-            @click="drawCard"
-          >
-            <template v-if="!gameStore.resolvingSeven">
+            </TransitionGroup>
+            <TransitionGroup :name="opponentFaceCardsTransition" tag="div" class="field-effects">
               <GameCard
-                v-if="topCard?.isRevealed"
-                :suit="topCard.suit"
-                :rank="topCard.rank"
-                :is-revealed="true"
-                :data-revealed-top-card="`${topCard.rank}-${topCard.suit}`"
-                class="revealed-top-card"
+                v-for="(card, index) in opponent.faceCards"
+                :key="card.id"
+                :suit="faceDownWhenTopdecked(card).suit"
+                :rank="faceDownWhenTopdecked(card).rank"
+                :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
+                :is-valid-target="validMoves.includes(card.id)"
+                :data-opponent-face-card="`${card.rank}-${card.suit}`"
+                @click="targetOpponentFaceCard(index)"
               />
-              <v-card-actions class="c-deck-count">
-                ({{ deckLength }})
-              </v-card-actions>
-              <h1 v-if="deckLength === 0" id="empty-deck-text">
-                {{ t('game.pass') }}
-              </h1>
-            </template>
-
-            <div
-              v-if="gameStore.resolvingSeven"
-              class="seven-reveal-outer"
-              :class="{ 'seven-animating': gameStore.showingSevenReveal }"
-            >
+            </TransitionGroup>
+          </div>
+          <v-divider light />
+          <div id="player-field" class="mb-4">
+            <TransitionGroup :name="playerPointsTransition" tag="div" class="field-points">
               <div
-                id="seven-reveal-inner"
-                class="d-flex"
+                v-for="card in gameStore.player.points"
+                :key="card.id"
+                class="field-point-container"
               >
-                <div
-                  class="seven-card-wrapper"
-                  :class="{
-                    'seven-card-offset': !gameStore.firstCardRevealed,
-                    'seven-card-revealing': gameStore.firstCardRevealed,
-                  }"
-                >
+                <GameCard
+                  :suit="faceDownWhenTopdecked(card).suit"
+                  :rank="faceDownWhenTopdecked(card).rank"
+                  :jacks="card.attachments"
+                  :data-player-point-card="`${card.rank}-${card.suit}`"
+                  :scuttled-by="card.scuttledBy"
+                  controlled-by="player"
+                />
+                <TransitionGroup :name="playerJacksTransition" tag="div" class="jacks-container">
                   <GameCard
-                    v-if="topCard"
-                    :suit="gameStore.firstCardRevealed ? topCard?.suit : undefined"
-                    :rank="gameStore.firstCardRevealed ? topCard?.rank : undefined"
-                    :data-top-card="(gameStore.firstCardRevealed && topCard)
-                      ? `${topCard.rank}-${topCard.suit}` : undefined"
-                    :is-selected="topCardIsSelected"
-                    class="mb-4 resolving-seven-card"
-                    @click="selectTopCard"
+                    v-for="jack in card.attachments"
+                    :key="jack.id"
+                    :suit="faceDownWhenTopdecked(jack).suit"
+                    :rank="faceDownWhenTopdecked(jack).rank"
+                    :is-jack="true"
+                    :data-player-face-card="`${jack.rank}-${jack.suit}`"
                   />
-                </div>
-                <div
-                  v-if="secondCard"
-                  class="seven-card-wrapper"
-                  :class="{
-                    'seven-card-offset': !gameStore.secondCardRevealed,
-                    'seven-card-revealing': gameStore.secondCardRevealed,
-                  }"
-                >
-                  <GameCard
-                    :suit="gameStore.secondCardRevealed ? secondCard?.suit : undefined"
-                    :rank="gameStore.secondCardRevealed ? secondCard?.rank : undefined"
-                    :data-second-card="(gameStore.secondCardRevealed && secondCard)
-                      ? `${secondCard.rank}-${secondCard.suit}` : undefined"
-                    :is-selected="secondCardIsSelected"
-                    class="mb-4 resolving-seven-card"
-                    @click="selectSecondCard"
-                  />
-                </div>
+                </TransitionGroup>
               </div>
-              <p class="seven-reveal-label mt-2">
-                {{ t('game.playFromDeck') }}
-              </p>
-            </div>
-          </v-card>
-          <ScrapPile :scrap="scrap" />
-        </div>
-      </div>
-
-      <!-- Field -->
-      <div class="field-container">
-        <div id="field" class="d-flex justify-center align-center p-2 mx-auto">
-          <div id="field-center">
-            <div id="opponent-field">
-              <TransitionGroup :name="opponentPointsTransition" tag="div" class="field-points">
-                <div
-                  v-for="(card, index) in opponent.points"
-                  :key="card.id"
-                  class="field-point-container"
-                >
-                  <GameCard
-                    :suit="faceDownWhenTopdecked(card).suit"
-                    :rank="faceDownWhenTopdecked(card).rank"
-                    :is-valid-target="validMoves.includes(card.id)"
-                    :data-opponent-point-card="`${card.rank}-${card.suit}`"
-                    controlled-by="opponent"
-                    :scuttled-by="card.scuttledBy"
-                    @click="targetOpponentPointCard(index)"
-                  />
-                  <TransitionGroup :name="opponentJacksTransition" tag="div" class="jacks-container">
-                    <GameCard
-                      v-for="jack in card.attachments"
-                      :key="jack.id"
-                      :suit="faceDownWhenTopdecked(jack).suit"
-                      :rank="faceDownWhenTopdecked(jack).rank"
-                      :is-jack="true"
-                      :is-valid-target="validMoves.includes(jack.id)"
-                      :data-opponent-face-card="`${jack.rank}-${jack.suit}`"
-                      @click="targetOpponentFaceCard(-index - 1)"
-                    />
-                  </TransitionGroup>
-                </div>
-              </TransitionGroup>
-              <TransitionGroup :name="opponentFaceCardsTransition" tag="div" class="field-effects">
-                <GameCard
-                  v-for="(card, index) in opponent.faceCards"
-                  :key="card.id"
-                  :suit="faceDownWhenTopdecked(card).suit"
-                  :rank="faceDownWhenTopdecked(card).rank"
-                  :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
-                  :is-valid-target="validMoves.includes(card.id)"
-                  :data-opponent-face-card="`${card.rank}-${card.suit}`"
-                  @click="targetOpponentFaceCard(index)"
-                />
-              </TransitionGroup>
-            </div>
-            <v-divider light />
-            <div id="player-field" class="mb-4">
-              <TransitionGroup :name="playerPointsTransition" tag="div" class="field-points">
-                <div
-                  v-for="card in gameStore.player.points"
-                  :key="card.id"
-                  class="field-point-container"
-                >
-                  <GameCard
-                    :suit="faceDownWhenTopdecked(card).suit"
-                    :rank="faceDownWhenTopdecked(card).rank"
-                    :jacks="card.attachments"
-                    :data-player-point-card="`${card.rank}-${card.suit}`"
-                    :scuttled-by="card.scuttledBy"
-                    controlled-by="player"
-                  />
-                  <TransitionGroup :name="playerJacksTransition" tag="div" class="jacks-container">
-                    <GameCard
-                      v-for="jack in card.attachments"
-                      :key="jack.id"
-                      :suit="faceDownWhenTopdecked(jack).suit"
-                      :rank="faceDownWhenTopdecked(jack).rank"
-                      :is-jack="true"
-                      :data-player-face-card="`${jack.rank}-${jack.suit}`"
-                    />
-                  </TransitionGroup>
-                </div>
-              </TransitionGroup>
-              <TransitionGroup :name="playerFaceCardsTransition" tag="div" class="field-effects">
-                <GameCard
-                  v-for="card in gameStore.player.faceCards"
-                  :key="card.id"
-                  :suit="faceDownWhenTopdecked(card).suit"
-                  :rank="faceDownWhenTopdecked(card).rank"
-                  :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
-                  :data-player-face-card="`${card.rank}-${card.suit}`"
-                />
-              </TransitionGroup>
-            </div>
+            </TransitionGroup>
+            <TransitionGroup :name="playerFaceCardsTransition" tag="div" class="field-effects">
+              <GameCard
+                v-for="card in gameStore.player.faceCards"
+                :key="card.id"
+                :suit="faceDownWhenTopdecked(card).suit"
+                :rank="faceDownWhenTopdecked(card).rank"
+                :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
+                :data-player-face-card="`${card.rank}-${card.suit}`"
+              />
+            </TransitionGroup>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- History -->
-      <div v-if="$vuetify.display.smAndUp" class="history-container">
-        <div id="field-right">
-          <div id="history" class="d-flex flex-column justify-start align-center elevation-10">
-            <h3 class="history-title">
-              {{ $t('game.history.title') }}
-            </h3>
-            <v-divider />
-            <div id="history-logs" ref="logsContainer" class="d-flex flex-column">
-              <p
-                v-for="(log, index) in logs"
-                :key="index"
-                class="my-2"
-                data-cy="history-log"
-              >
-                {{ log }}
-              </p>
-            </div>
+    <!-- History -->
+    <div v-if="$vuetify.display.smAndUp" class="history-container">
+      <div id="field-right">
+        <div id="history" class="d-flex flex-column justify-start align-center elevation-10">
+          <h3 class="history-title">
+            {{ $t('game.history.title') }}
+          </h3>
+          <v-divider />
+          <div id="history-logs" ref="logsContainer" class="d-flex flex-column">
+            <p
+              v-for="(log, index) in logs"
+              :key="index"
+              class="my-2"
+              data-cy="history-log"
+            >
+              {{ log }}
+            </p>
           </div>
         </div>
       </div>
+    </div>
 
-      <h3 id="player-score">
-        <span>{{ t('game.score.points') }}: {{ gameStore.playerPointTotal }}</span>
-        <ScoreGoalToolTip
-          :king-count="playerKingCount"
-          :points-to-win="playerPointsToWin"
-          :is-player="true"
-        />
-        <span
-          id="turn-indicator"
-          class="ml-2"
-          :class="{ 'text-black': gameStore.isPlayersTurn, 'text-white': !gameStore.isPlayersTurn }"
-        >
-          {{ turnText }}
-        </span>
-      </h3>
-
-      <!-- Player Hand -->
-      <div class="player-hand-container">
-        <div id="player-hand">
-          <div
-            v-if="!targeting"
-            id="player-hand-cards"
-            class="user-cards-grid-container"
-            :class="{ 'my-turn': gameStore.isPlayersTurn }"
-          >
-            <UsernameToolTip
-              v-if="$vuetify.display.smAndUp && !gameHistoryStore.showPlaybackControls"
-              id="player-username-container"
-              key="player-username"
-              :username="gameStore.playerUsername"
-              :is-player="true"
-            />
-            <div class="player-cards-container">
-              <TransitionGroup
-                tag="div"
-                :name="Transitions.SLIDE_UP"
-                class="d-flex justify-center align-start player-cards-mobile-overrides"
-                :class="{ 'my-turn': gameStore.isPlayersTurn }"
-              >
-                <v-slide-group v-if="$vuetify.display.xs" key="slide-group" :show-arrows="true">
-                  <v-slide-group-item v-for="(card, index) in gameStore.player.hand" :key="card.id">
-                    <GameCard
-                      :key="card.id"
-                      :suit="card.suit"
-                      :rank="card.rank"
-                      :is-selected="selectedCard && card.id === selectedCard.id"
-                      :is-frozen="card.isFrozen"
-                      :is-revealed="card.isRevealed"
-                      class="mt-2"
-                      :is-hand-card="true"
-                      :data-player-hand-card="`${card.rank}-${card.suit}`"
-                      @click="selectCard(index)"
-                    />
-                  </v-slide-group-item>
-                </v-slide-group>
-
-                <GameCard
-                  v-for="(card, index) in gameStore.player.hand"
-                  v-else
-                  :key="card.id"
-                  :suit="card.suit"
-                  :rank="card.rank"
-                  :is-selected="selectedCard && card.id === selectedCard.id"
-                  :is-frozen="card.isFrozen"
-                  :is-revealed="card.isRevealed"
-                  class="mt-2"
-                  :is-hand-card="true"
-                  :data-player-hand-card="`${card.rank}-${card.suit}`"
-                  @click="selectCard(index)"
-                />
-              </TransitionGroup>
-            </div>
-            <HandSizeBadge v-if="!isSpectating" />
-          </div>
-          <TargetSelectionOverlay
-            v-if="targeting && (selectedCard || cardSelectedFromDeck)"
-            id="player-hand-targeting"
-            key="target-selection-overlay"
-            :selected-card="selectedCard || cardSelectedFromDeck"
-            :is-players-turn="gameStore.isPlayersTurn"
-            :move-display-name="targetingMoveDisplayName"
-            @cancel="clearSelection"
-          />
-        </div>
-      </div>
-
-      <GameOverlays
-        :targeting="targeting"
-        :selected-card="selectedCard"
-        :card-selected-from-deck="cardSelectedFromDeck"
-        @clear-selection="clearSelection"
-        @face-card="playFaceCard"
-        @one-off="playOneOff"
-        @points="playPoints"
-        @target="beginTargeting"
+    <h3 id="player-score">
+      <span>{{ t('game.score.points') }}: {{ gameStore.playerPointTotal }}</span>
+      <ScoreGoalToolTip
+        :king-count="playerKingCount"
+        :points-to-win="playerPointsToWin"
+        :is-player="true"
       />
-      <GameDialogs @clear-selection="clearSelection" @handle-error="handleError" />
-      <PlaybackControls v-if="gameHistoryStore.showPlaybackControls" />
-    </template>
+      <span
+        id="turn-indicator"
+        class="ml-2"
+        :class="{ 'text-black': gameStore.isPlayersTurn, 'text-white': !gameStore.isPlayersTurn }"
+      >
+        {{ turnText }}
+      </span>
+    </h3>
+
+    <!-- Player Hand -->
+    <div class="player-hand-container">
+      <div id="player-hand">
+        <div
+          v-if="!targeting"
+          id="player-hand-cards"
+          class="user-cards-grid-container"
+          :class="{ 'my-turn': gameStore.isPlayersTurn }"
+        >
+          <UsernameToolTip
+            v-if="$vuetify.display.smAndUp && !gameHistoryStore.showPlaybackControls"
+            id="player-username-container"
+            key="player-username"
+            :username="gameStore.playerUsername"
+            :is-player="true"
+          />
+          <div class="player-cards-container">
+            <TransitionGroup
+              tag="div"
+              :name="Transitions.SLIDE_UP"
+              class="d-flex justify-center align-start player-cards-mobile-overrides"
+              :class="{ 'my-turn': gameStore.isPlayersTurn }"
+            >
+              <v-slide-group v-if="$vuetify.display.xs" key="slide-group" :show-arrows="true">
+                <v-slide-group-item v-for="(card, index) in gameStore.player.hand" :key="card.id">
+                  <GameCard
+                    :key="card.id"
+                    :suit="card.suit"
+                    :rank="card.rank"
+                    :is-selected="selectedCard && card.id === selectedCard.id"
+                    :is-frozen="card.isFrozen"
+                    :is-revealed="card.isRevealed"
+                    class="mt-2"
+                    :is-hand-card="true"
+                    :data-player-hand-card="`${card.rank}-${card.suit}`"
+                    @click="selectCard(index)"
+                  />
+                </v-slide-group-item>
+              </v-slide-group>
+
+              <GameCard
+                v-for="(card, index) in gameStore.player.hand"
+                v-else
+                :key="card.id"
+                :suit="card.suit"
+                :rank="card.rank"
+                :is-selected="selectedCard && card.id === selectedCard.id"
+                :is-frozen="card.isFrozen"
+                :is-revealed="card.isRevealed"
+                class="mt-2"
+                :is-hand-card="true"
+                :data-player-hand-card="`${card.rank}-${card.suit}`"
+                @click="selectCard(index)"
+              />
+            </TransitionGroup>
+          </div>
+          <HandSizeBadge v-if="!isSpectating" />
+        </div>
+        <TargetSelectionOverlay
+          v-if="targeting && (selectedCard || cardSelectedFromDeck)"
+          id="player-hand-targeting"
+          key="target-selection-overlay"
+          :selected-card="selectedCard || cardSelectedFromDeck"
+          :is-players-turn="gameStore.isPlayersTurn"
+          :move-display-name="targetingMoveDisplayName"
+          @cancel="clearSelection"
+        />
+      </div>
+    </div>
+
+    <GameOverlays
+      :targeting="targeting"
+      :selected-card="selectedCard"
+      :card-selected-from-deck="cardSelectedFromDeck"
+      @clear-selection="clearSelection"
+      @face-card="playFaceCard"
+      @one-off="playOneOff"
+      @points="playPoints"
+      @target="beginTargeting"
+    />
+    <GameDialogs @clear-selection="clearSelection" @handle-error="handleError" />
+    <PlaybackControls v-if="gameHistoryStore.showPlaybackControls" />
   </div>
 </template>
 
@@ -429,7 +421,6 @@ import GameDialogs from '@/routes/game/components/dialogs/GameDialogs.vue';
 import GameMenu from '@/routes/game/components/GameMenu.vue';
 import GameOverlays from '@/routes/game/components/GameOverlays.vue';
 import ScoreGoalToolTip from '@/routes/game/components/ScoreGoalToolTip.vue';
-import GameUnavailableView from '@/routes/game/components/GameUnavailableView.vue';
 import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOverlay.vue';
 import ScrapPile from '@/routes/game/components/ScrapPile.vue';
 import SpectatorListMenu from '@/routes/game/components/SpectatorListMenu.vue';
@@ -444,7 +435,6 @@ export default {
     GameMenu,
     GameOverlays,
     ScoreGoalToolTip,
-    GameUnavailableView,
     TargetSelectionOverlay,
     ScrapPile,
     UsernameToolTip,
@@ -465,14 +455,10 @@ export default {
       topCardIsSelected: false,
       secondCardIsSelected: false,
       showHistoryDrawer: false,
-      resizeHandler: null,
     };
   },
   computed: {
     ...mapStores(useAuthStore, useGameStore, useGameHistoryStore, useSnackbarStore),
-    isGameUnavailable() {
-      return this.gameStore.myPNum === null || !this.gameStore.player || !this.opponent;
-    },
     isSpectating() {
       return this.gameHistoryStore.isSpectating;
     },
@@ -756,19 +742,8 @@ export default {
       }
     },
   },
-  async mounted() {
-    document.documentElement.style.setProperty('--browserHeight', `${window.innerHeight / 100}px`);
-    this.resizeHandler = () => {
-      const vh = window.innerHeight * 0.01;
-      document.documentElement.style.setProperty('--browserHeight', `${vh}px`);
-    };
-    window.addEventListener('resize', this.resizeHandler);
+  mounted() {
     this.scrollToLastLog();
-  },
-  beforeUnmount() {
-    if (this.resizeHandler) {
-      window.removeEventListener('resize', this.resizeHandler);
-    }
   },
   methods: {
     handleError(messageKey) {
