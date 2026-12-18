@@ -197,6 +197,9 @@ const resending = ref(false);
 const errorMessage = ref('');
 const resendCooldown = ref(0);
 let cooldownTimer = null;
+// Bumped by every reset(), so a reply from a request started before the dialog was closed or
+// sent back to the first step can be recognised and dropped instead of reviving dead state
+const attempt = ref(0);
 
 // Same rules as the hasValidEmail policy
 const emailPattern = new RegExp(EmailValidation.pattern);
@@ -260,14 +263,23 @@ async function sendCode() {
   loading.value = true;
   errorMessage.value = '';
   const address = email.value.trim();
+  const startedAs = attempt.value;
   try {
     await requestCode(address);
+    if (startedAs !== attempt.value) {
+      return;
+    }
     submittedEmail.value = address;
     step.value = STEPS.CODE;
   } catch (err) {
+    if (startedAs !== attempt.value) {
+      return;
+    }
     errorMessage.value = errorText(err, 'forgotPassword.error.sendFailed');
   } finally {
-    loading.value = false;
+    if (startedAs === attempt.value) {
+      loading.value = false;
+    }
   }
 }
 
@@ -288,13 +300,25 @@ async function resendCode() {
 async function verifyCode() {
   loading.value = true;
   errorMessage.value = '';
+  const startedAs = attempt.value;
   try {
-    resetToken.value = await authStore.verifyPasswordResetCode(submittedEmail.value, code.value);
+    const token = await authStore.verifyPasswordResetCode(submittedEmail.value, code.value);
+    // Cancelled or restarted while this was in flight. Storing the token now would show a
+    // password step with no email behind it, which can never complete
+    if (startedAs !== attempt.value) {
+      return;
+    }
+    resetToken.value = token;
     step.value = STEPS.PASSWORD;
   } catch (err) {
+    if (startedAs !== attempt.value) {
+      return;
+    }
     errorMessage.value = errorText(err, 'forgotPassword.error.invalidCode');
   } finally {
-    loading.value = false;
+    if (startedAs === attempt.value) {
+      loading.value = false;
+    }
   }
 }
 
@@ -304,6 +328,7 @@ async function resetPassword() {
   }
   loading.value = true;
   errorMessage.value = '';
+  const startedAs = attempt.value;
   try {
     await authStore.resetPassword({
       email: submittedEmail.value,
@@ -315,14 +340,22 @@ async function resetPassword() {
     // The server signed the user in, so the page that opened this decides where they land
     emit('reset');
   } catch (err) {
-    errorMessage.value = errorText(err, 'forgotPassword.error.resetFailed');
-    // The token is spent or rejected either way, so send them back for a fresh code
+    if (startedAs !== attempt.value) {
+      return;
+    }
+    const message = errorText(err, 'forgotPassword.error.resetFailed');
+    // The token is spent or rejected either way, so send them back for a fresh code. reset()
+    // clears the form, so the message has to be put back afterwards or the user lands on an
+    // empty email step with no idea why
     if (!te(err?.message) || err.message === 'forgotPassword.error.invalidToken') {
       reset();
       step.value = STEPS.EMAIL;
     }
+    errorMessage.value = message;
   } finally {
-    loading.value = false;
+    if (startedAs === attempt.value) {
+      loading.value = false;
+    }
   }
 }
 
@@ -333,6 +366,8 @@ function goBack() {
 
 // Nothing here outlives the dialog: the token especially must not sit around after it closes
 function reset() {
+  // Anything already in flight belongs to the run being torn down
+  attempt.value++;
   step.value = STEPS.EMAIL;
   email.value = '';
   submittedEmail.value = '';

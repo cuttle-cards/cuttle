@@ -266,11 +266,22 @@ export const useAuthStore = defineStore('auth', {
       if (!response.ok) {
         throw new Error(data.message ?? 'forgotPassword.error.resetFailed');
       }
-      // The server signed the user in. The reset is keyed on an email rather than a username,
-      // so the account's identity comes from the status call rather than from the form
-      await reconnectSockets();
+      // Past this point the password is already changed, the token is spent and the server has
+      // signed the user in. None of that can be undone, so a socket or status failure must not
+      // be reported as a failed reset -- it is logged and the reset still resolves
       this.setIsReturningUser();
-      await this.requestStatus(true);
+      try {
+        await reconnectSockets();
+      } catch (err) {
+        console.warn('Socket reconnect after password reset failed:', err);
+      }
+      try {
+        // The reset is keyed on an email rather than a username, so the account's identity comes
+        // from the status call rather than from the form
+        await this.requestStatus(true);
+      } catch (err) {
+        console.warn('Loading status after password reset failed:', err);
+      }
       return data;
     },
     async oAuth(provider) {

@@ -9,6 +9,13 @@ const UNIFORM_RETRY_AFTER = 60;
 module.exports = async function (req, res) {
   const { email } = req.body;
 
+  // Checked before the account is looked up, so a paused queue answers the same way for every
+  // address. Reporting it only on the path that actually sends would let a caller fill the cap
+  // through their own accounts and then read the difference to find registered addresses
+  if (await sails.helpers.email.sendingIsPaused()) {
+    return res.status(503).json({ message: 'forgotPassword.error.sendingPaused' });
+  }
+
   try {
     const user = await User.findOne({ email });
     // No account on this address. Answer exactly as though a code went out
@@ -16,8 +23,9 @@ module.exports = async function (req, res) {
       await sails.helpers.pendingChanges.requestCode(user.id, PendingType.PASSWORD, email);
     }
   } catch (err) {
-    // The daily cap is a shared quota rather than anything about this account, so reporting it
-    // reveals nothing
+    // Backstop for a request that passed the check above and then lost the race to fill the last
+    // slot. The window is one request wide and closes as soon as the cap is actually full, after
+    // which the check above answers 503 for every address
     if (err?.code === CustomErrorType.SERVICE_UNAVAILABLE) {
       return res.status(503).json({ message: 'forgotPassword.error.sendingPaused' });
     }

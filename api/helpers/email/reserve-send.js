@@ -1,11 +1,5 @@
-const dayjs = require('dayjs');
-const utc = require('dayjs/plugin/utc');
-dayjs.extend(utc);
-
 const ServiceUnavailableError = require('../../errors/serviceUnavailableError');
-
-// Total codes the app may send per rolling 24 hours, kept under gmail's limit of ~500
-const DEFAULT_DAILY_SEND_CAP = 400;
+const { resolveDailyCap, sendWindowStart } = require('../../../utils/email-send-cap');
 
 module.exports = {
   friendlyName: 'Reserve Send',
@@ -30,9 +24,8 @@ module.exports = {
   fn: async ({ userId }, exits) => {
     // Reserve this send first, then count: each request's count includes its own row and every
     // row reserved before it, so parallel requests can't all see room under the cap and overshoot it
-    const dailyCap = Number(process.env.EMAIL_SEND_DAILY_CAP) || DEFAULT_DAILY_SEND_CAP;
-    const windowStart = dayjs.utc().subtract(24, 'hour')
-      .toDate();
+    const dailyCap = resolveDailyCap();
+    const windowStart = sendWindowStart();
     await EmailSend.destroy({ createdAt: { '<': windowStart } });
     const sendLog = await EmailSend.create({ user: userId }).fetch();
     const sentToday = await EmailSend.count({ createdAt: { '>=': windowStart } });

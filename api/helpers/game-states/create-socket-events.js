@@ -1,6 +1,7 @@
 const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
 const { resolveRuleSet } = require('../../../utils/variants');
+const PrivateUserFields = require('../../../utils/PrivateUserFields.json');
 
 module.exports = {
   friendlyName: 'Create Socket Events',
@@ -54,13 +55,12 @@ module.exports = {
       // Flags a card as public, without saying who else has seen it
       const markRevealed = (card) => (revealedIds.has(card.id) ? { ...card, isRevealed: true } : card);
 
-      // Combine game and gamestate users and delete passwords. seenCards is dropped too: it lists the
-      // cards in other players' hands that each player has seen privately. Cards are marked per
-      // perspective below
+      // Combine game and gamestate users, dropping everything private. Spreading a user record
+      // copies its raw properties, so customToJSON does not run here and every private field has
+      // to be omitted explicitly. seenCards is dropped too: it lists the cards in other players'
+      // hands that each player has seen privately. Cards are marked per perspective below
       const players = gameState.players.map(({ seenCards: _seenCards, ...player }, pNum) => {
-        const combined = { ...game[`p${pNum}`], ...player, pNum };
-        delete combined.encryptedPassword;
-        return combined;
+        return _.omit({ ...game[`p${pNum}`], ...player, pNum }, PrivateUserFields);
       });
 
       const currentIndex = game.gameStates.findIndex(gs => gs.id === gameState.id);

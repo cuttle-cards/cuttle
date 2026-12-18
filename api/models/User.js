@@ -5,6 +5,8 @@
  * @docs        :: http://sailsjs.org/#!documentation/models
  */
 
+const PrivateUserFields = require('../../utils/PrivateUserFields.json');
+
 module.exports = {
   attributes: {
     username: {
@@ -70,16 +72,17 @@ module.exports = {
   }, // end attributes
 
   /**
-   * Never serialize the password hash or the user's email. Waterline attaches this as toJSON on
-   * every fetched record, populated ones included, so it covers any user record sent in a
-   * response or socket event -- user records are populated into games and blasted to opponents,
-   * so an email left in here would reach them. A copy made by spreading a record does not keep
-   * it: send only the fields the client needs
+   * Never serialize the fields in PrivateUserFields. Waterline attaches this as toJSON on every
+   * fetched record, populated ones included, so it covers any user record sent in a response or
+   * socket event
+   *
+   * This does NOT cover a copy made by spreading a record, which keeps every raw property --
+   * anywhere that does so must omit PrivateUserFields itself (see create-socket-events.js)
    *
    * The fields stay on the record for the server, so an action that is allowed to return the
    * user their own email reads it off the record and sends it explicitly
    */
   customToJSON: function () {
-    return _.omit(this, [ 'encryptedPassword', 'email', 'promotional' ]);
+    return _.omit(this, PrivateUserFields);
   },
 }; // end exports

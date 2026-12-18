@@ -298,6 +298,31 @@ describe('Password reset', () => {
     }
   });
 
+  it('Answers the same for known and unknown addresses once sending is paused', async () => {
+    const { email } = await withVerifiedEmail('myUser', 'me@example.com');
+    const previousCap = process.env.EMAIL_SEND_DAILY_CAP;
+    process.env.EMAIL_SEND_DAILY_CAP = '1';
+    try {
+      // Fill the shared cap, which a caller can do through accounts they control
+      expect((await requestCode(email)).statusCode).toBe(200);
+
+      // With the quota full, a registered address must not be distinguishable from an unknown
+      // one. Checking the cap only on the path that sends would make the registered address 503
+      // and the unknown one 200
+      const known = await requestCode(email);
+      const unknown = await requestCode('nobody@example.com');
+      expect(known.statusCode).toBe(unknown.statusCode);
+      expect(known.body).toEqual(unknown.body);
+      expect(known.statusCode).toBe(503);
+    } finally {
+      if (previousCap === undefined) {
+        delete process.env.EMAIL_SEND_DAILY_CAP;
+      } else {
+        process.env.EMAIL_SEND_DAILY_CAP = previousCap;
+      }
+    }
+  });
+
   it('Shares the daily cap with the add-email flow', async () => {
     const { email } = await withVerifiedEmail('resettingUser', 'me@example.com');
     // A different account, so this tests the shared cap rather than one user's own cooldown
