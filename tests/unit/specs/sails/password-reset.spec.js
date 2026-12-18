@@ -298,6 +298,32 @@ describe('Password reset', () => {
     }
   });
 
+  it('Signs out other sessions but keeps the one that reset the password', async () => {
+    const { email, userId } = await withVerifiedEmail('myUser', 'me@example.com');
+
+    // Somebody else is already signed in to this account on another device
+    const intruder = request.agent(globalThis.sailsApp);
+    const loggedIn = await intruder.post('/api/user/login')
+      .send({ username: 'myUser', password: PASSWORD });
+    expect(loggedIn.statusCode).toBe(200);
+    expect((await intruder.get('/api/user/status')).body.authenticated).toBe(true);
+
+    // The owner recovers the account from a fresh session
+    const owner = request.agent(globalThis.sailsApp);
+    await owner.post('/api/user/password/forgot').send({ email });
+    const code = await setKnownCode(userId);
+    const verified = await owner.post('/api/user/password/verify-code')
+      .send({ email, code });
+    expect(verified.statusCode).toBe(200);
+    const reset = await owner.post('/api/user/password/reset')
+      .send({ email, resetToken: verified.body.resetToken, password: NEW_PASSWORD });
+    expect(reset.statusCode).toBe(200);
+
+    // The intruder is out, and the owner is still in
+    expect((await intruder.get('/api/user/status')).body.authenticated).toBeFalsy();
+    expect((await owner.get('/api/user/status')).body.authenticated).toBe(true);
+  });
+
   it('Answers the same for known and unknown addresses once sending is paused', async () => {
     const { email } = await withVerifiedEmail('myUser', 'me@example.com');
     const previousCap = process.env.EMAIL_SEND_DAILY_CAP;
