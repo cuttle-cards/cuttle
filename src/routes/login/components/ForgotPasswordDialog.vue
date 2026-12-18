@@ -62,7 +62,7 @@
           <v-btn
             variant="text"
             color="base-light"
-            :disabled="resendCooldown > 0"
+            :disabled="resendCooldown > 0 || loading"
             :loading="loading && resending"
             data-cy="forgot-password-resend"
             @click="resendCode"
@@ -284,20 +284,34 @@ async function sendCode() {
 }
 
 async function resendCode() {
+  // Guard the click path as well as the disabled attribute: a resend landing while a
+  // verification is in flight would replace the code that verification is about to spend
+  if (loading.value) {
+    return;
+  }
   resending.value = true;
   loading.value = true;
   errorMessage.value = '';
+  const startedAs = attempt.value;
   try {
     await requestCode(submittedEmail.value);
   } catch (err) {
+    if (startedAs !== attempt.value) {
+      return;
+    }
     errorMessage.value = errorText(err, 'forgotPassword.error.sendFailed');
   } finally {
-    loading.value = false;
-    resending.value = false;
+    if (startedAs === attempt.value) {
+      loading.value = false;
+      resending.value = false;
+    }
   }
 }
 
 async function verifyCode() {
+  if (loading.value) {
+    return;
+  }
   loading.value = true;
   errorMessage.value = '';
   const startedAs = attempt.value;
@@ -366,8 +380,12 @@ function goBack() {
 
 // Nothing here outlives the dialog: the token especially must not sit around after it closes
 function reset() {
-  // Anything already in flight belongs to the run being torn down
+  // Anything already in flight belongs to the run being torn down. Bumping this makes those
+  // replies no-ops, which also means their `finally` will not clear the flags below -- so the
+  // teardown has to clear them itself or the form comes back permanently disabled
   attempt.value++;
+  loading.value = false;
+  resending.value = false;
   step.value = STEPS.EMAIL;
   email.value = '';
   submittedEmail.value = '';
