@@ -54,10 +54,11 @@ module.exports = {
   reLogin: async function (req, res) {
     try {
       const { username, password } = req.body;
-      const { loggedIn } = req.session;
+      const { loggedIn, usr } = req.session;
       const user = await userAPI.findUserByUsername(username);
-      // Validate password if not logged in -- will error if incorrect
-      if (!loggedIn) {
+      // A session may re-assert the account it already holds without a password. Any other
+      // account needs its password, just as a fresh login does -- will error if incorrect
+      if (!loggedIn || usr !== user.id) {
         await passwordAPI.checkPass(password, user.encryptedPassword);
       }
 

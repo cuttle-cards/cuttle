@@ -26,8 +26,8 @@ module.exports.policies = {
     '*': false,
     signup: [ 'hasValidUsername', 'hasValidPassword', 'hasNoProfanity' ],
     login: [ 'hasValidUsername', 'hasPassword' ],
-    // reLogin does not require password intentionally-- if you are already logged in it will
-    // not require a password to validate the session
+    // reLogin does not require password intentionally-- if you are already logged in as the
+    // requested account it will not require a password to validate the session
     reLogin: [ 'hasValidUsername' ],
     logout: true,
     status: true,
