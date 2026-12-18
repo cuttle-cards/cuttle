@@ -1652,7 +1652,10 @@ first and leaves the board PR as board work only:
   them selectors.
 - **Board.** Replaces the placeholder with the seat-based board below, moving whatever shell the
   two boards share (menu, overlays, dialogs, the unavailable view) up into `GameView` once the
-  three-player board shows what that is.
+  three-player board shows what that is. That includes `GameUnavailableView`: `GameView` shows it
+  whenever there is no game, before choosing a board, so an empty store (a 401, or the moment after
+  `requestSpectateLeave` resets it) never mounts the two-player board for a three-player game, and
+  two-player games stop flashing their unavailable screen when you stop spectating.
 
 **Components are shared by default (decided).** The two boards reuse most of their components,
 and at minimum `GameCard`, `GameDialogs` and `GameOverlays` (with the `MoveChoiceOverlay` and
