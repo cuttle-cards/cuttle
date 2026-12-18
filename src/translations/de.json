@@ -33,6 +33,7 @@
     }
   },
   "login": {
+    "forgotPassword": "Passwort vergessen?",
     "noAccount": "Hast du kein Konto?",
     "haveAccount": "Hast du bereits ein Konto?",
     "confirmPassword": "Passwort bestätigen",
@@ -687,6 +688,34 @@
       "invalidCode": "Dieser Code ist falsch",
       "codeExpired": "Dieser Code ist abgelaufen. Bitte fordere einen neuen an.",
       "noPendingEmail": "Bitte fordere einen neuen Code an"
+    }
+  },
+  "forgotPassword": {
+    "title": "Passwort zurücksetzen",
+    "explanation": "Gib die E-Mail-Adresse deines Kontos ein und wir senden dir einen 6-stelligen Code.",
+    "emailLabel": "E-Mail",
+    "sendCode": "Code senden",
+    "sendCodeIn": "Code senden in {time}",
+    "codeSent": "Falls ein Konto {email} verwendet, haben wir einen 6-stelligen Code gesendet. Gib ihn unten ein.",
+    "verify": "Bestätigen",
+    "resend": "Code erneut senden",
+    "resendIn": "Erneut senden in {time}",
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "choosePassword": "Wähle ein neues Passwort für dein Konto.",
+    "newPassword": "Neues Passwort",
+    "confirmPassword": "Neues Passwort bestätigen",
+    "resetPassword": "Passwort zurücksetzen",
+    "success": "Dein Passwort wurde zurückgesetzt",
+    "error": {
+      "invalidEmail": "Bitte gib eine gültige E-Mail-Adresse ein",
+      "invalidCode": "Dieser Code ist falsch oder abgelaufen",
+      "invalidToken": "Diese Anfrage ist abgelaufen. Bitte beginne von vorn.",
+      "sendFailed": "Wir konnten deinen Code nicht senden. Bitte versuche es später erneut.",
+      "sendingPaused": "Wir können derzeit keine E-Mails senden. Bitte versuche es später erneut.",
+      "resetFailed": "Wir konnten dein Passwort nicht zurücksetzen. Bitte versuche es erneut.",
+      "passwordTooShort": "Das Passwort muss mindestens acht Zeichen enthalten",
+      "passwordsMustMatch": "Passwörter müssen übereinstimmen"
     }
   }
 }

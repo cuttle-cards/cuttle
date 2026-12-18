@@ -33,6 +33,7 @@
     }
   },
   "login": {
+    "forgotPassword": "¿Olvidaste tu contraseña?",
     "noAccount": "¿No tienes una cuenta?",
     "haveAccount": "¿Ya tienes una cuenta?",
     "confirmPassword": "Confirmar contraseña",
@@ -687,6 +688,34 @@
       "invalidCode": "El código es incorrecto",
       "codeExpired": "El código ha expirado. Solicita uno nuevo.",
       "noPendingEmail": "Solicita un nuevo código"
+    }
+  },
+  "forgotPassword": {
+    "title": "Restablecer tu contraseña",
+    "explanation": "Introduce el correo de tu cuenta y te enviaremos un código de 6 dígitos.",
+    "emailLabel": "Correo electrónico",
+    "sendCode": "Enviar código",
+    "sendCodeIn": "Enviar código en {time}",
+    "codeSent": "Si una cuenta usa {email}, le enviamos un código de 6 dígitos. Introdúcelo abajo.",
+    "verify": "Verificar",
+    "resend": "Reenviar código",
+    "resendIn": "Reenviar en {time}",
+    "back": "Atrás",
+    "cancel": "Cancelar",
+    "choosePassword": "Elige una nueva contraseña para tu cuenta.",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Confirmar nueva contraseña",
+    "resetPassword": "Restablecer contraseña",
+    "success": "Tu contraseña ha sido restablecida",
+    "error": {
+      "invalidEmail": "Introduce un correo electrónico válido",
+      "invalidCode": "Ese código es incorrecto o ha caducado",
+      "invalidToken": "Esa solicitud ha caducado. Vuelve a empezar.",
+      "sendFailed": "No pudimos enviar tu código. Inténtalo de nuevo más tarde.",
+      "sendingPaused": "No podemos enviar correos ahora mismo. Inténtalo de nuevo más tarde.",
+      "resetFailed": "No pudimos restablecer tu contraseña. Inténtalo de nuevo.",
+      "passwordTooShort": "La contraseña debe contener al menos ocho caracteres",
+      "passwordsMustMatch": "Las contraseñas deben coincidir"
     }
   }
 }

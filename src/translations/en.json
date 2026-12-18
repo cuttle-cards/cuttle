@@ -33,6 +33,7 @@
     }
   },
   "login": {
+    "forgotPassword": "Forgot password?",
     "noAccount": "Don't have an account?",
     "haveAccount": "Already have an account?",
     "confirmPassword": "Confirm Password",
@@ -688,6 +689,34 @@
       "invalidCode": "That code is incorrect",
       "codeExpired": "That code has expired. Please request a new one.",
       "noPendingEmail": "Please request a new code"
+    }
+  },
+  "forgotPassword": {
+    "title": "Reset Your Password",
+    "explanation": "Enter the email on your account and we'll send you a 6 digit code.",
+    "emailLabel": "Email",
+    "sendCode": "Send Code",
+    "sendCodeIn": "Send code in {time}",
+    "codeSent": "If an account uses {email}, we sent it a 6 digit code. Enter it below.",
+    "verify": "Verify",
+    "resend": "Resend Code",
+    "resendIn": "Resend in {time}",
+    "back": "Back",
+    "cancel": "Cancel",
+    "choosePassword": "Choose a new password for your account.",
+    "newPassword": "New Password",
+    "confirmPassword": "Confirm New Password",
+    "resetPassword": "Reset Password",
+    "success": "Your password has been reset",
+    "error": {
+      "invalidEmail": "Please enter a valid email",
+      "invalidCode": "That code is incorrect or has expired",
+      "invalidToken": "That request has expired. Please start again.",
+      "sendFailed": "We couldn't send your code. Please try again later.",
+      "sendingPaused": "We can't send emails right now. Please try again later.",
+      "resetFailed": "We couldn't reset your password. Please try again.",
+      "passwordTooShort": "Password must contain at least eight characters",
+      "passwordsMustMatch": "Passwords must match"
     }
   }
 }
