@@ -11,10 +11,6 @@ const COPY = {
     subject: 'Your Cuttle password reset code',
     purpose: 'password reset code',
   },
-  [PendingAuthType.USERNAME]: {
-    subject: 'Your Cuttle username change code',
-    purpose: 'username change code',
-  },
 };
 
 module.exports = {

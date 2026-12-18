@@ -212,8 +212,9 @@ describe('Password reset', () => {
     const { userId, email } = await withVerifiedEmail('myUser', 'me@example.com');
     await PendingAuthChange.create({
       user: userId,
-      pendingAuthType: PendingAuthType.USERNAME,
-      payload: { username: 'newName' },
+      pendingAuthType: PendingAuthType.EMAIL,
+      email: 'other@example.com',
+      promotional: true,
       code: sails.helpers.email.hashVerificationCode('999999'),
       codeExpiresAt: dayjs.utc().add(10, 'minute')
         .toDate(),
@@ -223,18 +224,20 @@ describe('Password reset', () => {
 
     const pending = await PendingAuthChange.findOne({ user: userId });
     expect(pending.pendingAuthType).toBe(PendingAuthType.PASSWORD);
-    expect(pending.payload).toEqual({});
-    // One row per user: the username change was replaced, not kept alongside
+    // The staged address and its opt-in went with the change they belonged to
+    expect(pending.email).toBe(email);
+    expect(pending.promotional).toBe(false);
+    // One row per user: the email change was replaced, not kept alongside
     expect(await PendingAuthChange.count({})).toBe(1);
-    // The username change's code is dead
+    // The email change's code is dead
     expect((await verifyCode(email, '999999')).statusCode).toBe(400);
   });
 
   it('Does not let a token for another type reset a password', async () => {
     const { userId, email } = await withVerifiedEmail('myUser', 'me@example.com');
     const resetToken = await tokenFor(userId, email);
-    // The same row, now carrying a username change rather than a password reset
-    await PendingAuthChange.updateOne({ user: userId }).set({ pendingAuthType: PendingAuthType.USERNAME });
+    // The same row, now carrying an email change rather than a password reset
+    await PendingAuthChange.updateOne({ user: userId }).set({ pendingAuthType: PendingAuthType.EMAIL });
 
     const res = await reset(email, resetToken, NEW_PASSWORD);
     expect(res.statusCode).toBe(400);

@@ -14,7 +14,7 @@ module.exports = {
 
   extendedDescription:
     'Single use: the row is destroyed as the token is accepted, so the same token can never '
-    + 'apply a change twice. The caller applies the returned payload.',
+    + 'apply a change twice. The caller applies the returned values.',
 
   inputs: {
     userId: {
@@ -61,6 +61,6 @@ module.exports = {
       throw invalid();
     }
 
-    return exits.success(spent.payload);
+    return exits.success({ email: spent.email, promotional: spent.promotional });
   },
 };

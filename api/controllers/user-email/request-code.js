@@ -17,12 +17,12 @@ module.exports = async function (req, res) {
 
     // Staged on the pending change, so abandoning verification leaves the stored email and
     // opt-in alone
-    const { retryAfter } = await sails.helpers.pendingAuthChanges.requestCode(
+    const { retryAfter } = await sails.helpers.pendingAuthChanges.requestCode.with({
       userId,
-      PendingAuthType.EMAIL,
+      pendingAuthType: PendingAuthType.EMAIL,
       email,
-      { email, promotional },
-    );
+      promotional,
+    });
 
     return res.ok({ retryAfter });
   } catch (err) {

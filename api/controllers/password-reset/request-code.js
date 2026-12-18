@@ -22,13 +22,12 @@ module.exports = async function (req, res) {
     if (user) {
       // detachSend: this endpoint answers identically for every address, and waiting for
       // delivery would undo that by making a registered address measurably slower
-      await sails.helpers.pendingAuthChanges.requestCode(
-        user.id,
-        PendingAuthType.PASSWORD,
+      await sails.helpers.pendingAuthChanges.requestCode.with({
+        userId: user.id,
+        pendingAuthType: PendingAuthType.PASSWORD,
         email,
-        {},
-        true,
-      );
+        detachSend: true,
+      });
     }
   } catch (err) {
     // Backstop for a request that passed the check above and then lost the race to fill the last

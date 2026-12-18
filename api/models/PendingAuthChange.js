@@ -9,8 +9,7 @@
  *                 itself. Both secrets are stored as sha256 hashes, never in plain text
  *
  *                 PendingAuthType.PASSWORD backs the forgotten-password flow and EMAIL backs adding
- *                 or changing a verified email, whose settled values live on User. USERNAME is
- *                 reserved for a username change and is not wired up yet
+ *                 or changing a verified email, whose settled values live on User
  * @docs        :: http://sailsjs.org/#!documentation/concepts/Models
  */
 const PendingAuthType = require('../../utils/PendingAuthType.json');
@@ -27,8 +26,8 @@ module.exports = {
       unique: true,
     },
     /**
-     * Which change `code`, `payload` and `token` belong to. Verifying and consuming both check
-     * it, so a token minted for one change can't be spent on another
+     * Which change `code` and `token` belong to. Verifying and consuming both check it, so a
+     * token minted for one change can't be spent on another
      */
     pendingAuthType: {
       type: 'string',
@@ -36,12 +35,21 @@ module.exports = {
       isIn: Object.values(PendingAuthType),
     },
     /**
-     * The staged change, applied only once the token is consumed
-     * @value {} for PASSWORD, which carries its new password on the final request instead
+     * The address this change concerns: the one being verified for EMAIL, and the one the code
+     * was sent to for PASSWORD, which carries its new password on the final request instead
      */
-    payload: {
-      type: 'json',
-      defaultsTo: {},
+    email: {
+      type: 'string',
+      allowNull: true,
+      isEmail: true,
+    },
+    /**
+     * Staged with the address for EMAIL, so an unverified request cannot change the setting.
+     * Unused by PASSWORD
+     */
+    promotional: {
+      type: 'boolean',
+      defaultsTo: false,
     },
     /**
      * sha256 hash of the 6 digit code emailed to the user

@@ -60,7 +60,7 @@ describe('User preferred email', () => {
     const spy = vi.spyOn(sails.helpers.pendingAuthChanges, 'verifyCode')
       .mockImplementation(async (...args) => {
         await PendingAuthChange.updateOne({ user: userId })
-          .set({ payload: { email: 'second@example.com', promotional: true } });
+          .set({ email: 'second@example.com', promotional: true });
         return realVerifyCode(...args);
       });
 
@@ -102,7 +102,8 @@ describe('User preferred email', () => {
 
     expect((await User.findOne({ id: userId })).email).toBeNull();
     const pending = await PendingAuthChange.findOne({ user: userId });
-    expect(pending.payload).toEqual({ email: 'me@example.com', promotional: true });
+    expect(pending.email).toBe('me@example.com');
+    expect(pending.promotional).toBe(true);
     expect(pending.code).toMatch(/^[a-f0-9]{64}$/);
 
     const code = await setKnownCode(userId);
@@ -127,7 +128,7 @@ describe('User preferred email', () => {
 
     const rows = await PendingAuthChange.find({ user: userId });
     expect(rows).toHaveLength(1);
-    expect(rows[0].payload.email).toBe('second@example.com');
+    expect(rows[0].email).toBe('second@example.com');
   });
 
   it('Rate limits code requests', async () => {

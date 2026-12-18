@@ -33,13 +33,13 @@ module.exports = {
     },
     email: {
       type: 'string',
-      description: 'Address the code is sent to',
+      description: 'Address the code is sent to, and the address the change concerns',
       required: true,
     },
-    payload: {
-      type: 'json',
-      description: 'The staged change, applied when the token is consumed',
-      defaultsTo: {},
+    promotional: {
+      type: 'boolean',
+      defaultsTo: false,
+      description: 'Staged alongside the address for EMAIL, applied when the token is consumed',
     },
     detachSend: {
       type: 'boolean',
@@ -52,7 +52,7 @@ module.exports = {
     },
   },
 
-  fn: async ({ userId, pendingAuthType, email, payload, detachSend }, exits) => {
+  fn: async ({ userId, pendingAuthType, email, promotional, detachSend }, exits) => {
     const existing = await PendingAuthChange.findOne({ user: userId });
 
     // Limit how often this user can request a code. The error says how long is left so a caller
@@ -73,7 +73,8 @@ module.exports = {
       .padStart(6, '0');
     const updates = {
       pendingAuthType,
-      payload,
+      email,
+      promotional,
       code: sails.helpers.email.hashVerificationCode(code),
       codeExpiresAt: now.add(CODE_TTL_MINUTES, 'minute').toDate(),
       codeSentAt: now.toDate(),

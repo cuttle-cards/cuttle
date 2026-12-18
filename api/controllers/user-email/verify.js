@@ -23,7 +23,7 @@ module.exports = async function (req, res) {
     if (!pending || pending.pendingAuthType !== PendingAuthType.EMAIL) {
       return res.badRequest({ message: 'emailPreference.error.noPendingEmail' });
     }
-    const requested = pending.payload?.email;
+    const requested = pending.email;
 
     const token = await sails.helpers.pendingAuthChanges.verifyCode(userId, PendingAuthType.EMAIL, code);
 
@@ -35,7 +35,7 @@ module.exports = async function (req, res) {
     }
 
     // Verifying is the whole change for this flow, so the token is spent straight away. The
-    // payload comes back from the row the token was actually spent against, which is the only
+    // values come back from the row the token was actually spent against, which is the only
     // address this code authorizes -- the read above can be stale if a parallel request replaced
     // the pending change in between, and saving that would verify an address nobody proved
     const spent = await sails.helpers.pendingAuthChanges.consumeToken(userId, PendingAuthType.EMAIL, token);
