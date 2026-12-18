@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jack and scuttle detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Changa:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.board{background:#3A2416 url(/_blob/1e7aecaf728e0ac0ea61f2a72de8a01b) center/cover no-repeat;text-shadow:0 1px 3px rgba(0,0,0,0.75)}
+</style>
+</helmet>
+<div class="board" style="width: 920px; height: 470px; box-sizing: border-box; padding: 28px; display: flex; flex-direction: column; gap: 16px; color: #FFFFFF; font-family: Changa, sans-serif; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 24px; font-weight: 700">Jacks on a point card</span>
+<span style="font-size: 14px">Same as 1v1: each Jack is a half-size card on the top-right corner; more Jacks stack downward. No owner label: a steal animates from the old owner.</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 32px; padding: 14px 18px; border-radius: 14px; background: rgba(0, 0, 0, 0.4)">
+<div style="width: 170px; flex: none; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 700">{{r.title}}</span>
+<span style="font-size: 13px; opacity: 0.85">{{r.sub}}</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; width: 130px">
+<div style="position: relative; flex: none">
+<dc-import name="Card" c="{{ten}}" px="{{r.px}}" hint-size="60px,84px"></dc-import>
+<div style="position: absolute; top: 0; right: -3px; display: flex; flex-direction: column; align-items: flex-end">
+<dc-import name="Card" c="{{js}}" px="{{r.half}}" hint-size="30px,42px"></dc-import>
+</div>
+</div>
+<span style="font-size: 13px">One Jack</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; width: 130px">
+<div style="position: relative; flex: none">
+<dc-import name="Card" c="{{ten}}" px="{{r.px}}" hint-size="60px,84px"></dc-import>
+<div style="position: absolute; top: 0; right: -3px; display: flex; flex-direction: column; align-items: flex-end">
+<dc-import name="Card" c="{{js}}" px="{{r.half}}" hint-size="30px,42px"></dc-import>
+<dc-import name="Card" c="{{jd}}" px="{{r.half}}" hint-size="30px,42px"></dc-import>
+</div>
+</div>
+<span style="font-size: 13px">Two Jacks (stolen back)</span>
+</div>
+<div style="width: 1px; align-self: stretch; background: rgba(255, 255, 255, 0.25)"></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; width: 150px">
+<div style="position: relative; flex: none; margin-top: {{r.scTop}}px">
+<dc-import name="Card" c="{{ten}}" px="{{r.px}}" hint-size="60px,84px"></dc-import>
+<div style="position: absolute; left: {{r.scLeft}}px; top: -{{r.scTop}}px"><dc-import name="Card" c="{{nine}}" px="{{r.scPx}}" hint-size="57px,80px"></dc-import></div>
+</div>
+<span style="font-size: 13px; opacity: 0.85">1v1 scuttle, for contrast</span>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":920,"height":470}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      ten: { r: '10', s: '♦' },
+      js: { r: 'J', s: '♠' },
+      jd: { r: 'J', s: '♦' },
+      nine: { r: '9', s: '♥' },
+      rows: [
+        { title: 'Desktop and phone', sub: 'Opponent fields on A and C2: 60px cards, 30px Jacks', px: 60, half: 30, scPx: 57, scLeft: 12, scTop: 26 },
+        { title: 'Tablet', sub: 'A at 1024px: 46px cards, 23px Jacks', px: 46, half: 23, scPx: 44, scLeft: 9, scTop: 20 },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

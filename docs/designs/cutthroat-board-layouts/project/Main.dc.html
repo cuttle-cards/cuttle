@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Split top board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Changa:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#4DD0E1}a:hover{color:#B2EBF2}
+.board{background:#3A2416 url(/_blob/1e7aecaf728e0ac0ea61f2a72de8a01b) center/cover no-repeat;text-shadow:0 1px 3px rgba(0,0,0,0.75)}
+</style>
+</helmet>
+<div class="board" style="width: {{w}}px; height: {{h}}px; box-sizing: border-box; padding: {{pad}}px; display: grid; grid-template-columns: {{cols}}; gap: {{pad}}px; color: #FFFFFF; font-family: Changa, sans-serif; overflow: hidden">
+
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<dc-import name="Card" c="{{deckBack}}" size="{{pileSize}}" hint-size="72px,100px"></dc-import>
+<span style="font-size: 13px; opacity: 0.8">Deck · {{deckCount}}</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+<dc-import name="Card" c="{{scrapTop}}" size="{{pileSize}}" hint-size="72px,100px"></dc-import>
+<span style="font-size: 13px; opacity: 0.8">Scrap · {{scrapCount}}</span>
+</div>
+<sc-if value="{{dense}}" hint-placeholder-val="{{false}}">
+<div style="padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.4); font-size: 12px">History</div>
+</sc-if>
+</div>
+
+<div style="min-width: 0; display: flex; flex-direction: column; gap: {{pad}}px">
+<div style="display: flex; gap: {{pad}}px">
+<sc-for list="{{opps}}" as="o" hint-placeholder-count="2">
+<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(0, 0, 0, 0.38); border: 2px solid {{o.color}}">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 12px; height: 12px; border-radius: 50%; background: {{o.color}}"></div>
+<span style="font-size: 18px; font-weight: 600">{{o.name}}</span>
+<span style="font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35); opacity: 0.8">{{o.seat}}</span>
+<div style="flex-grow: 1"></div>
+<span style="font-size: 12px; opacity: 0.7">{{o.kingNote}}</span>
+<div style="display: flex; align-items: baseline; gap: 6px; font-size: 12px">
+<span style="opacity: 0.7">POINTS</span><b style="font-size: 20px">{{o.pts}}</b>
+<span style="opacity: 0.7">GOAL</span><b style="font-size: 20px">{{o.goal}}</b>
+</div>
+</div>
+<div style="display: flex; gap: 5px; flex-wrap: wrap; padding-top: 4px">
+<sc-for list="{{o.hand}}" as="hc" hint-placeholder-count="5">
+<dc-import name="Card" c="{{hc.c}}" size="{{hc.sz}}" hint-size="46px,64px"></dc-import>
+</sc-for>
+</div>
+<div style="display: flex; gap: 16px; align-items: flex-start; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.12)">
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{o.points}}" as="p" hint-placeholder-count="2">
+<div style="position: relative; flex: none">
+<dc-import name="Card" c="{{p.card}}" size="{{p.sz}}" hint-size="60px,84px"></dc-import>
+<div style="position: absolute; top: 0; right: -3px; display: flex; flex-direction: column; align-items: flex-end">
+<sc-for list="{{p.jacks}}" as="j" hint-placeholder-count="1">
+<dc-import name="Card" c="{{j}}" px="{{p.jpx}}" hint-size="30px,42px"></dc-import>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="width: 1px; align-self: stretch; background: rgba(255, 255, 255, 0.25)"></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{o.face}}" as="f" hint-placeholder-count="1">
+<dc-import name="Card" c="{{f.c}}" size="{{f.sz}}" hint-size="60px,84px"></dc-import>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="flex-grow: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px dashed rgba(255, 255, 255, 0.2); padding-top: 12px">
+<div style="display: flex; gap: 20px; align-items: flex-start">
+<div style="display: flex; gap: 8px">
+<sc-for list="{{you.points}}" as="p" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 3px">
+<div style="position: relative"><dc-import name="Card" c="{{p.card}}" size="{{p.sz}}" hint-size="60px,84px"></dc-import></div>
+</div>
+</sc-for>
+</div>
+<div style="width: 1px; align-self: stretch; background: rgba(255, 255, 255, 0.25)"></div>
+<div style="width: 60px; align-self: stretch; display: flex; align-items: center; justify-content: center; border-radius: 7px; border: 1px dashed rgba(255, 255, 255, 0.3); font-size: 11px; opacity: 0.6">Royals</div>
+</div>
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #E1306C"></div>
+<span style="font-size: 18px; font-weight: 600">You</span>
+<div style="display: flex; align-items: baseline; gap: 6px; font-size: 12px">
+<span style="opacity: 0.7">POINTS</span><b style="font-size: 20px">{{you.pts}}</b>
+<span style="opacity: 0.7">GOAL</span><b style="font-size: 20px">{{you.goal}}</b>
+</div>
+<span style="padding: 3px 12px; border-radius: 999px; background: #E1306C; font-size: 13px; font-weight: 600">Your turn</span>
+<span style="display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(197, 163, 255, 0.2); border: 1px solid #C5A3FF; font-size: 12px">
+<span style="width: 14px; height: 14px; border-radius: 50%; background: #C5A3FF; color: #111111; font-size: 9px; font-weight: 700; line-height: 14px; text-align: center">B</span>
+Ben's Glasses see your hand
+</span>
+</div>
+<div style="display: flex; gap: 10px; padding-bottom: 8px">
+<sc-for list="{{you.hand}}" as="hc" hint-placeholder-count="6">
+<dc-import name="Card" c="{{hc.c}}" size="{{hc.sz}}" hint-size="72px,100px"></dc-import>
+</sc-for>
+</div>
+</div>
+</div>
+
+<sc-if value="{{notDense}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: rgba(241, 200, 160, 0.65); color: #111111">
+<span style="font-size: 16px; font-weight: 700">History</span>
+<sc-for list="{{log}}" as="line" hint-placeholder-count="6">
+<span style="font-size: 13px; line-height: 1.3; padding-bottom: 6px; border-bottom: 1px solid rgba(0, 0, 0, 0.12)">{{line}}</span>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":null},"h":{"editor":null},"dense":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  scenario() {
+    const SUIT = { H: '♥', D: '♦', C: '♣', S: '♠' };
+    const SEAT = { you: { name: 'You', color: '#E1306C', i: 'Y' }, ana: { name: 'Ana', color: '#4DD0E1', i: 'A' }, ben: { name: 'Ben', color: '#C5A3FF', i: 'B' } };
+    const by = (...xs) => xs.map((x) => ({ i: SEAT[x].i, color: SEAT[x].color, name: SEAT[x].name }));
+    const c = (id, o) => {
+      if (id === 'X') return Object.assign({ r: 'JK', s: '', pip: '★', col: '#6A1B9A', joker: true }, o);
+      const r = id.slice(0, -1);
+      const s = id.slice(-1);
+      return Object.assign({ r: r === 'T' ? '10' : r, s: SUIT[s], pip: SUIT[s], col: s === 'H' || s === 'D' ? '#C62828' : '#1B1B1B' }, o);
+    };
+    const b = { hidden: true };
+    const pt = (card, jack) => ({ card, jacks: jack ? [jack] : [] });
+    const ana = Object.assign({}, SEAT.ana, { seat: 'p1 · next', pts: 7, goal: 9, kingNote: '1 King', hand: [b, b, c('7D', { eye: true }), b, b], points: [pt(c('4H')), pt(c('3S'))], face: [c('KC')] });
+    const ben = Object.assign({}, SEAT.ben, { seat: 'p2', pts: 10, goal: 14, kingNote: 'No Kings', hand: [b, b, b, b], points: [pt(c('TD'), c('JS'))], face: [c('QH'), c('8S', { glasses: true })] });
+    const known = by('ben');
+    const you = Object.assign({}, SEAT.you, { pts: 11, goal: 14, hand: [c('2H', { known }), c('4S', { known }), c('JD', { known }), c('9H', { known }), c('AC', { eye: true }), c('X', { known })], points: [pt(c('9C')), pt(c('2C'))], face: [] });
+    const log = ['Ana played 4♥ for points', 'Ben stole your 10♦ with J♠', 'You played 2♣ for points', 'Ana played K♣ as a Royal', 'Ben played 8♠ as Glasses', 'Your turn'];
+    return { ana, ben, you, log, deckBack: b, deckCount: 21, scrapTop: c('6C'), scrapCount: 9 };
+  }
+  renderVals() {
+    const dense = !!this.props.dense;
+    const D = this.scenario();
+    // Jacks sit half-size on the point card's top-right corner and stack downward, as in 1v1.
+    const HALF = { lg: 36, md: 30, sm: 23, xs: 15 };
+    const P = (p, sz) => Object.assign({}, p, { sz, jpx: HALF[sz] });
+    const oh = dense ? 'xs' : 'sm';
+    const of = dense ? 'sm' : 'md';
+    const yf = dense ? 'sm' : 'md';
+    const yh = dense ? 'md' : 'lg';
+    const seat = (o) => Object.assign({}, o, {
+      hand: o.hand.map((h) => ({ c: h, sz: oh })),
+      points: o.points.map((p) => P(p, of)),
+      face: o.face.map((f) => ({ c: f, sz: of })),
+    });
+    return {
+      w: this.props.w ?? 1440,
+      h: this.props.h ?? 900,
+      dense,
+      notDense: !dense,
+      pad: dense ? 12 : 16,
+      cols: dense ? '96px minmax(0, 1fr)' : '150px minmax(0, 1fr) 260px',
+      pileSize: dense ? 'md' : 'lg',
+      opps: [seat(D.ana), seat(D.ben)],
+      you: Object.assign({}, D.you, { hand: D.you.hand.map((h) => ({ c: h, sz: yh })), points: D.you.points.map((p) => P(p, yf)) }),
+      log: D.log,
+      deckBack: D.deckBack,
+      deckCount: D.deckCount,
+      scrapTop: D.scrapTop,
+      scrapCount: D.scrapCount,
+    };
+  }
+}
+</script>
+</body>
+</html>

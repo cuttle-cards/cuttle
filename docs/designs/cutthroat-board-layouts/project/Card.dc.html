@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Changa:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; flex: none; box-sizing: border-box; width: {{w}}px; height: {{h}}px; border-radius: {{rad}}px; box-shadow: {{ring}}; font-family: Changa, sans-serif">
+<img src="{{src}}" alt="{{alt}}" style="display: block; width: 100%; height: 100%; object-fit: contain; border-radius: {{rad}}px">
+<sc-if value="{{showEye}}" hint-placeholder-val="{{false}}">
+<div title="{{eyeTip}}" style="position: absolute; top: {{eyeInset}}px; right: {{eyeInset}}px; width: {{eyeBox}}px; height: {{eyeBox}}px; border-radius: 50%; background: {{eyeDisc}}; display: flex; align-items: center; justify-content: center">
+<svg width="{{eyeGlyph}}" height="{{eyeGlyph}}" viewBox="0 0 24 24"><path d="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z" fill="#4A2416"></path></svg>
+<sc-if value="{{hasKnown}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; right: {{badgeOff}}px; bottom: {{badgeOff}}px; width: {{badge}}px; height: {{badge}}px; box-sizing: border-box; border-radius: 50%; background: {{knownColor}}; border: 1px solid #FFF4D7; color: #4A2416; font-size: {{badgeFs}}px; font-weight: 700; line-height: {{badgeLh}}px; text-align: center; text-shadow: none">{{knownLetter}}</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"c":{"editor":null},"size":{"editor":"enum","options":["lg","md","sm","xs"],"default":"lg"},"px":{"editor":null},"$preview":{"width":72,"height":100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const IMG = {
+      back: '/_blob/506927da7f3bfec0057e8dc0893bcc06',
+      glassesS: '/_blob/846903c760edf128eec508cdc6cf07c0',
+      JK: '/_blob/caa695fdf3c5bc9dd3016c68892a2842',
+      '2C': '/_blob/118427af604e64d31d7f33067fd37087',
+      '2H': '/_blob/ba65dbe7af6078baa9c050893dcafa5b',
+      '3S': '/_blob/8a4e8eee36cac74165173a81b0025560',
+      '4H': '/_blob/1cd519a558f5e8fd6c068aa730905f8f',
+      '4S': '/_blob/e2ec140de7e7a8b94a90626683a87e9b',
+      '6C': '/_blob/1e7116fd0bbe787ac79da0902f7f6e80',
+      '7D': '/_blob/ac51251dc8e66454eb21185c6219af03',
+      '8S': '/_blob/c507836014a519965b0b3a1f81ffed3f',
+      '9C': '/_blob/c71846f81dcfa2e7fc733a92212334d2',
+      '9H': '/_blob/e1fa715bbca035924eb0afef5f15a72e',
+      AC: '/_blob/4ea83f9830ae5f4a8d210fe69a19f563',
+      JD: '/_blob/2ed2d15dedbf2c293396e0b83451bd75',
+      JS: '/_blob/6cc5fa35b5ac06bb51605895018fefa4',
+      KC: '/_blob/903f824d48d998c8a913442d1aa7b170',
+      QH: '/_blob/6a6d49d3b02e8da80e42ed073b97947e',
+      TD: '/_blob/fc4630c7b4bdd290027b647cf2224791',
+    };
+    const LETTER = { '♥': 'H', '♦': 'D', '♣': 'C', '♠': 'S' };
+    const c = this.props.c || { r: '2', s: '♥', known: [{ i: 'B', color: '#C5A3FF', name: 'Ben' }] };
+    const D = { lg: [72, 100], md: [60, 84], sm: [46, 64], xs: [30, 42] };
+    const d = this.props.px ? [Number(this.props.px), Math.round(Number(this.props.px) * 1.4)] : (D[this.props.size || 'lg'] || D.lg);
+    const back = !!c.hidden;
+    const key = c.joker ? 'JK' : (c.r === '10' ? 'T' : c.r) + (LETTER[c.s] || '');
+    const glasses = !!c.glasses && !back;
+    const w = glasses ? d[1] : d[0];
+    const h = glasses ? Math.round(d[1] * 0.714) : d[1];
+    // One eye, top right inside the card as in 1v1. Public: dark eye on a cream disc (today's 1v1 icon).
+    // Private: in three-player only one other player can know it, so the disc takes that player's colour and their initial.
+    const known = c.known || [];
+    const viewer = known[0];
+    const box = Math.max(12, Math.min(22, Math.round(d[0] * 0.28)));
+    const badge = Math.max(8, Math.round(box * 0.6));
+    return {
+      showEye: !!c.eye || !!viewer,
+      eyeTip: viewer ? viewer.name + ' can see this card' : 'Everyone can see this card',
+      eyeDisc: viewer ? viewer.color : '#FFF4D7',
+      eyeBox: box,
+      eyeGlyph: Math.round(box * 0.78),
+      eyeInset: Math.round(box * 0.18),
+      badge, badgeFs: Math.round(badge * 0.62), badgeLh: badge - 2, badgeOff: -Math.round(badge * 0.35),
+      knownColor: viewer ? viewer.color : '#FFF4D7',
+      knownLetter: viewer ? viewer.i : '',
+      hasKnown: !!viewer,
+      w, h, rad: w > 40 ? 7 : 4,
+      src: back ? IMG.back : (glasses ? IMG.glassesS : (IMG[key] || IMG.back)),
+      alt: back ? 'Face-down card' : (c.joker ? 'Joker' : c.r + c.s),
+      ring: c.target ? '0 0 0 3px #43B16C, 0 0 14px 4px rgba(67, 177, 108, 0.85)' : '0 2px 6px rgba(0, 0, 0, 0.45)',
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1569,9 +1569,68 @@ one opponent decline to counter before the last in line resolves.
 
 ##### 4a-3. Seat-based board
 
-The board component, chosen for three-player games. Its layout is still open: candidate layouts
-for desktop, tablet and phone have been mocked up, and phone needs a different arrangement from
-the larger screens, since two readable opponent fields do not fit side by side at 390px.
+The board component, chosen for three-player games.
+
+**Layout (decided): stacked strips.** The design is in
+[`docs/designs/cutthroat-board-layouts/project/`](designs/cutthroat-board-layouts/project/). Its
+Final page has two boards: `StackedDesktopOrange.dc.html` (desktop, 1440×900) and
+`PhoneStackedOrange.dc.html` (phone, 390×844). The other boards are the explorations that led to it
+(split top, flanking, angled seats, seat tabs and others), kept for comparison, and `canvas.json`
+holds the design notes behind each choice. The files are the design tool's source. They need its
+runtime (`support.js`) and its hosted card art to render, so read them as reference for structure,
+sizes and colours.
+
+Each opponent is one full-width strip, and both are always visible, so one design carries from
+desktop to phone. Phone needs no separate arrangement: two readable opponent fields side by side
+don't fit at 390px, but two stacked strips do.
+
+- **Desktop.** A board column and a 260px History rail, under a top bar with the spectator count
+  and settings. Opponent strips come first, `opponents[0]` (next clockwise) on top. Each strip has
+  a translucent black panel with a 5px left border in the seat's colour, and reads left to right:
+  - a 170px identity column: a seat-colour dot, the username, a `next`/`prev` chip, and the score
+    as `points / goal points` with the goal info button;
+  - `HAND · n`: every hand card at 60px, backs face down and revealed cards face up;
+  - `POINTS` at 90px, with each point card's Jacks half-size (45px) on its top-right corner,
+    stacking downward;
+  - `ROYALS` at 90px.
+
+  Deck (130px tall, with its count) and scrap (90px, with its count and View) sit centred on one
+  row below the strips. Your panel fills the bottom: identity (your dot, `You`, the turn chip,
+  score and goal, and a line naming whose Glasses see your hand), `POINTS` at 70px and `ROYALS`
+  (a dashed "None yet" slot when empty), then your hand centred below at 84px. Next to a 5-card
+  hand an opponent strip has room for about five 90px field cards; a bigger field needs smaller
+  cards or a second row.
+- **Phone.** One column. The top bar adds a History button, which opens History as a drawer, in
+  place of the rail. Each opponent strip has a header row (name, seat, `points/goal`), a hand row
+  of 46px cards with `n in hand`, and a field row of 60px point cards (30px Jacks), a divider,
+  then 60px Royals. Deck (100px) and scrap (68px) share a row. Your panel docks to the bottom edge
+  at full width with rounded top corners: your points (50px) and a Royals slot, your identity
+  line, then your hand at 50px. The strips fill 844px with little to spare, so a long field
+  scrolls sideways within its strip.
+- **Tablet** has no final board. Unless decided otherwise, it uses the desktop strips with History
+  as the phone's drawer, and card sizes step down to fit.
+- **Your turn.** Your panel takes today's 1v1 turn treatment (the `.my-turn` orange gradient and
+  green border and glow) while it is your turn, with a dark green `Your turn` chip. The design
+  shows your turn; at other times the panel is plain like the opponents'.
+
+**Seat colours (decided).** Each player's panel is marked with their seat colour: you `#E1306C`
+(pink), the next seat `#4DD0E1` (cyan) and the previous seat `#C5A3FF` (violet). Violet replaced an
+earlier orange, which disappeared against the wood. Valid targets use the existing green ring
+(`#43B16C` with glow), which none of the seat colours conflict with. The same colours mark who
+knows a card (4a-5).
+
+**Card visibility (decided, for 4a-5).** The eye stays at the top right inside the card, as in
+1v1. A card everyone knows shows today's dark eye on a cream disc. A card only one other player
+knows shows the same eye on a disc in that player's seat colour, with their initial, and a tooltip
+naming them. In three-player only one other player can know a private card: once both people who
+don't hold it know it, everyone does. So one colour and one initial always suffices.
+
+**Jacks.** As in 1v1, a stolen point card shows only its Jack, half-size on its top-right corner,
+with no "from" label: which strip the card sits in says who controls it, and the steal animation
+shows where it came from.
+
+The design also has a phone Four picker as a bottom sheet (`PhoneFour.dc.html`), an exploration
+that 4a-4 can start from.
 
 **Delivered as two PRs: a scaffold, then the board.** The scaffold needs no layout, so it lands
 first and leaves the board PR as board work only:
@@ -1630,9 +1689,11 @@ seat. Each seat shows its own score against its own goal, from the rule set.
 
 **Acceptance criteria:** the existing suite passes unchanged; three-player e2e specs jack, scuttle,
 Two and Nine a card on each opponent's board, including one protected by a Queen; jacks show
-their owner; each seat shows its score and goal.
+their owner; each seat shows its score and goal in its seat colour; the board follows the
+stacked-strips design at desktop (1440×900) and phone (390×844) widths, with your hand and both
+opponents' strips on screen without scrolling the page.
 
-**Depends on:** 4a-1, 4a-2, and a layout decision.
+**Depends on:** 4a-1, 4a-2 and the scaffold PR. The layout is decided (above).
 
 ##### 4a-4. Four target picker and counter flow
 

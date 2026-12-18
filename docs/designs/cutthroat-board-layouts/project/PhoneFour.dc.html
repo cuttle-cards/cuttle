@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Four target picker, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Changa:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; font-family: Changa, sans-serif">
+<dc-import name="PhoneStrips" hint-size="390px,844px"></dc-import>
+<div style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45)"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 16px 24px; border-radius: 20px 20px 0 0; background: #FFF4D7; color: #4A2416; box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4)">
+<div style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: rgba(74, 36, 22, 0.3)"></div>
+<div style="display: flex; align-items: center; gap: 12px">
+<dc-import name="Card" c="{{four}}" size="md" hint-size="60px,84px"></dc-import>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 20px; font-weight: 700">Play 4♠ as a one-off</span>
+<span style="font-size: 14px; line-height: 1.3">Choose who discards two cards of your choice from three they reveal.</span>
+</div>
+</div>
+<sc-for list="{{seats}}" as="s" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #FFFFFF; border: 2px solid {{s.color}}; cursor: pointer">
+<div style="width: 34px; height: 34px; border-radius: 50%; background: {{s.color}}; color: #111111; font-size: 16px; font-weight: 700; line-height: 34px; text-align: center">{{s.i}}</div>
+<div style="display: flex; flex-direction: column; flex-grow: 1">
+<span style="font-size: 17px; font-weight: 600">{{s.name}}</span>
+<span style="font-size: 13px; opacity: 0.75">{{s.detail}}</span>
+</div>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A2416" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+</div>
+</sc-for>
+<span style="align-self: center; padding: 6px 18px; font-size: 15px; font-weight: 600; color: #B0154F">Cancel</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      four: { r: '4', s: '♠', pip: '♠', col: '#1B1B1B' },
+      seats: [
+        { i: 'A', name: 'Ana', color: '#4DD0E1', detail: '5 cards in hand · 7 of 9 points' },
+        { i: 'B', name: 'Ben', color: '#FAAB34', detail: '4 cards in hand · 10 of 14 points' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

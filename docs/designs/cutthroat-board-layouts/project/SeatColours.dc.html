@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Seat colours on the board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Changa:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.board{background:#3A2416 url(/_blob/1e7aecaf728e0ac0ea61f2a72de8a01b) center/cover no-repeat}
+</style>
+</helmet>
+<div class="board" style="width: 1440px; height: 340px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 20px; color: #FFFFFF; font-family: Changa, sans-serif; overflow: hidden">
+<div style="display: flex; align-items: baseline; gap: 16px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75)">
+<span style="font-size: 28px; font-weight: 700">Seat colours</span>
+<span style="font-size: 15px">Each swatch as it appears on a seat panel (top) and straight on the wood (bottom). Ratios: against the board, then against the panel.</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{swatches}}" as="s" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(0, 0, 0, 0.4); border: 2px solid {{s.hex}}; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75)">
+<div style="display: flex; align-items: center; gap: 8px">
+<div style="width: 12px; height: 12px; border-radius: 50%; background: {{s.hex}}"></div>
+<span style="font-size: 18px; font-weight: 600">{{s.seat}}</span>
+</div>
+<span style="font-size: 13px; color: {{s.hex}}">from {{s.seat}}</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 0 8px 10px; border-left: 4px solid {{s.hex}}">
+<div style="width: 12px; height: 12px; border-radius: 50%; background: {{s.hex}}"></div>
+<span style="font-size: 16px; font-weight: 700; color: {{s.hex}}">{{s.seat}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.55); font-size: 13px; line-height: 1.3">
+<span style="font-weight: 700">{{s.label}} · {{s.hex}}</span>
+<span style="opacity: 0.85">{{s.ratios}}</span>
+<span style="color: {{s.verdictColor}}; font-weight: 600">{{s.verdict}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":340}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = '#A5E6BD';
+    const no = '#FF8A80';
+    return {
+      swatches: [
+        { seat: 'You', label: 'Primary pink', hex: '#E1306C', ratios: '1.65 · 1.47', verdict: 'Keep (your seat)', verdictColor: ok },
+        { seat: 'Ana', label: 'Cyan', hex: '#4DD0E1', ratios: '1.43 · 3.47', verdict: 'Keep', verdictColor: ok },
+        { seat: 'Ben', label: 'Old orange', hex: '#FAAB34', ratios: '1.37 · 3.32', verdict: 'Same hue as the wood', verdictColor: no },
+        { seat: 'Ben', label: 'Violet (pick)', hex: '#C5A3FF', ratios: '1.26 · 3.05', verdict: 'Proposed', verdictColor: ok },
+        { seat: 'Ben', label: 'Pale violet', hex: '#D1B3FF', ratios: '1.46 · 3.52', verdict: 'Alternative, softer', verdictColor: ok },
+        { seat: 'Ben', label: 'Mint', hex: '#7CFC9A', ratios: '2.04 · 4.93', verdict: 'Clashes with target green', verdictColor: no },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

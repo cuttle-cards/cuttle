@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fork board, avi/cutthroat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&amp;family=Cormorant+Infant:wght@700&amp;family=Libre+Baskerville&amp;family=Changa:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+.board{background:#3A2416 url(/_blob/1e7aecaf728e0ac0ea61f2a72de8a01b) center/cover no-repeat}
+</style>
+</helmet>
+<div class="board" style="position: relative; width: 1440px; height: 1260px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 12px; color: #FFFFFF; font-family: Changa, sans-serif; overflow: hidden">
+
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; height: 36px">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<sc-for list="{{opps}}" as="o" hint-placeholder-count="2">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column">
+<span style="font-family: 'Luckiest Guy', serif; font-size: 21px; margin-bottom: 8px">{{o.name}}</span>
+<div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 8px; font-family: 'Luckiest Guy', serif; font-size: 14px; letter-spacing: 0.55px">
+<span>POINTS: {{o.pts}}</span>
+<span>GOAL: {{o.goal}}</span>
+</div>
+<div style="box-sizing: border-box; min-height: 135px; padding: 8px; display: flex; justify-content: center; align-items: center; gap: 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.46)">
+<sc-for list="{{o.hand}}" as="hc" hint-placeholder-count="5">
+<dc-import name="Card" c="{{hc}}" px="81" hint-size="81px,113px"></dc-import>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: center; align-items: flex-start; gap: 12px; margin-top: 12px">
+<div style="display: flex; gap: 8px">
+<sc-for list="{{o.points}}" as="p" hint-placeholder-count="2">
+<div style="position: relative">
+<dc-import name="Card" c="{{p.card}}" px="94" hint-size="94px,132px"></dc-import>
+<sc-if value="{{p.hasJack}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; top: 0; right: -6px"><dc-import name="Card" c="{{p.jack}}" px="47" hint-size="47px,66px"></dc-import></div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px; align-items: flex-start">
+<sc-for list="{{o.face}}" as="f" hint-placeholder-count="1">
+<dc-import name="Card" c="{{f.c}}" px="{{f.px}}" hint-size="94px,132px"></dc-import>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: 320px 691px 340px; justify-content: center; gap: 24px; align-items: start">
+<div style="height: 396px; display: flex; flex-direction: column; justify-content: space-between; align-items: center">
+<div style="padding: 4px 6px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); display: flex; flex-direction: column; align-items: center; gap: 2px">
+<span style="font-size: 12px; line-height: 15px">Deck (21)</span>
+<dc-import name="Card" c="{{deckBack}}" px="124" hint-size="124px,174px"></dc-import>
+</div>
+<div style="position: relative; width: 150px; height: 190px">
+<div style="position: absolute; left: 14px; top: 6px; transform: rotate(-8deg)"><dc-import name="Card" c="{{scrap1}}" px="124" hint-size="124px,174px"></dc-import></div>
+<div style="position: absolute; left: 10px; top: 8px; transform: rotate(5deg)"><dc-import name="Card" c="{{scrap2}}" px="124" hint-size="124px,174px"></dc-import></div>
+<div style="position: absolute; left: 12px; top: 8px; width: 124px; height: 174px; border-radius: 8px; background: rgba(0, 0, 0, 0.46); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+<span style="font-size: 20px; font-weight: 600">Scrap</span>
+<span style="font-size: 13px; opacity: 0.8">(9)</span>
+<span style="padding: 2px 12px; border-radius: 6px; border: 1px solid #FFFFFF; font-size: 12px; font-weight: 600; letter-spacing: 0.08em">VIEW</span>
+</div>
+</div>
+</div>
+<div style="height: 396px; display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(255, 255, 255, 0.35); border-radius: 16px">
+<span style="font-size: 13px; padding: 4px 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.55)">Empty column: nothing is placed here</span>
+</div>
+<div style="box-sizing: border-box; height: 396px; padding: 8px; border-radius: 20px; background: rgba(241, 200, 160, 0.65); color: #111111; display: flex; flex-direction: column">
+<span style="font-family: 'Cormorant Infant', serif; font-weight: 700; font-size: 48px; line-height: 1.1; margin-bottom: 8px">History</span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 0 20px; font-family: 'Libre Baskerville', serif; font-size: 15px; line-height: 1.35">
+<sc-for list="{{log}}" as="line" hint-placeholder-count="6">
+<span>{{line}}</span>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="display: flex; justify-content: center">
+<div style="box-sizing: border-box; width: 691px; padding: 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column">
+<span style="font-family: 'Luckiest Guy', serif; font-size: 21px; margin-bottom: 8px">You</span>
+<div style="display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 8px; font-family: 'Luckiest Guy', serif; font-size: 14px; letter-spacing: 0.55px">
+<span>POINTS: 11</span>
+<span>GOAL: 14</span>
+<span style="padding: 2px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.78); color: #111111">YOUR TURN</span>
+</div>
+<div style="display: flex; justify-content: center; gap: 12px; margin-top: 4px">
+<div style="display: flex; gap: 8px">
+<sc-for list="{{you.points}}" as="p" hint-placeholder-count="2">
+<dc-import name="Card" c="{{p}}" px="94" hint-size="94px,132px"></dc-import>
+</sc-for>
+</div>
+</div>
+<div style="box-sizing: border-box; min-height: 144px; margin-top: 16px; padding: 8px; display: flex; justify-content: center; align-items: flex-end; gap: 8px; border-radius: 10px; border: 2px solid rgba(255, 178, 122, 0.9); box-shadow: 0 0 0 2px rgba(255, 178, 122, 0.34); background: linear-gradient(0deg, rgba(253, 98, 34, 1), rgba(255, 255, 255, 0.3))">
+<sc-for list="{{you.hand}}" as="hc" hint-placeholder-count="6">
+<dc-import name="Card" c="{{hc}}" px="92" hint-size="92px,129px"></dc-import>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="position: absolute; left: 0; right: 0; top: 900px; border-top: 3px dashed #FF5252"></div>
+<span style="position: absolute; right: 16px; top: 908px; padding: 4px 12px; border-radius: 999px; background: #FF5252; color: #FFFFFF; font-size: 13px; font-weight: 600">900px viewport ends here: the rest of the page scrolls</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const SUIT = { H: '♥', D: '♦', C: '♣', S: '♠' };
+    const c = (id, o) => {
+      if (id === 'X') return Object.assign({ r: 'JK', s: '', joker: true }, o);
+      const r = id.slice(0, -1);
+      return Object.assign({ r: r === 'T' ? '10' : r, s: SUIT[id.slice(-1)] }, o);
+    };
+    const b = { hidden: true };
+    const pt = (card, jack) => ({ card, jack: jack || null, hasJack: !!jack });
+    const royal = (card) => ({ c: card, px: card.glasses ? 67 : 94 });
+    return {
+      opps: [
+        { name: 'Ana', pts: 7, goal: 9, hand: [b, b, c('7D'), b, b], points: [pt(c('4H')), pt(c('3S'))], face: [royal(c('KC'))] },
+        { name: 'Ben', pts: 10, goal: 14, hand: [b, b, b, b], points: [pt(c('TD'), c('JS'))], face: [royal(c('QH')), royal(c('8S', { glasses: true }))] },
+      ],
+      you: { points: [c('9C'), c('2C')], hand: [c('2H'), c('4S'), c('JD'), c('9H'), c('AC'), c('X')] },
+      log: ['Ana played 4♥ for points', 'Ben stole your 10♦ with J♠', 'You played 2♣ for points', 'Ana played K♣ as a Royal', 'Ben played 8♠ as Glasses', 'Your turn'],
+      deckBack: b,
+      scrap1: c('9H'),
+      scrap2: c('6C'),
+    };
+  }
+}
+</script>
+</body>
+</html>
