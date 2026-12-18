@@ -398,7 +398,7 @@
       :card-selected-from-deck="cardSelectedFromDeck"
       @clear-selection="clearSelection"
       @face-card="playFaceCard"
-      @one-off="playOneOff"
+      @one-off="playOneOff(opponentPNum)"
       @points="playPoints"
       @target="beginTargeting"
     />
@@ -445,12 +445,7 @@ export default {
   },
   setup() {
     const { t } = useI18n();
-    const gameStore = useGameStore();
-    // A four names its victim: the opponent, on this two-seat board
-    const moveLogic = useMoveLogic({
-      fourTargetPNum: (card) => (card.rank === 4 ? gameStore.opponents[0]?.pNum : undefined),
-    });
-    return { t, Transitions, ...moveLogic };
+    return { t, Transitions, ...useMoveLogic() };
   },
   data() {
     return {

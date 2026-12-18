@@ -10,12 +10,10 @@ import { useSnackbarStore } from '@/stores/snackbar';
  *
  * Valid targets are worked out per opponent seat, each against that seat's own Queens, and every
  * target handler takes the id of the card clicked, so nothing here assumes a single opponent.
- *
- * @param {object} options
- * @param {(card: object) => number | undefined} options.fourTargetPNum names the victim of a Four
- *   played with the given card, and undefined for any other one-off. The board decides it.
+ * The one move that targets a player, the Four, takes its victim from the board as an argument to
+ * playOneOff, since the board decides it, through a picker at three players.
  */
-export function useMoveLogic({ fourTargetPNum = () => undefined } = {}) {
+export function useMoveLogic() {
   const { t } = useI18n();
   const gameStore = useGameStore();
   const snackbarStore = useSnackbarStore();
@@ -217,18 +215,24 @@ export function useMoveLogic({ fourTargetPNum = () => undefined } = {}) {
     }
   }
 
-  function playOneOff() {
+  /**
+   * Plays the selected card as an untargeted one-off
+   * @param {number} [targetPNum] the victim, if the card is a Four. Dropped for any other card,
+   *   since the server rejects a target player on every one-off but a Four
+   */
+  function playOneOff(targetPNum) {
     const card = cardToPlay.value;
     if (!card) {
       return;
     }
+    const fourTargetPNum = card.rank === 4 ? targetPNum : undefined;
     const request = gameStore.resolvingSeven
       ? gameStore.requestPlayOneOffSeven({
         cardId: card.id,
         index: deckIndex.value,
-        targetPNum: fourTargetPNum(card),
+        targetPNum: fourTargetPNum,
       })
-      : gameStore.requestPlayOneOff(card.id, fourTargetPNum(card));
+      : gameStore.requestPlayOneOff(card.id, fourTargetPNum);
     return request.then(clearSelection).catch(handleError);
   }
 

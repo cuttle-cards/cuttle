@@ -233,18 +233,31 @@ describe('useMoveLogic', () => {
       expect(store.requestScuttleSeven).toHaveBeenCalledWith({ cardId: 91, targetId: 10, index: 1 });
     });
 
-    it('Asks the board who a Four hits', async () => {
+    it('Sends the victim the board names with a Four, and drops it for any other one-off', async () => {
       store.updateGame(game({ hand: [ card(1, 4, 3), card(2, 1, 3) ] }));
-      const fourTargetPNum = vi.fn((played) => (played.rank === 4 ? 2 : undefined));
-      moveLogic = useMoveLogic({ fourTargetPNum });
+      moveLogic = useMoveLogic();
 
       select(1);
-      await moveLogic.playOneOff();
+      await moveLogic.playOneOff(2);
       expect(store.requestPlayOneOff).toHaveBeenLastCalledWith(1, 2);
 
+      // The server rejects a target player on any one-off but a Four
       select(2);
-      await moveLogic.playOneOff();
+      await moveLogic.playOneOff(2);
       expect(store.requestPlayOneOff).toHaveBeenLastCalledWith(2, undefined);
+    });
+
+    it('Sends the victim with a Four played from the deck during a Seven', async () => {
+      store.updateGame(game({ phase: GamePhase.RESOLVING_SEVEN, deck: [ card(90, 1, 1), card(91, 4, 1) ] }));
+      moveLogic = useMoveLogic();
+
+      moveLogic.selectSecondCard();
+      await moveLogic.playOneOff(1);
+      expect(store.requestPlayOneOffSeven).toHaveBeenLastCalledWith({ cardId: 91, index: 1, targetPNum: 1 });
+
+      moveLogic.selectTopCard();
+      await moveLogic.playOneOff(1);
+      expect(store.requestPlayOneOffSeven).toHaveBeenLastCalledWith({ cardId: 90, index: 0, targetPNum: undefined });
     });
 
     it('Shows a rejected move as a snackbar and clears the selection', async () => {

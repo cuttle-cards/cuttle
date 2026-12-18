@@ -1733,8 +1733,12 @@ The Jack's Queen check is new: the two-player board offered every opponent point
 move choice already disables the Jack when the one opponent has a Queen. At three players one seat
 can be protected while the other is not, so the check moves into each seat's targets.
 
-The board supplies a Four's victim as `useMoveLogic({ fourTargetPNum })`:
-`TwoPlayerGameView` passes its sole opponent, as before.
+**The board supplies a Four's victim (decided).** `playOneOff(targetPNum)` takes it as an
+argument and sends it only when the card is a Four, since the server rejects a target player on
+any other one-off. It is an argument rather than a callback the composable asks, because at three
+players the victim is chosen in a picker before the request is sent (4a-4), so the board already
+knows it when it calls `playOneOff`. `TwoPlayerGameView` binds `@one-off="playOneOff(opponentPNum)"`,
+its sole opponent, as before. The three-player board calls `playOneOff()`.
 **Until 4a-4, the three-player board disables the Four (decided).** Its move choice is shown
 disabled, with an explanation, rather than sending a target the player didn't choose; 4a-4
 replaces that with the picker.
@@ -1761,9 +1765,12 @@ is decided (above).
 
 ##### 4a-4. Four target picker and counter flow
 
-**Four picker.** `fourTargetPNum` (passed to `useMoveLogic` at `TwoPlayerGameView.vue:451`) returns the sole opponent,
-and the server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
-Seven, opens a picker of the opponents before the request is sent.
+**Four picker.** The two-player board passes its sole opponent to `playOneOff` (4a-3), and the
+server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
+Seven, opens a picker of the opponents before the request is sent: the board's `one-off` handler
+opens it when the selected card is a Four and calls `playOneOff(pickedPNum)` once a seat is
+picked, while any other one-off goes straight to `playOneOff()`. Cancelling the picker sends
+nothing. The picker's state lives in the board, beside its other overlays.
 
 **Decline or resolve.** Only the last player in line may `resolve`, and anyone before them must
 `declineCounter` (3c). The store has no request for it and `transformGameUrl` no slug. The client
