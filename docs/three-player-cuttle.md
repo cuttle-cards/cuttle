@@ -1578,7 +1578,8 @@ Final page has two boards: `StackedDesktopOrange.dc.html` (desktop, 1440×900) a
 choice, including notes on the explorations that led to it (split top, flanking, angled seats,
 seat tabs and others), whose boards are not kept here. The files are the design tool's source. They need its
 runtime (`support.js`) and its hosted card art to render, so read them as reference for structure,
-sizes and colours.
+sizes and colours. They are only here to guide the implementation: the board PR deletes
+`docs/designs/cutthroat-board-layouts/`, and this section stays as the record of the design.
 
 Each opponent is one full-width strip, and both are always visible, so one design carries from
 desktop to phone. Phone needs no separate arrangement: two readable opponent fields side by side
@@ -1693,7 +1694,8 @@ seat. Each seat shows its own score against its own goal, from the rule set.
 Two and Nine a card on each opponent's board, including one protected by a Queen; jacks show
 their owner; each seat shows its score and goal in its seat colour; the board follows the
 stacked-strips design at desktop (1440×900) and phone (390×844) widths, with your hand and both
-opponents' strips on screen without scrolling the page.
+opponents' strips on screen without scrolling the page; `docs/designs/cutthroat-board-layouts/`
+is deleted, and the spec's link to it points at a commit that still has it.
 
 **Depends on:** 4a-1, 4a-2 and the scaffold PR. The layout is decided (above).
 
