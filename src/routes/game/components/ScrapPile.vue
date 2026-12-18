@@ -177,11 +177,13 @@ function openDialog(e) {
 </script>
 
 <style lang="scss" scoped>
+// A board sizes the pile with --scrap-height, --scrap-width, --scrap-header-size and --scrap-padding;
+// unset, it keeps the two-player board's sizes
 #scrap {
     position: relative;
     margin: 10px;
-    height: 29vh;
-    width: calc(29vh / 1.3);
+    height: var(--scrap-height, 29vh);
+    width: var(--scrap-width, calc(29vh / 1.3));
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -190,13 +192,15 @@ function openDialog(e) {
     cursor: pointer;
     user-select: none;
     contain: var(--contain-isolated);
-    
+    // Lets a pile too short for its View button drop it
+    container-type: size;
+
     & #scrap-header {
       font-family: var(--font-heading);
       color: rgba(var(--v-theme-base-light));
       text-align: center;
-      font-size: 40px;
-      line-height: 40px;
+      font-size: var(--scrap-header-size, 40px);
+      line-height: var(--scrap-header-size, 40px);
     }
 
     & #scrap-length {
@@ -207,7 +211,7 @@ function openDialog(e) {
       height: 100%;
       width: 100%;
       background-color: rgba(var(--v-theme-base-dark), .46);
-      padding: 16px;
+      padding: var(--scrap-padding, 16px);
       border-radius: 20px;
       display: flex;
       flex-direction: column;
@@ -290,17 +294,24 @@ function openDialog(e) {
   rotate: 0 1 0 -90deg;
 }
 
+// The whole pile opens the scrap, so the button is only a hint
+@container (max-height: 115px) {
+  #scrap .v-btn {
+    display: none;
+  }
+}
+
 @media (max-width: 960px) and (orientation: landscape) {
    #scrap #scrap-header {
-      font-size: 18px;
-      line-height: 18px;
+      font-size: var(--scrap-header-size, 18px);
+      line-height: var(--scrap-header-size, 18px);
     }
 }
 
 @media (max-width: 600px) {
   #scrap {
-    height: 13vh;
-    width: calc(13vh / 1.3);
+    height: var(--scrap-height, 13vh);
+    width: var(--scrap-width, calc(13vh / 1.3));
   }
 
   #scrap .threes-player-leave-to {

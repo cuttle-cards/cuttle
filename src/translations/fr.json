@@ -245,7 +245,8 @@
         "emptyDeck": "On ne peut pas jouer avec la pioche vide",
         "multipleQueens": "Vous ne pouvez pas jouer un {rank} lorsque votre adversaire a deux ou plusieurs reines",
         "noRoyals": "Il n'y a pas de rois à cibler",
-        "noRoyalsOrPoints": "Il n'y a pas de cartes à points ni de rois à cibler"
+        "noRoyalsOrPoints": "Il n'y a pas de cartes à points ni de rois à cibler",
+        "fourThreePlayer": "Les Quatre ne peuvent pas encore être joués dans les parties à trois"
       },
       "points": {
         "displayName": "Points",
@@ -312,6 +313,18 @@
     },
     "history": {
       "title": "Historique"
+    },
+    "board": {
+      "you": "Vous",
+      "next": "suivant",
+      "prev": "précédent",
+      "theirTurn": "Son tour",
+      "hand": "Main",
+      "royals": "Figures",
+      "noneYet": "Aucune",
+      "inHand": "{count} en main",
+      "ofGoal": "/ {goal} points",
+      "showHistory": "Afficher l'historique de la partie"
     },
     "playbackControls": {
       "play": "Lecture",

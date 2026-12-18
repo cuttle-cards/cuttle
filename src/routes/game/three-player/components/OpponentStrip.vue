@@ -1,0 +1,321 @@
+<template>
+  <section
+    class="opponent-strip"
+    :class="`size-${size}`"
+    :style="{ borderLeftColor: color }"
+    :data-opponent-seat="opponent.pNum"
+  >
+    <SeatIdentity
+      class="strip-identity"
+      :name="opponent.username"
+      :color="color"
+      :role="role"
+      :turn-chip="isTheirTurn ? 'theirs' : null"
+      :point-total="gameStore.pointTotalOf(opponent.pNum)"
+      :points-to-win="gameStore.pointsToWinFor(opponent.pNum)"
+      :king-count="kings"
+      :compact="isPhone"
+      data-cy-prefix="opponent"
+    />
+    <div v-if="!isPhone" class="strip-divider" />
+
+    <!-- Hand: card backs, and revealed cards face up. handKey keeps a card on the same node when revealed -->
+    <div class="strip-section strip-hand">
+      <span v-if="!isPhone" class="strip-label">{{ t('game.board.hand') }} · {{ opponent.hand.length }}</span>
+      <TransitionGroup tag="div" :name="Transitions.SLIDE_UP" class="card-row">
+        <GameCard
+          v-for="card in opponent.hand"
+          :key="card.handKey"
+          :suit="card.suit ?? undefined"
+          :rank="card.rank ?? undefined"
+          :is-revealed="card.isRevealed"
+          :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
+          class="hand-card"
+          animate-flip
+        />
+      </TransitionGroup>
+      <span v-if="isPhone" class="hand-count">{{ t('game.board.inHand', { count: opponent.hand.length }) }}</span>
+    </div>
+    <div v-if="!isPhone" class="strip-divider" />
+
+    <div class="strip-field">
+      <div class="strip-section strip-points">
+        <span v-if="!isPhone" class="strip-label">{{ t('game.score.points') }}</span>
+        <TransitionGroup tag="div" :name="Transitions.SLIDE_UP_DOWN" class="card-row">
+          <div v-for="card in opponent.points" :key="card.id" class="point-slot">
+            <GameCard
+              :suit="faceDownWhenTopdecked(card).suit"
+              :rank="faceDownWhenTopdecked(card).rank"
+              :is-valid-target="validTargetIds.includes(card.id)"
+              :data-opponent-point-card="`${card.rank}-${card.suit}`"
+              controlled-by="opponent"
+              :scuttled-by="card.scuttledBy"
+              @click="$emit('target-point-card', card.id)"
+            />
+            <div class="jacks-container">
+              <GameCard
+                v-for="jack in card.attachments"
+                :key="jack.id"
+                :suit="faceDownWhenTopdecked(jack).suit"
+                :rank="faceDownWhenTopdecked(jack).rank"
+                :is-jack="true"
+                :is-valid-target="validTargetIds.includes(jack.id)"
+                :data-opponent-face-card="`${jack.rank}-${jack.suit}`"
+                @click="$emit('target-face-card', jack.id)"
+              />
+            </div>
+          </div>
+        </TransitionGroup>
+      </div>
+      <div class="strip-divider" />
+      <div class="strip-section strip-royals">
+        <span v-if="!isPhone" class="strip-label">{{ t('game.board.royals') }}</span>
+        <TransitionGroup tag="div" :name="Transitions.SLIDE_UP_DOWN" class="card-row">
+          <GameCard
+            v-for="card in opponent.faceCards"
+            :key="card.id"
+            :suit="faceDownWhenTopdecked(card).suit"
+            :rank="faceDownWhenTopdecked(card).rank"
+            :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
+            :is-valid-target="validTargetIds.includes(card.id)"
+            :data-opponent-face-card="`${card.rank}-${card.suit}`"
+            class="field-card"
+            @click="$emit('target-face-card', card.id)"
+          />
+        </TransitionGroup>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import Transitions from '_/utils/Transitions.json';
+import { useGameStore } from '@/stores/game';
+import GameCard from '@/routes/game/components/GameCard.vue';
+import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
+import { kingCount } from '@/routes/game/three-player/seats';
+import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
+
+/**
+ * One opponent's seat: who they are and their score, then their hand, points and Royals. Cards
+ * shrink to fit the strip down to a floor, past which the strip scrolls sideways; on phone the field
+ * keeps its size and scrolls
+ */
+const props = defineProps({
+  opponent: {
+    type: Object,
+    required: true,
+  },
+  role: {
+    type: String,
+    required: true,
+  },
+  color: {
+    type: String,
+    required: true,
+  },
+  // 'desktop', 'tablet' or 'phone'
+  size: {
+    type: String,
+    default: 'desktop',
+  },
+  validTargetIds: {
+    type: Array,
+    default: () => [],
+  },
+});
+
+defineEmits([ 'target-point-card', 'target-face-card' ]);
+
+const { t } = useI18n();
+const gameStore = useGameStore();
+const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
+
+const isPhone = computed(() => props.size === 'phone');
+const isTheirTurn = computed(() => gameStore.whoseTurn === props.opponent.pNum);
+const kings = computed(() => kingCount(props.opponent));
+</script>
+
+<style lang="scss" scoped>
+// Card sizes come from the board (--opp-hand-w, --opp-field-w and their floors): each card starts at
+// its full width and shrinks to its floor as the strip fills
+.opponent-strip {
+  display: flex;
+  align-items: stretch;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.4);
+  border-left: 5px solid;
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  &.size-tablet {
+    padding: 10px 12px;
+  }
+
+  // The field scrolls sideways within the strip, rather than the strip itself
+  &.size-phone {
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border-left-width: 4px;
+    overflow-x: hidden;
+  }
+}
+
+.strip-identity {
+  flex: none;
+  width: 170px;
+}
+
+.size-tablet .strip-identity {
+  width: 140px;
+}
+
+.size-phone .strip-identity {
+  width: 100%;
+}
+
+.strip-divider {
+  flex: none;
+  width: 1px;
+  margin: 0 16px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.size-tablet .strip-divider {
+  margin: 0 10px;
+}
+
+.strip-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.strip-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// Points, the divider and Royals are one row on phone, which scrolls as a whole
+.strip-field {
+  display: contents;
+}
+
+.card-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.strip-points .card-row,
+.strip-royals .card-row {
+  gap: 10px;
+}
+
+.card-row .hand-card,
+.card-row .field-card,
+.point-slot > .player-card {
+  // GameCard sizes itself to the viewport; on this board the strip sizes it
+  max-width: none;
+  max-height: none;
+  width: auto;
+  flex-grow: 0;
+  // GameCard's mx-1 utility class sets its margins with !important
+  margin: 0 !important;
+}
+
+.card-row .hand-card {
+  flex: 0 1 var(--opp-hand-w);
+  min-width: min(var(--opp-hand-min), var(--opp-hand-w));
+}
+
+.card-row .field-card {
+  flex: 0 1 var(--opp-field-w);
+  min-width: min(var(--opp-field-min), var(--opp-field-w));
+
+  // Glasses lie sideways
+  &.glasses {
+    flex-basis: calc(var(--opp-field-w) * 1.45);
+    min-width: calc(min(var(--opp-field-min), var(--opp-field-w)) * 1.45);
+    height: auto;
+  }
+}
+
+.point-slot {
+  position: relative;
+  flex: 0 1 var(--opp-field-w);
+  min-width: min(var(--opp-field-min), var(--opp-field-w));
+
+  & > .player-card {
+    width: 100%;
+  }
+
+  // Jacks sit half-size on the point card's top-right corner, stacking downward, as in 1v1
+  .jacks-container {
+    position: absolute;
+    right: -4px;
+    top: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+
+    // GameCard sizes a jack to the viewport on phones; here it stays half the point card
+    & .jack {
+      width: 50%;
+      margin-bottom: -50%;
+    }
+  }
+}
+
+.size-phone {
+  .strip-hand {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .strip-hand .card-row {
+    flex: 1 1 auto;
+    gap: 5px;
+  }
+
+  .hand-count {
+    flex: none;
+    margin-left: auto;
+    font-size: 11px;
+    opacity: 0.75;
+    white-space: nowrap;
+  }
+
+  .strip-field {
+    display: flex;
+    align-items: flex-start;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    overflow-x: auto;
+  }
+
+  .strip-field .strip-divider {
+    align-self: stretch;
+    margin: 0 10px;
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .strip-points,
+  .strip-royals {
+    flex: none;
+  }
+}
+</style>

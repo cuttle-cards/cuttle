@@ -1,0 +1,378 @@
+<template>
+  <section
+    id="player-panel"
+    class="player-panel"
+    :class="[`size-${size}`, { 'my-turn': gameStore.isPlayersTurn }]"
+    :style="{ '--seat-color': color }"
+  >
+    <div class="panel-top">
+      <SeatIdentity
+        class="panel-identity"
+        :name="name"
+        :color="color"
+        :turn-chip="turnChip"
+        :point-total="gameStore.playerPointTotal"
+        :points-to-win="gameStore.pointsToWinFor(gameStore.myPNum)"
+        :king-count="kings"
+        :is-you="true"
+        :compact="isPhone"
+        data-cy-prefix="player"
+      />
+      <div v-if="!isPhone" class="panel-divider" />
+      <div class="panel-field">
+        <div class="panel-section">
+          <span v-if="!isPhone" class="panel-label">{{ t('game.score.points') }}</span>
+          <TransitionGroup tag="div" :name="Transitions.SLIDE_DOWN_LEFT" class="card-row">
+            <div v-for="card in player.points" :key="card.id" class="point-slot">
+              <GameCard
+                :suit="faceDownWhenTopdecked(card).suit"
+                :rank="faceDownWhenTopdecked(card).rank"
+                :data-player-point-card="`${card.rank}-${card.suit}`"
+                :scuttled-by="card.scuttledBy"
+                controlled-by="player"
+              />
+              <div class="jacks-container">
+                <GameCard
+                  v-for="jack in card.attachments"
+                  :key="jack.id"
+                  :suit="faceDownWhenTopdecked(jack).suit"
+                  :rank="faceDownWhenTopdecked(jack).rank"
+                  :is-jack="true"
+                  :data-player-face-card="`${jack.rank}-${jack.suit}`"
+                />
+              </div>
+            </div>
+          </TransitionGroup>
+        </div>
+        <div class="panel-divider" />
+        <div class="panel-section">
+          <span v-if="!isPhone" class="panel-label">{{ t('game.board.royals') }}</span>
+          <TransitionGroup tag="div" :name="Transitions.SLIDE_DOWN_LEFT" class="card-row">
+            <GameCard
+              v-for="card in player.faceCards"
+              :key="card.id"
+              :suit="faceDownWhenTopdecked(card).suit"
+              :rank="faceDownWhenTopdecked(card).rank"
+              :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
+              :data-player-face-card="`${card.rank}-${card.suit}`"
+              class="field-card"
+            />
+            <div
+              v-if="player.faceCards.length === 0"
+              key="no-royals"
+              class="no-royals"
+              data-cy="player-no-royals"
+            >
+              {{ t('game.board.noneYet') }}
+            </div>
+          </TransitionGroup>
+        </div>
+      </div>
+    </div>
+
+    <TransitionGroup
+      v-if="!targeting"
+      id="player-hand-cards"
+      tag="div"
+      :name="Transitions.SLIDE_UP"
+      class="panel-hand"
+    >
+      <GameCard
+        v-for="(card, index) in player.hand"
+        :key="card.id"
+        :suit="card.suit"
+        :rank="card.rank"
+        :is-selected="selectedCard?.id === card.id"
+        :is-frozen="card.isFrozen"
+        :is-revealed="card.isRevealed"
+        :data-player-hand-card="`${card.rank}-${card.suit}`"
+        class="hand-card"
+        @click="$emit('select-card', index)"
+      />
+    </TransitionGroup>
+    <TargetSelectionOverlay
+      v-else-if="selectedCard || cardSelectedFromDeck"
+      :selected-card="selectedCard || cardSelectedFromDeck"
+      :is-players-turn="gameStore.isPlayersTurn"
+      :move-display-name="targetingMoveDisplayName"
+      @cancel="$emit('cancel-targeting')"
+    />
+    <HandSizeBadge v-if="!isSpectating" />
+  </section>
+</template>
+
+<script setup>
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import Transitions from '_/utils/Transitions.json';
+import { useGameStore } from '@/stores/game';
+import GameCard from '@/routes/game/components/GameCard.vue';
+import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
+import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOverlay.vue';
+import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
+import { kingCount } from '@/routes/game/three-player/seats';
+import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
+
+/**
+ * Your own seat, docked at the bottom of the board: who you are and your score, your points and
+ * Royals, then your hand. While you pick a target, the hand gives way to the targeting prompt. A
+ * spectator sees the seat they watch from, named by its username
+ */
+const props = defineProps({
+  color: {
+    type: String,
+    required: true,
+  },
+  // 'desktop', 'tablet' or 'phone'
+  size: {
+    type: String,
+    default: 'desktop',
+  },
+  isSpectating: {
+    type: Boolean,
+    default: false,
+  },
+  selectedCard: {
+    type: Object,
+    default: null,
+  },
+  cardSelectedFromDeck: {
+    type: Object,
+    default: null,
+  },
+  targeting: {
+    type: Boolean,
+    default: false,
+  },
+  targetingMoveDisplayName: {
+    type: String,
+    default: '',
+  },
+});
+
+defineEmits([ 'select-card', 'cancel-targeting' ]);
+
+const { t } = useI18n();
+const gameStore = useGameStore();
+const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
+
+const player = computed(() => gameStore.player);
+const isPhone = computed(() => props.size === 'phone');
+const kings = computed(() => kingCount(player.value));
+const name = computed(() => (props.isSpectating ? gameStore.playerUsername : t('game.board.you')));
+const turnChip = computed(() => {
+  if (!gameStore.isPlayersTurn) {
+    return null;
+  }
+  return props.isSpectating ? 'watched' : 'yours';
+});
+</script>
+
+<style lang="scss" scoped>
+// Card sizes come from the board (--own-field-w, --own-hand-w and their floors)
+.player-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 3px solid transparent;
+  border-left: 5px solid var(--seat-color);
+  transition:
+    border-color var(--duration-slow),
+    box-shadow var(--duration-slow),
+    background var(--duration-slow);
+
+  // Today's 1v1 turn treatment, on your panel only
+  &.my-turn {
+    background: linear-gradient(180deg, #f6a35a 0%, #ec5a34 100%);
+    border: 3px solid rgb(var(--v-theme-accent-lighten1));
+    box-shadow: 0 0 14px 2px rgba(67, 177, 108, 0.6);
+  }
+
+  // Docks to the bottom edge at full width with rounded top corners
+  &.size-phone {
+    gap: 8px;
+    margin: 0 -12px;
+    padding: 10px 12px 10px;
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+
+    &.my-turn {
+      border-bottom: 0;
+    }
+  }
+}
+
+.panel-top {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.panel-identity {
+  flex: none;
+  width: 170px;
+}
+
+.size-tablet .panel-identity {
+  width: 140px;
+}
+
+.panel-divider {
+  flex: none;
+  width: 1px;
+  margin: 0 16px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.panel-field {
+  display: flex;
+  min-width: 0;
+}
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.panel-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+
+.card-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.card-row .field-card,
+.point-slot > .player-card,
+.panel-hand .hand-card {
+  // GameCard sizes itself to the viewport; on this board the panel sizes it
+  max-width: none;
+  max-height: none;
+  width: auto;
+  flex-grow: 0;
+  // GameCard's mx-1 utility class sets its margins with !important
+  margin: 0 !important;
+}
+
+.card-row .field-card {
+  flex: 0 1 var(--own-field-w);
+  min-width: min(var(--own-field-min), var(--own-field-w));
+
+  &.glasses {
+    flex-basis: calc(var(--own-field-w) * 1.45);
+    min-width: calc(min(var(--own-field-min), var(--own-field-w)) * 1.45);
+    height: auto;
+  }
+}
+
+.point-slot {
+  position: relative;
+  flex: 0 1 var(--own-field-w);
+  min-width: min(var(--own-field-min), var(--own-field-w));
+
+  & > .player-card {
+    width: 100%;
+  }
+
+  .jacks-container {
+    position: absolute;
+    right: -4px;
+    top: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+
+    // GameCard sizes a jack to the viewport on phones; here it stays half the point card
+    & .jack {
+      width: 50%;
+      margin-bottom: -50%;
+    }
+  }
+}
+
+.no-royals {
+  width: var(--own-field-w);
+  aspect-ratio: 1 / 1.4;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 8px;
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.panel-hand {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  overflow-x: auto;
+  // Room for the hand size badge
+  padding-bottom: 20px;
+
+  & .hand-card {
+    flex: 0 1 var(--own-hand-w);
+    min-width: min(var(--own-hand-min), var(--own-hand-w));
+  }
+
+  // Centre the hand while it fits; a hand too long for its floors scrolls from its first card
+  & .hand-card:first-child {
+    margin-left: auto !important;
+  }
+  & .hand-card:last-child {
+    margin-right: auto !important;
+  }
+}
+
+.size-phone {
+  // Points and Royals first, then your identity line, then your hand
+  .panel-top {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .panel-identity {
+    width: 100%;
+  }
+
+  .panel-field {
+    justify-content: center;
+  }
+
+  .panel-divider {
+    align-self: stretch;
+    margin: 0 10px;
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .no-royals {
+    font-size: 10px;
+  }
+
+  .panel-hand {
+    gap: 6px;
+    padding-bottom: 12px;
+  }
+
+  // The corner beside Points and Royals is free, while the hand fills the width
+  :deep(.hand-size-badge) {
+    top: 10px;
+    bottom: auto;
+  }
+}
+</style>

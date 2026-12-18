@@ -1567,8 +1567,8 @@ Add `setupThreePlayerGame(pNum)` and `threePlayerSeats(pNum)`; teach `loadGameFi
 fields; loop `assertStoreMatchesFixture` over every seat by `pNum`, and export it; add
 `declineCounterOpponent`; and let `withFourTarget` take the victim, as an optional `targetPNum` on
 `playOneOffOpponent` and `playOneOffFromSevenOpponent`. The DOM half of `assertGameState` needs the
-board's seat-scoped selectors, a role per seat and the rule set's win table, so it lands with the
-board in 4a-3. Until then it throws for a fixture with p2 fields rather than check only two seats.
+board's seat-scoped selectors, a role per seat and the rule set's win table, so it landed with the
+board in 4a-3. Until then it threw for a fixture with p2 fields rather than check only two seats.
 
 **Acceptance criteria:** the existing suite passes unchanged; a spec sets up a three-player game as
 each seat, loads a fixture with three hands, has each opponent move in turn after
@@ -1581,15 +1581,15 @@ one opponent decline to counter before the last in line resolves.
 
 The board component, chosen for three-player games.
 
-**Layout (decided): stacked strips.** The design is in
-[`docs/designs/cutthroat-board-layouts/project/`](designs/cutthroat-board-layouts/project/). Its
+**Layout (decided): stacked strips.** The design was in
+[`docs/designs/cutthroat-board-layouts/project/`](https://github.com/cuttle-cards/cuttle/tree/058cf39e0afc9e271b59964759061083a24f879c/docs/designs/cutthroat-board-layouts/project),
+which the board PR deleted; the link is to the last commit that has it. Its
 Final page has two boards: `StackedDesktopOrange.dc.html` (desktop, 1440×900) and
 `PhoneStackedOrange.dc.html` (phone, 390×844). `canvas.json` holds the design notes behind each
 choice, including notes on the explorations that led to it (split top, flanking, angled seats,
-seat tabs and others), whose boards are not kept here. The files are the design tool's source. They need its
+seat tabs and others), whose boards were not kept. The files are the design tool's source. They need its
 runtime (`support.js`) and its hosted card art to render, so read them as reference for structure,
-sizes and colours. They are only here to guide the implementation: the board PR deletes
-`docs/designs/cutthroat-board-layouts/`, and this section stays as the record of the design.
+sizes and colours. This section stays as the record of the design.
 
 Each opponent is one full-width strip, and both are always visible, so one design carries from
 desktop to phone. Phone needs no separate arrangement: two readable opponent fields side by side
@@ -1619,8 +1619,26 @@ don't fit at 390px, but two stacked strips do.
   at full width with rounded top corners: your points (50px) and a Royals slot, your identity
   line, then your hand at 50px. The strips fill 844px with little to spare, so a long field
   scrolls sideways within its strip.
-- **Tablet (decided)** matches the desktop layout, History rail included, with card sizes stepped
-  down to fit.
+- **Tablet (decided)** matches the desktop layout, with card sizes stepped down to fit. The board
+  uses the phone layout below 600px (Vuetify's `xs`) and the desktop layout from 600px up. The
+  History rail needs 1280px (`lg`) and up; below that the top bar's History button opens History
+  as a drawer, as on phone. So between 600 and 1279px the board is the desktop layout with tablet
+  card sizes and a History drawer.
+- **Card sizes (decided): shrink to fit.** A full hand (7) and an eight-card field don't fit one
+  strip at fixed sizes, so each card size is a CSS variable on the board's root,
+  `min(design size, (100dvh - chrome) × k)`: the design's size where the screen is tall enough
+  (844px on phone), smaller on shorter screens, with `chrome` the height the fixed parts take, so
+  the board fits phones down to 360×640. On desktop and tablet, cards in a crowded strip or hand
+  also shrink sideways to a floor, past which the strip scrolls sideways; on phone a long field
+  keeps its size and scrolls sideways. A screen too short even for that (a tablet under about
+  640px tall) scrolls the board column rather than the page. The deck and scrap piles read their sizes from the same variables
+  (`--deck-height`, `--scrap-height` and the rest), falling back to the two-player board's sizes,
+  and the scrap drops its View button when the pile is too short to hold it, since the whole pile
+  opens the scrap.
+- **Spectators (decided).** Your panel shows the seat a spectator watches from: its username in
+  place of `You`, and `Their turn` in place of `Your turn` while it is that seat's turn.
+- **No title (decided).** The phone design's `Cutthroat` title in the top bar is left out, leaving
+  the History button, spectator count and settings.
 - **Your turn.** Your panel takes today's 1v1 turn treatment (the `.my-turn` orange gradient and
   green border and glow) while it is your turn, with a dark green `Your turn` chip. The design
   shows your turn; at other times the panel is plain like the opponents'.
@@ -1684,7 +1702,13 @@ only. Each passes the existing suite unchanged:
   regression test; `tests/unit/specs/use-move-logic.spec.js` covers the valid targets and
   the requests over two- and three-player store states.
 - **Board.** Replaces the placeholder with the seat-based board below, on the composable. It uses
-  simple default transitions: the direction-aware ones are 4a-6.
+  simple default transitions: the direction-aware ones are 4a-6. Its pieces are
+  `three-player/components/` `OpponentStrip`, `PlayerPanel`, `SeatIdentity` (dot, username,
+  chips and score, shared by both) and `HistoryLog`, with the seat roles and colours in
+  `three-player/seats.js`. The deck moves out of `TwoPlayerGameView` into a shared `DeckPile`,
+  which both boards use. With the board's selectors in place, `setupThreePlayerGame` and
+  `loadGameFixture` wait on the page's hand cards again, the harness spec makes the page's moves
+  by clicking the board, and the DOM half of `assertGameState` checks all three seats.
 
 **Components are shared by default (decided).** The two boards reuse most of their components,
 and at minimum `GameCard`, `GameDialogs` and `GameOverlays` (with the `MoveChoiceOverlay` and
@@ -1750,6 +1774,7 @@ marking whose each jack is waits for 4a-7.
 
 **Text.** The board's new strings (the `next`/`prev` and `Their turn` chips, `HAND`, "None yet",
 `n in hand`, the History button and the disabled Four's explanation) ship in all five locales.
+One "None yet" string serves the empty Royals slot at every size.
 
 **Acceptance criteria:** the existing suite passes unchanged; three-player e2e specs jack, scuttle,
 Two and Nine a card on each opponent's board, including one protected by a Queen; a Four is
