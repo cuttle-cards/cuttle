@@ -1,0 +1,341 @@
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useGameStore } from '@/stores/game';
+import { useSnackbarStore } from '@/stores/snackbar';
+
+/**
+ * The card a player has picked and the moves they make with it, shared by both boards.
+ *
+ * Valid targets are worked out per opponent seat, each against that seat's own Queens, and every
+ * target handler takes the id of the card clicked, so nothing here assumes a single opponent.
+ *
+ * @param {object} options
+ * @param {(card: object) => number | undefined} options.fourTargetPNum names the victim of a Four
+ *   played with the given card, and undefined for any other one-off. The board decides it.
+ */
+export function useMoveTargeting({ fourTargetPNum = () => undefined } = {}) {
+  const { t } = useI18n();
+  const gameStore = useGameStore();
+  const snackbarStore = useSnackbarStore();
+
+  ///////////////
+  // Selection //
+  ///////////////
+  const selectionIndex = ref(null);
+  const topCardIsSelected = ref(false);
+  const secondCardIsSelected = ref(false);
+  const targeting = ref(false);
+  const targetingMoveName = ref(null);
+  const targetingMoveDisplayName = ref(null);
+
+  const selectedCard = computed(() => {
+    return selectionIndex.value !== null ? gameStore.player.hand[selectionIndex.value] : null;
+  });
+
+  // While resolving a Seven, the card being played is one of the top two of the deck
+  const cardSelectedFromDeck = computed(() => {
+    if (topCardIsSelected.value) {
+      return gameStore.topCard;
+    }
+    if (secondCardIsSelected.value) {
+      return gameStore.secondCard;
+    }
+    return null;
+  });
+
+  const cardToPlay = computed(() => (gameStore.resolvingSeven ? cardSelectedFromDeck.value : selectedCard.value));
+
+  // Which of the deck's top two cards a Seven plays: 0 for the top card, 1 for the second
+  const deckIndex = computed(() => (topCardIsSelected.value ? 0 : 1));
+
+  function clearOverlays() {
+    targeting.value = false;
+  }
+
+  function clearSelection() {
+    selectionIndex.value = null;
+    secondCardIsSelected.value = false;
+    topCardIsSelected.value = false;
+    targetingMoveName.value = null;
+    targetingMoveDisplayName.value = null;
+    clearOverlays();
+  }
+
+  function selectCard(index) {
+    if (index === selectionIndex.value) {
+      clearSelection();
+    } else {
+      selectionIndex.value = index;
+    }
+  }
+
+  function selectTopCard() {
+    if (!gameStore.waitingForOpponentToPlayFromDeck) {
+      secondCardIsSelected.value = false;
+      topCardIsSelected.value = !topCardIsSelected.value;
+    }
+  }
+
+  function selectSecondCard() {
+    if (!gameStore.waitingForOpponentToPlayFromDeck) {
+      topCardIsSelected.value = false;
+      secondCardIsSelected.value = !secondCardIsSelected.value;
+    }
+  }
+
+  /**
+   * Starts targeting for a move chosen in the move choice overlay
+   * @param move { displayName: String e.g. 'One-Off', eventName: String e.g. 'oneOff', ... }
+   */
+  function beginTargeting(move) {
+    targeting.value = true;
+    targetingMoveName.value = move.eventName;
+    // Change targeting display name for Jack (instead of 'Royal')
+    targetingMoveDisplayName.value = move.eventName === 'jack' ? 'Jack' : move.displayName;
+  }
+
+  ///////////////////
+  // Valid targets //
+  ///////////////////
+  const opponentAt = (pNum) => gameStore.opponents.find((opponent) => opponent.pNum === pNum);
+
+  // The top jack of each stack, since only the top of a stack can be targeted
+  const topJackIds = (opponent) => {
+    return opponent.points
+      .filter((card) => card.attachments.length > 0)
+      .map((card) => card.attachments[card.attachments.length - 1].id);
+  };
+
+  // Royals and jacks a Two or Nine can hit on a seat: one Queen protects everything but itself,
+  // and two or more protect everything
+  function faceCardTargetIds(opponent) {
+    switch (gameStore.queenCountOf(opponent.pNum)) {
+      case 0:
+        return [ ...opponent.faceCards.map((card) => card.id), ...topJackIds(opponent) ];
+      case 1:
+        return [ opponent.faceCards.find((card) => card.rank === 12).id ];
+      default:
+        return [];
+    }
+  }
+
+  function scuttleTargetIds(opponent, card) {
+    return opponent.points
+      .filter((target) => card.rank > target.rank || (card.rank === target.rank && card.suit > target.suit))
+      .map((target) => target.id);
+  }
+
+  /**
+   * Ids of the cards on one opponent's board that the selected card can target with the move
+   * being targeted. Empty when it is not your turn or no card is selected.
+   */
+  function validTargetIdsOn(pNum) {
+    const opponent = opponentAt(pNum);
+    const card = cardToPlay.value;
+    if (!gameStore.isPlayersTurn || !opponent || !card) {
+      return [];
+    }
+    const hasNoQueens = gameStore.queenCountOf(pNum) === 0;
+    switch (targetingMoveName.value) {
+      case 'scuttle':
+        return scuttleTargetIds(opponent, card);
+      case 'jack':
+        return hasNoQueens ? opponent.points.map((target) => target.id) : [];
+      case 'targetedOneOff': {
+        // Twos and Nines target Royals and jacks; Nines can also target points with no Queen in the way
+        const pointIds = card.rank === 9 && hasNoQueens ? opponent.points.map((target) => target.id) : [];
+        return [ ...faceCardTargetIds(opponent), ...pointIds ];
+      }
+      default:
+        return [];
+    }
+  }
+
+  // Valid targets on every opponent's board
+  const validTargetIds = computed(() => gameStore.opponents.flatMap(({ pNum }) => validTargetIdsOn(pNum)));
+
+  //////////////////
+  // Player moves //
+  //////////////////
+  function handleError(messageKey) {
+    snackbarStore.alert(t(messageKey));
+    clearSelection();
+  }
+
+  async function drawCard() {
+    if (gameStore.resolvingSeven) {
+      return;
+    }
+    try {
+      if (gameStore.deck.length > 0) {
+        await gameStore.requestDrawCard();
+      } else {
+        await gameStore.requestPass();
+      }
+    } catch (messageKey) {
+      handleError(messageKey);
+    } finally {
+      clearSelection();
+    }
+  }
+
+  async function playPoints() {
+    clearOverlays();
+    try {
+      if (!gameStore.resolvingSeven) {
+        await gameStore.requestPlayPoints(selectedCard.value.id);
+      } else {
+        await gameStore.requestPlayPointsSeven({
+          cardId: cardSelectedFromDeck.value.id,
+          index: deckIndex.value,
+        });
+      }
+    } catch (messageKey) {
+      handleError(messageKey);
+    } finally {
+      clearSelection();
+    }
+  }
+
+  async function playFaceCard() {
+    clearOverlays();
+    try {
+      if (!gameStore.resolvingSeven) {
+        await gameStore.requestPlayFaceCard(selectedCard.value.id);
+      } else {
+        await gameStore.requestPlayFaceCardSeven({
+          cardId: cardSelectedFromDeck.value.id,
+          index: deckIndex.value,
+        });
+      }
+    } catch (messageKey) {
+      handleError(messageKey);
+    } finally {
+      clearSelection();
+    }
+  }
+
+  function playOneOff() {
+    const card = cardToPlay.value;
+    if (!card) {
+      return;
+    }
+    const request = gameStore.resolvingSeven
+      ? gameStore.requestPlayOneOffSeven({
+        cardId: card.id,
+        index: deckIndex.value,
+        targetPNum: fourTargetPNum(card),
+      })
+      : gameStore.requestPlayOneOff(card.id, fourTargetPNum(card));
+    return request.then(clearSelection).catch(handleError);
+  }
+
+  function scuttle(targetId) {
+    const request = gameStore.resolvingSeven
+      ? gameStore.requestScuttleSeven({ cardId: cardSelectedFromDeck.value.id, targetId, index: deckIndex.value })
+      : gameStore.requestScuttle({ cardId: selectedCard.value.id, targetId });
+    return request.then(clearSelection).catch(handleError);
+  }
+
+  function playJack(targetId) {
+    const request = gameStore.resolvingSeven
+      ? gameStore.requestPlayJackSeven({ cardId: cardSelectedFromDeck.value.id, index: deckIndex.value, targetId })
+      : gameStore.requestPlayJack({ cardId: selectedCard.value.id, targetId });
+    return request.then(clearSelection).catch(handleError);
+  }
+
+  function playTargetedOneOff(targetId) {
+    if (targetId === undefined || targetId === null) {
+      handleError('lobby.error.fallback');
+      return;
+    }
+    const request = gameStore.resolvingSeven
+      ? gameStore.requestPlayTargetedOneOffSeven({
+        cardId: cardSelectedFromDeck.value.id,
+        targetId,
+        index: deckIndex.value,
+      })
+      : gameStore.requestPlayTargetedOneOff({ cardId: selectedCard.value.id, targetId });
+    return request.then(clearSelection).catch(handleError);
+  }
+
+  /**
+   * A point card on an opponent's board was clicked: scuttle it, jack it, or Nine it, depending on
+   * the selected card and the move being targeted
+   */
+  function targetPointCard(targetId) {
+    const card = cardToPlay.value;
+    if (!card) {
+      return;
+    }
+    switch (card.rank) {
+      case 1:
+      case 2:
+      case 3:
+      case 4:
+      case 5:
+      case 6:
+      case 7:
+      case 8:
+      case 10:
+        return scuttle(targetId);
+      case 11:
+        return playJack(targetId);
+      case 9:
+        return targetingMoveName.value === 'targetedOneOff' ? playTargetedOneOff(targetId) : scuttle(targetId);
+      default:
+        return;
+    }
+  }
+
+  // A jack anywhere in a stack stands for the stack, whose top jack is what a one-off hits
+  function faceCardTargetId(cardId) {
+    for (const opponent of gameStore.opponents) {
+      if (opponent.faceCards.some((card) => card.id === cardId)) {
+        return cardId;
+      }
+      const stack = opponent.points.find((card) => card.attachments.some((jack) => jack.id === cardId));
+      if (stack) {
+        return stack.attachments[stack.attachments.length - 1].id;
+      }
+    }
+    return null;
+  }
+
+  // A Royal or a jack on an opponent's board was clicked: only a Two or Nine targets those
+  function targetFaceCard(cardId) {
+    const card = cardToPlay.value;
+    if (!card || ![ 2, 9 ].includes(card.rank)) {
+      return;
+    }
+    return playTargetedOneOff(faceCardTargetId(cardId));
+  }
+
+  return {
+    // Selection
+    selectedCard,
+    cardSelectedFromDeck,
+    topCardIsSelected,
+    secondCardIsSelected,
+    targeting,
+    targetingMoveName,
+    targetingMoveDisplayName,
+    clearOverlays,
+    clearSelection,
+    selectCard,
+    selectTopCard,
+    selectSecondCard,
+    beginTargeting,
+    // Valid targets
+    validTargetIdsOn,
+    validTargetIds,
+    // Moves
+    handleError,
+    drawCard,
+    playPoints,
+    playFaceCard,
+    playOneOff,
+    targetPointCard,
+    targetFaceCard,
+  };
+}

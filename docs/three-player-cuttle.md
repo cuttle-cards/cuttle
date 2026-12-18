@@ -1676,12 +1676,13 @@ only. Each passes the existing suite unchanged:
   before it navigates home, so the unavailable overlay can still show for a moment, as it does
   today. The menu, overlays and dialogs stay in each board: `GameOverlays` and `GameDialogs`
   report the card selection back to the board that holds it, so they can move up only with the
-  selection, which the next PR keeps per board.
+  selection, which the next PR keeps per board. Merged in #1563.
 - **Targeting composable.** The card selection and targeting move out of `TwoPlayerGameView`'s
   Options API into one composable, `src/routes/game/composables/useMoveTargeting.js`, which both
-  boards use (see Targeting below). `TwoPlayerGameView` switches to it with no change in
-  behaviour or selectors, so the two-player suite is the regression test; unit tests cover the
-  valid targets over two- and three-player store states.
+  boards use (see Targeting below). `TwoPlayerGameView` calls it from `setup()` and binds its
+  board to it, with no change in behaviour or selectors, so the two-player suite is the
+  regression test; `tests/unit/specs/use-move-targeting.spec.js` covers the valid targets and
+  the requests over two- and three-player store states.
 - **Board.** Replaces the placeholder with the seat-based board below, on the composable. It uses
   simple default transitions: the direction-aware ones are 4a-6.
 
@@ -1711,21 +1712,29 @@ the existing `data-opponent-hand-card`, `data-opponent-point-card` and `data-opp
 attributes inside it, so a spec scopes to a seat and then uses the selectors it already knows.
 Seat scores and usernames are scoped the same way. The two-player board's selectors are untouched.
 
-**Targeting.** The single-opponent lookups go: `validMoves`, `validScuttleIds`,
+**Targeting.** The two-player board's single-opponent lookups (`validMoves`, `validScuttleIds`,
 `validFaceCardTargetIds`, `targetOpponentPointCard`/`FaceCard`, `scuttle`, `playJack` and
-`playTargetedOneOff` (`TwoPlayerGameView.vue:652-1037`). They move into `useMoveTargeting` (the
-targeting composable PR), which holds:
+`playTargetedOneOff`) moved into `useMoveTargeting` in the targeting composable PR, which holds:
 
-- the selected hand card, and the Seven's choice of the deck's top or second card;
+- the selected hand card (`selectCard`, `selectedCard`), and the Seven's choice of the deck's top
+  or second card (`selectTopCard`, `selectSecondCard`, `cardSelectedFromDeck`);
 - `beginTargeting` and `clearSelection`, and the move name and display name being targeted;
-- valid targets per seat, each with that seat's own Queens, as `MoveChoiceOverlay` already does
-  (4a-1): scuttle, Jack, and Two or Nine on face cards, the top jack of each stack and, for a
-  Nine, points on a board with no Queens;
-- one handler per target kind that takes the target card's id instead of an index into the one
-  opponent's lists. The request already names only `targetId` (3b);
-- the move requests, with their Seven variants, and error handling.
+- valid targets per seat, `validTargetIdsOn(pNum)`, each with that seat's own Queens, as
+  `MoveChoiceOverlay` already does (4a-1): scuttle, Jack (only on a board with no Queens), and
+  Two or Nine on face cards, the top jack of each stack and, for a Nine, points on a board with no
+  Queens. `validTargetIds` is every seat's at once;
+- `targetPointCard(id)` and `targetFaceCard(id)`, which take the clicked card's id instead of an
+  index into the one opponent's lists, and pick the move from the selected card as before.
+  Clicking any jack in a stack hits its top jack. The request already names only `targetId` (3b);
+- the move requests (`drawCard`, `playPoints`, `playFaceCard`, `playOneOff`), with their Seven
+  variants, and `handleError`.
 
-The board supplies a Four's victim: `TwoPlayerGameView` passes its sole opponent, as today.
+The Jack's Queen check is new: the two-player board offered every opponent point card, since its
+move choice already disables the Jack when the one opponent has a Queen. At three players one seat
+can be protected while the other is not, so the check moves into each seat's targets.
+
+The board supplies a Four's victim as `useMoveTargeting({ fourTargetPNum })`:
+`TwoPlayerGameView` passes its sole opponent, as before.
 **Until 4a-4, the three-player board disables the Four (decided).** Its move choice is shown
 disabled, with an explanation, rather than sending a target the player didn't choose; 4a-4
 replaces that with the picker.
@@ -1752,7 +1761,7 @@ is decided (above).
 
 ##### 4a-4. Four target picker and counter flow
 
-**Four picker.** `fourTargetPNum` (`TwoPlayerGameView.vue:1039-1041`) returns the sole opponent,
+**Four picker.** `fourTargetPNum` (passed to `useMoveTargeting` at `TwoPlayerGameView.vue:451`) returns the sole opponent,
 and the server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
 Seven, opens a picker of the opponents before the request is sent.
 
