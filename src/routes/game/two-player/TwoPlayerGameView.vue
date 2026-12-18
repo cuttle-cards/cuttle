@@ -201,18 +201,18 @@
           <div id="opponent-field">
             <TransitionGroup :name="opponentPointsTransition" tag="div" class="field-points">
               <div
-                v-for="(card, index) in opponent.points"
+                v-for="card in opponent.points"
                 :key="card.id"
                 class="field-point-container"
               >
                 <GameCard
                   :suit="faceDownWhenTopdecked(card).suit"
                   :rank="faceDownWhenTopdecked(card).rank"
-                  :is-valid-target="validMoves.includes(card.id)"
+                  :is-valid-target="validTargetIds.includes(card.id)"
                   :data-opponent-point-card="`${card.rank}-${card.suit}`"
                   controlled-by="opponent"
                   :scuttled-by="card.scuttledBy"
-                  @click="targetOpponentPointCard(index)"
+                  @click="targetPointCard(card.id)"
                 />
                 <TransitionGroup :name="opponentJacksTransition" tag="div" class="jacks-container">
                   <GameCard
@@ -221,23 +221,23 @@
                     :suit="faceDownWhenTopdecked(jack).suit"
                     :rank="faceDownWhenTopdecked(jack).rank"
                     :is-jack="true"
-                    :is-valid-target="validMoves.includes(jack.id)"
+                    :is-valid-target="validTargetIds.includes(jack.id)"
                     :data-opponent-face-card="`${jack.rank}-${jack.suit}`"
-                    @click="targetOpponentFaceCard(-index - 1)"
+                    @click="targetFaceCard(jack.id)"
                   />
                 </TransitionGroup>
               </div>
             </TransitionGroup>
             <TransitionGroup :name="opponentFaceCardsTransition" tag="div" class="field-effects">
               <GameCard
-                v-for="(card, index) in opponent.faceCards"
+                v-for="card in opponent.faceCards"
                 :key="card.id"
                 :suit="faceDownWhenTopdecked(card).suit"
                 :rank="faceDownWhenTopdecked(card).rank"
                 :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
-                :is-valid-target="validMoves.includes(card.id)"
+                :is-valid-target="validTargetIds.includes(card.id)"
                 :data-opponent-face-card="`${card.rank}-${card.suit}`"
-                @click="targetOpponentFaceCard(index)"
+                @click="targetFaceCard(card.id)"
               />
             </TransitionGroup>
           </div>
@@ -398,7 +398,7 @@
       :card-selected-from-deck="cardSelectedFromDeck"
       @clear-selection="clearSelection"
       @face-card="playFaceCard"
-      @one-off="playOneOff"
+      @one-off="playOneOff(opponentPNum)"
       @points="playPoints"
       @target="beginTargeting"
     />
@@ -426,6 +426,7 @@ import ScrapPile from '@/routes/game/components/ScrapPile.vue';
 import SpectatorListMenu from '@/routes/game/components/SpectatorListMenu.vue';
 import PlaybackControls from '@/routes/game/components/PlaybackControls.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
+import { useMoveLogic } from '@/routes/game/composables/useMoveLogic';
 
 export default {
   name: 'TwoPlayerGameView',
@@ -444,16 +445,10 @@ export default {
   },
   setup() {
     const { t } = useI18n();
-    return { t, Transitions };
+    return { t, Transitions, ...useMoveLogic() };
   },
   data() {
     return {
-      selectionIndex: null, // when select a card set this value
-      targeting: false,
-      targetingMoveName: null,
-      targetingMoveDisplayName: null,
-      topCardIsSelected: false,
-      secondCardIsSelected: false,
       showHistoryDrawer: false,
     };
   },
@@ -477,9 +472,6 @@ export default {
     },
     opponentPointTotal() {
       return this.gameStore.pointTotalOf(this.opponentPNum);
-    },
-    opponentQueenCount() {
-      return this.gameStore.queenCountOf(this.opponentPNum);
     },
     ////////////////////
     // Responsiveness //
@@ -643,69 +635,8 @@ export default {
     //////////////////
     // Interactions //
     //////////////////
-    selectedCard() {
-      return this.selectionIndex !== null ? this.gameStore.player.hand[this.selectionIndex] : null;
-    },
     turnText() {
       return this.t(this.gameStore.isPlayersTurn ? 'game.turn.yourTurn' : 'game.turn.opponentTurn');
-    },
-    validScuttleIds() {
-      const selectedCard = this.gameStore.resolvingSeven ? this.cardSelectedFromDeck : this.selectedCard;
-      if (!selectedCard) {
-        return [];
-      }
-      return this.opponent.points
-        .filter((potentialTarget) => {
-          return (
-            selectedCard.rank > potentialTarget.rank ||
-            (selectedCard.rank === potentialTarget.rank && selectedCard.suit > potentialTarget.suit)
-          );
-        })
-        .map((validTarget) => validTarget.id);
-    },
-    validFaceCardTargetIds() {
-      switch (this.opponentQueenCount) {
-        case 0: {
-          const opponentFaceCardIds = this.opponent.faceCards.map((card) => card.id);
-          const opponentJackIds = [];
-          this.opponent.points.forEach((card) => {
-            if (card.attachments.length > 0) {
-              opponentJackIds.push(card.attachments[card.attachments.length - 1].id);
-            }
-          });
-          return [ ...opponentFaceCardIds, ...opponentJackIds ];
-        }
-        case 1:
-          return [ this.opponent.faceCards.find((card) => card.rank === 12).id ];
-        default:
-          return [];
-      }
-    },
-    validMoves() {
-      if (!this.gameStore.isPlayersTurn) {
-        return [];
-      }
-      const selectedCard = this.gameStore.resolvingSeven ? this.cardSelectedFromDeck : this.selectedCard;
-      if (!selectedCard) {
-        return [];
-      }
-      switch (this.targetingMoveName) {
-        case 'scuttle':
-          return this.validScuttleIds;
-        case 'jack':
-          return this.opponent.points.map((validTarget) => validTarget.id);
-        case 'targetedOneOff': {
-          // Twos and nines can target face cards
-          let res = [ ...this.validFaceCardTargetIds ];
-          // Nines can additionally target points if opponent has no queens
-          if (selectedCard.rank === 9 && this.opponentQueenCount === 0) {
-            res = [ ...res, ...this.opponent.points.map((validTarget) => validTarget.id) ];
-          }
-          return res;
-        }
-        default:
-          return [];
-      }
     },
     // Sevens
     playingFromDeck() {
@@ -716,15 +647,6 @@ export default {
     },
     secondCard() {
       return this.gameStore.secondCard;
-    },
-    cardSelectedFromDeck() {
-      if (this.topCardIsSelected) {
-        return this.topCard;
-      }
-      if (this.secondCardIsSelected) {
-        return this.secondCard;
-      }
-      return null;
     },
     showOpponentHand() {
       return this.gameStore.showOpponentHand;
@@ -746,10 +668,6 @@ export default {
     this.scrollToLastLog();
   },
   methods: {
-    handleError(messageKey) {
-      this.snackbarStore.alert(this.t(messageKey));
-      this.clearSelection();
-    },
     /**
      * Which way "toward the deck" is, for a card leaving the field during a nine's topdeck.
      * At xs the deck sits below the field; above xs it sits to the upper left, so a card on
@@ -776,294 +694,12 @@ export default {
     showCustomSnackbarMessage(messageKey) {
       this.snackbarStore.alert(this.t(messageKey), 'base-dark');
     },
-    clearOverlays() {
-      this.targeting = false;
-    },
-    clearSelection() {
-      this.selectionIndex = null;
-      this.secondCardIsSelected = false;
-      this.topCardIsSelected = false;
-      this.targetingMoveName = null;
-      this.targetingMoveDisplayName = null;
-      this.clearOverlays();
-    },
-    selectCard(index) {
-      if (index === this.selectionIndex) {
-        this.clearSelection();
-      } else {
-        this.selectionIndex = index;
-      }
-    },
-    selectTopCard() {
-      if (!this.gameStore.waitingForOpponentToPlayFromDeck) {
-        this.secondCardIsSelected = false;
-        this.topCardIsSelected = !this.topCardIsSelected;
-      }
-    },
-    selectSecondCard() {
-      if (!this.gameStore.waitingForOpponentToPlayFromDeck) {
-        this.topCardIsSelected = false;
-        this.secondCardIsSelected = !this.secondCardIsSelected;
-      }
-    },
-    /**
-     * Sets page data to configuring targeting for scuttle or one-off
-     * @param move
-     * 	{
-     *		displayName: String e.g. 'One-Off',
-     *		eventName: String e.g. 'oneOff',
-     *		moveDescription: String,
-     *		disabled: Boolean,
-     *		disabledExplanation: Boolean,
-     *	}
-     */
-    beginTargeting(move) {
-      this.targeting = true;
-      this.targetingMoveName = move.eventName;
-      // Change targeting display name for Jack (instead of 'Royal')
-      this.targetingMoveDisplayName = move.eventName === 'jack' ? 'Jack' : move.displayName;
-    },
     /**
      * @returns number of kings a given player has
      * @param player is the player object
      */
     kingCount(player) {
       return player?.faceCards?.reduce((kingCount, card) => kingCount + (card.rank === 13 ? 1 : 0), 0) ?? 0;
-    },
-    //////////////////
-    // Player Moves //
-    //////////////////
-    async drawCard() {
-      if (!this.gameStore.resolvingSeven) {
-        try {
-          const drawCard = this.deckLength > 0;
-          if (!drawCard) {
-            await this.gameStore.requestPass();
-          } else {
-            await this.gameStore.requestDrawCard();
-          }
-        } catch (messageKey) {
-          this.handleError(messageKey);
-        } finally {
-          this.clearSelection();
-        }
-      }
-    },
-    async playPoints() {
-      this.clearOverlays();
-      try {
-        const { resolvingSeven } = this.gameStore;
-        if (!resolvingSeven) {
-          await this.gameStore.requestPlayPoints(this.selectedCard.id);
-        } else {
-          const deckIndex = this.topCardIsSelected ? 0 : 1;
-          await this.gameStore.requestPlayPointsSeven({
-            cardId: this.cardSelectedFromDeck.id,
-            index: deckIndex,
-          });
-        }
-      } catch (error) {
-        this.handleError(error);
-      } finally {
-        this.clearSelection();
-      }
-    },
-    async playFaceCard() {
-      this.clearOverlays();
-      try {
-        const { resolvingSeven } = this.gameStore;
-        const deckIndex = this.topCardIsSelected ? 0 : 1;
-        if (!resolvingSeven) {
-          await this.gameStore.requestPlayFaceCard(this.selectedCard.id);
-        } else {
-          await this.gameStore.requestPlayFaceCardSeven({
-            cardId: this.cardSelectedFromDeck.id,
-            index: deckIndex,
-          });
-        }
-      } catch (messageKey) {
-        this.handleError(messageKey);
-      } finally {
-        this.clearSelection();
-      }
-    },
-    scuttle(targetIndex) {
-      if (this.gameStore.resolvingSeven) {
-        const deckIndex = this.topCardIsSelected ? 0 : 1;
-        this.gameStore
-          .requestScuttleSeven({
-            cardId: this.cardSelectedFromDeck.id,
-            targetId: this.opponent.points[targetIndex].id,
-            index: deckIndex,
-          })
-          .then(this.clearSelection)
-          .catch(this.handleError);
-      } else {
-        this.gameStore
-          .requestScuttle({
-            cardId: this.selectedCard.id,
-            targetId: this.opponent.points[targetIndex].id,
-          })
-          .then(this.clearSelection)
-          .catch(this.handleError);
-      }
-    },
-    playTargetedOneOff(targetIndex, targetType) {
-      let target;
-      switch (targetType) {
-        case 'faceCard':
-          target = this.opponent.faceCards[targetIndex];
-          break;
-        case 'point':
-          target = this.opponent.points[targetIndex];
-          break;
-        case 'jack':
-          if (targetIndex < 0) {
-            // targeting the last jack attached to a point card
-            const targetJacks = this.opponent.points[-targetIndex - 1].attachments;
-            target = targetJacks[targetJacks.length - 1];
-          }
-          break;
-      }
-      if (!target) {
-        this.handleError('lobby.error.fallback');
-        return;
-      }
-      if (this.gameStore.resolvingSeven) {
-        const deckIndex = this.topCardIsSelected ? 0 : 1;
-        this.gameStore
-          .requestPlayTargetedOneOffSeven({
-            cardId: this.cardSelectedFromDeck.id,
-            targetId: target.id,
-            index: deckIndex,
-          })
-          .then(this.clearSelection)
-          .catch(this.handleError);
-      } else {
-        this.gameStore
-          .requestPlayTargetedOneOff({
-            cardId: this.selectedCard.id,
-            targetId: target.id,
-          })
-          .then(this.clearSelection)
-          .catch(this.handleError);
-      }
-    },
-    playJack(targetIndex) {
-      const target = this.opponent.points[targetIndex];
-      if (this.gameStore.resolvingSeven) {
-        const deckIndex = this.topCardIsSelected ? 0 : 1;
-        this.gameStore
-          .requestPlayJackSeven({
-            cardId: this.cardSelectedFromDeck.id,
-            index: deckIndex,
-            targetId: target.id,
-          })
-          .then(this.clearSelection)
-          .catch(this.handleError);
-      } else {
-        this.gameStore
-          .requestPlayJack({
-            cardId: this.selectedCard.id,
-            targetId: target.id,
-          })
-          .then(this.clearSelection)
-          .catch(this.handleError);
-      }
-    },
-    targetOpponentPointCard(targetIndex) {
-      if (!this.selectedCard && !this.topCardIsSelected && !this.secondCardIsSelected) {
-        return;
-      }
-      let cardRank;
-      if (this.gameStore.resolvingSeven) {
-        if (!this.cardSelectedFromDeck) {
-          return;
-        }
-        cardRank = this.cardSelectedFromDeck.rank;
-      } else {
-        if (!this.selectedCard) {
-          return;
-        }
-        cardRank = this.selectedCard.rank;
-      }
-      switch (cardRank) {
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-        case 8:
-        case 10:
-          this.scuttle(targetIndex);
-          return;
-        case 11:
-          this.playJack(targetIndex);
-          return;
-        case 9:
-          if (this.targetingMoveName === 'targetedOneOff') {
-            this.playTargetedOneOff(targetIndex, 'point');
-          } else {
-            this.scuttle(targetIndex);
-          }
-          return;
-        default:
-          return;
-      }
-    },
-    targetOpponentFaceCard(targetIndex) {
-      let cardToPlay = null;
-      if (this.gameStore.resolvingSeven) {
-        if (!this.cardSelectedFromDeck) {
-          return;
-        }
-        cardToPlay = this.cardSelectedFromDeck;
-      } else {
-        if (!this.selectedCard) {
-          return;
-        }
-        cardToPlay = this.selectedCard;
-      }
-
-      const targetType = targetIndex < 0 ? 'jack' : 'faceCard';
-      switch (cardToPlay.rank) {
-        case 2:
-        case 9:
-          this.playTargetedOneOff(targetIndex, targetType);
-          return;
-      }
-    },
-    // A four names its victim: the opponent, on this two-seat board
-    fourTargetPNum(card) {
-      return card.rank === 4 ? this.opponentPNum : undefined;
-    },
-    playOneOff() {
-      if (this.gameStore.resolvingSeven) {
-        if (!this.cardSelectedFromDeck) {
-          return;
-        }
-
-        const deckIndex = this.topCardIsSelected ? 0 : 1;
-        this.gameStore
-          .requestPlayOneOffSeven({
-            cardId: this.cardSelectedFromDeck.id,
-            index: deckIndex,
-            targetPNum: this.fourTargetPNum(this.cardSelectedFromDeck),
-          })
-          .then(this.clearSelection)
-          .catch(this.handleError);
-        return;
-      }
-      if (!this.selectedCard) {
-        return;
-      }
-
-      this.gameStore
-        .requestPlayOneOff(this.selectedCard.id, this.fourTargetPNum(this.selectedCard))
-        .then(this.clearSelection)
-        .catch(this.handleError);
     },
     scrollToLastLog() {
       if (this.$refs.logsContainer) {

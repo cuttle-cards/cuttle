@@ -75,7 +75,7 @@ nothing for two-player games. The first user-facing release needs everything bel
     that set up, drive and check a three-player game.
   - [**4a-3** — seat-based board](#4a-3-seat-based-board) ([#1541](https://github.com/cuttle-cards/cuttle/issues/1541)): the board with two opponent seats, and card
     targeting on either one. Lands as four PRs: a scaffold, the game view shell, a shared
-    targeting composable, then the board.
+    move logic composable, then the board.
   - [**4a-4** — Four target picker and counter flow](#4a-4-four-target-picker-and-counter-flow) ([#1542](https://github.com/cuttle-cards/cuttle/issues/1542)): choose who a
     Four hits, and decline a counter when someone after you can still counter.
   - [**4a-5** — who knows each card](#4a-5-who-knows-each-card) ([#1543](https://github.com/cuttle-cards/cuttle/issues/1543)): mark cards in your hand that only some
@@ -1401,7 +1401,7 @@ reachable.
 | Order | Item | Why |
 |---|---|---|
 | 1 | **4a-1**, **4a-2** (parallel) | Independent: one is application code, the other test-only. Together they unblock the board. |
-| 2 | **4a-3** | The board itself; needs the store and the harness. Four PRs: a scaffold, the game view shell, the targeting composable, then the board (see 4a-3). |
+| 2 | **4a-3** | The board itself; needs the store and the harness. Four PRs: a scaffold, the game view shell, the move logic composable, then the board (see 4a-3). |
 | 3 | **4a-4**, **4a-5**, **4a-6** (parallel) | Each builds on the board, and none needs another. |
 | — | **4a-7** | Deferred (decided): jack ownership is not designed yet, and the first release ships without it. |
 
@@ -1651,7 +1651,7 @@ don't hold it know it, everyone does. So one colour and one initial always suffi
 with no "from" label: which strip the card sits in says who controls it, and the steal animation
 (4a-6) shows where it came from. Marking who owns each jack is deferred to 4a-7.
 
-**Delivered as four PRs: a scaffold, the game view shell, the targeting composable, then the
+**Delivered as four PRs: a scaffold, the game view shell, the move logic composable, then the
 board.** The first three need no layout, so they land first and leave the board PR as board work
 only. Each passes the existing suite unchanged:
 
@@ -1676,12 +1676,13 @@ only. Each passes the existing suite unchanged:
   before it navigates home, so the unavailable overlay can still show for a moment, as it does
   today. The menu, overlays and dialogs stay in each board: `GameOverlays` and `GameDialogs`
   report the card selection back to the board that holds it, so they can move up only with the
-  selection, which the next PR keeps per board.
-- **Targeting composable.** The card selection and targeting move out of `TwoPlayerGameView`'s
-  Options API into one composable, `src/routes/game/composables/useMoveTargeting.js`, which both
-  boards use (see Targeting below). `TwoPlayerGameView` switches to it with no change in
-  behaviour or selectors, so the two-player suite is the regression test; unit tests cover the
-  valid targets over two- and three-player store states.
+  selection, which the next PR keeps per board. Merged in #1563.
+- **Move logic composable.** The card selection, targeting and move requests move out of
+  `TwoPlayerGameView`'s Options API into one composable, `src/routes/game/composables/useMoveLogic.js`, which both
+  boards use (see Targeting below). `TwoPlayerGameView` calls it from `setup()` and binds its
+  board to it, with no change in behaviour or selectors, so the two-player suite is the
+  regression test; `tests/unit/specs/use-move-logic.spec.js` covers the valid targets and
+  the requests over two- and three-player store states.
 - **Board.** Replaces the placeholder with the seat-based board below, on the composable. It uses
   simple default transitions: the direction-aware ones are 4a-6.
 
@@ -1711,21 +1712,33 @@ the existing `data-opponent-hand-card`, `data-opponent-point-card` and `data-opp
 attributes inside it, so a spec scopes to a seat and then uses the selectors it already knows.
 Seat scores and usernames are scoped the same way. The two-player board's selectors are untouched.
 
-**Targeting.** The single-opponent lookups go: `validMoves`, `validScuttleIds`,
+**Targeting.** The two-player board's single-opponent lookups (`validMoves`, `validScuttleIds`,
 `validFaceCardTargetIds`, `targetOpponentPointCard`/`FaceCard`, `scuttle`, `playJack` and
-`playTargetedOneOff` (`TwoPlayerGameView.vue:652-1037`). They move into `useMoveTargeting` (the
-targeting composable PR), which holds:
+`playTargetedOneOff`) moved into `useMoveLogic` in the move logic composable PR, which holds:
 
-- the selected hand card, and the Seven's choice of the deck's top or second card;
+- the selected hand card (`selectCard`, `selectedCard`), and the Seven's choice of the deck's top
+  or second card (`selectTopCard`, `selectSecondCard`, `cardSelectedFromDeck`);
 - `beginTargeting` and `clearSelection`, and the move name and display name being targeted;
-- valid targets per seat, each with that seat's own Queens, as `MoveChoiceOverlay` already does
-  (4a-1): scuttle, Jack, and Two or Nine on face cards, the top jack of each stack and, for a
-  Nine, points on a board with no Queens;
-- one handler per target kind that takes the target card's id instead of an index into the one
-  opponent's lists. The request already names only `targetId` (3b);
-- the move requests, with their Seven variants, and error handling.
+- valid targets per seat, `validTargetIdsOn(pNum)`, each with that seat's own Queens, as
+  `MoveChoiceOverlay` already does (4a-1): scuttle, Jack (only on a board with no Queens), and
+  Two or Nine on face cards, the top jack of each stack and, for a Nine, points on a board with no
+  Queens. `validTargetIds` is every seat's at once;
+- `targetPointCard(id)` and `targetFaceCard(id)`, which take the clicked card's id instead of an
+  index into the one opponent's lists, and pick the move from the selected card as before.
+  Clicking any jack in a stack hits its top jack. The request already names only `targetId` (3b);
+- the move requests (`drawCard`, `playPoints`, `playFaceCard`, `playOneOff`), with their Seven
+  variants, and `handleError`.
 
-The board supplies a Four's victim: `TwoPlayerGameView` passes its sole opponent, as today.
+The Jack's Queen check is new: the two-player board offered every opponent point card, since its
+move choice already disables the Jack when the one opponent has a Queen. At three players one seat
+can be protected while the other is not, so the check moves into each seat's targets.
+
+**The board supplies a Four's victim (decided).** `playOneOff(targetPNum)` takes it as an
+argument and sends it only when the card is a Four, since the server rejects a target player on
+any other one-off. It is an argument rather than a callback the composable asks, because at three
+players the victim is chosen in a picker before the request is sent (4a-4), so the board already
+knows it when it calls `playOneOff`. `TwoPlayerGameView` binds `@one-off="playOneOff(opponentPNum)"`,
+its sole opponent, as before. The three-player board calls `playOneOff()`.
 **Until 4a-4, the three-player board disables the Four (decided).** Its move choice is shown
 disabled, with an explanation, rather than sending a target the player didn't choose; 4a-4
 replaces that with the picker.
@@ -1747,14 +1760,17 @@ hand and both opponents' strips on screen without scrolling the page;
 `docs/designs/cutthroat-board-layouts/` is deleted, and the spec's link to it points at a commit
 that still has it.
 
-**Depends on:** 4a-1, 4a-2, the scaffold, game view shell and targeting composable PRs. The layout
+**Depends on:** 4a-1, 4a-2, the scaffold, game view shell and move logic composable PRs. The layout
 is decided (above).
 
 ##### 4a-4. Four target picker and counter flow
 
-**Four picker.** `fourTargetPNum` (`TwoPlayerGameView.vue:1039-1041`) returns the sole opponent,
-and the server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
-Seven, opens a picker of the opponents before the request is sent.
+**Four picker.** The two-player board passes its sole opponent to `playOneOff` (4a-3), and the
+server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
+Seven, opens a picker of the opponents before the request is sent: the board's `one-off` handler
+opens it when the selected card is a Four and calls `playOneOff(pickedPNum)` once a seat is
+picked, while any other one-off goes straight to `playOneOff()`. Cancelling the picker sends
+nothing. The picker's state lives in the board, beside its other overlays.
 
 **Decline or resolve.** Only the last player in line may `resolve`, and anyone before them must
 `declineCounter` (3c). The store has no request for it and `transformGameUrl` no slug. The client
