@@ -3,7 +3,7 @@ const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 
-const PendingType = require('../../../utils/PendingType.json');
+const PendingAuthType = require('../../../utils/PendingAuthType.json');
 const TooManyRequestsError = require('../../errors/tooManyRequestsError');
 
 const CODE_TTL_MINUTES = 10;
@@ -25,10 +25,10 @@ module.exports = {
       description: 'User whose change is pending',
       required: true,
     },
-    pendingType: {
+    pendingAuthType: {
       type: 'string',
       description: 'Which change the code is for',
-      isIn: Object.values(PendingType),
+      isIn: Object.values(PendingAuthType),
       required: true,
     },
     email: {
@@ -52,7 +52,7 @@ module.exports = {
     },
   },
 
-  fn: async ({ userId, pendingType, email, payload, detachSend }, exits) => {
+  fn: async ({ userId, pendingAuthType, email, payload, detachSend }, exits) => {
     const existing = await PendingAuthChange.findOne({ user: userId });
 
     // Limit how often this user can request a code. The error says how long is left so a caller
@@ -72,7 +72,7 @@ module.exports = {
     const code = crypto.randomInt(0, 1_000_000).toString()
       .padStart(6, '0');
     const updates = {
-      pendingType,
+      pendingAuthType,
       payload,
       code: sails.helpers.email.hashVerificationCode(code),
       codeExpiresAt: now.add(CODE_TTL_MINUTES, 'minute').toDate(),
@@ -114,7 +114,7 @@ module.exports = {
 
     const deliver = async () => {
       try {
-        await sails.helpers.email.sendVerificationEmail(email, code, CODE_TTL_MINUTES, pendingType);
+        await sails.helpers.email.sendVerificationEmail(email, code, CODE_TTL_MINUTES, pendingAuthType);
       } catch (err) {
         // Don't hold the user in the cooldown, or count toward the cap, for a code they never got.
         // Matching on this request's code hash means a newer request's state is never undone, and
@@ -132,7 +132,7 @@ module.exports = {
       // address with an account takes as long as an email send, the one without returns at once.
       // Everything that has to be durable is already written above, so only delivery is in flight
       deliver().catch((err) => {
-        sails.log.error(`Could not deliver a ${pendingType} code to a pending change for user ${userId}: ${err}`);
+        sails.log.error(`Could not deliver a ${pendingAuthType} code to a pending change for user ${userId}: ${err}`);
       });
       return exits.success({ retryAfter: sails.helpers.email.cooldownAfter(sends + 1) });
     }

@@ -3,17 +3,17 @@
  *
  * @description :: A sensitive change the user must confirm with a code emailed to them. One row
  *                 per user: requesting a code for a new change overwrites whatever was pending,
- *                 and `pendingType` says which change the live code and token belong to
+ *                 and `pendingAuthType` says which change the live code and token belong to
  *
  *                 A correct code clears `code` and mints `token`, which authorizes the change
  *                 itself. Both secrets are stored as sha256 hashes, never in plain text
  *
- *                 PendingType.PASSWORD backs the forgotten-password flow and EMAIL backs adding
+ *                 PendingAuthType.PASSWORD backs the forgotten-password flow and EMAIL backs adding
  *                 or changing a verified email, whose settled values live on User. USERNAME is
  *                 reserved for a username change and is not wired up yet
  * @docs        :: http://sailsjs.org/#!documentation/concepts/Models
  */
-const PendingType = require('../../utils/PendingType.json');
+const PendingAuthType = require('../../utils/PendingAuthType.json');
 
 module.exports = {
   attributes: {
@@ -30,10 +30,10 @@ module.exports = {
      * Which change `code`, `payload` and `token` belong to. Verifying and consuming both check
      * it, so a token minted for one change can't be spent on another
      */
-    pendingType: {
+    pendingAuthType: {
       type: 'string',
       required: true,
-      isIn: Object.values(PendingType),
+      isIn: Object.values(PendingAuthType),
     },
     /**
      * The staged change, applied only once the token is consumed

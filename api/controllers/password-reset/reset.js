@@ -1,4 +1,4 @@
-const PendingType = require('../../../utils/PendingType.json');
+const PendingAuthType = require('../../../utils/PendingAuthType.json');
 const BadRequestError = require('../../errors/badRequestError');
 const CustomErrorType = require('../../errors/customErrorType');
 
@@ -16,7 +16,7 @@ module.exports = async function (req, res) {
     }
 
     // Spends the token and destroys the pending row, so it can't reset a password twice
-    await sails.helpers.pendingAuthChanges.consumeToken(user.id, PendingType.PASSWORD, resetToken);
+    await sails.helpers.pendingAuthChanges.consumeToken(user.id, PendingAuthType.PASSWORD, resetToken);
 
     const encryptedPassword = await sails.hooks['custompasswordhook'].encryptPass(password);
     await User.updateOne({ id: user.id }).set({ encryptedPassword });

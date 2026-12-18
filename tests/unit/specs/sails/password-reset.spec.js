@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 dayjs.extend(utc);
 
-import PendingType from '../../../../utils/PendingType.json';
+import PendingAuthType from '../../../../utils/PendingAuthType.json';
 
 const PASSWORD = 'password123';
 const NEW_PASSWORD = 'newpassword456';
@@ -212,7 +212,7 @@ describe('Password reset', () => {
     const { userId, email } = await withVerifiedEmail('myUser', 'me@example.com');
     await PendingAuthChange.create({
       user: userId,
-      pendingType: PendingType.USERNAME,
+      pendingAuthType: PendingAuthType.USERNAME,
       payload: { username: 'newName' },
       code: sails.helpers.email.hashVerificationCode('999999'),
       codeExpiresAt: dayjs.utc().add(10, 'minute')
@@ -222,7 +222,7 @@ describe('Password reset', () => {
     await requestCode(email);
 
     const pending = await PendingAuthChange.findOne({ user: userId });
-    expect(pending.pendingType).toBe(PendingType.PASSWORD);
+    expect(pending.pendingAuthType).toBe(PendingAuthType.PASSWORD);
     expect(pending.payload).toEqual({});
     // One row per user: the username change was replaced, not kept alongside
     expect(await PendingAuthChange.count({})).toBe(1);
@@ -234,7 +234,7 @@ describe('Password reset', () => {
     const { userId, email } = await withVerifiedEmail('myUser', 'me@example.com');
     const resetToken = await tokenFor(userId, email);
     // The same row, now carrying a username change rather than a password reset
-    await PendingAuthChange.updateOne({ user: userId }).set({ pendingType: PendingType.USERNAME });
+    await PendingAuthChange.updateOne({ user: userId }).set({ pendingAuthType: PendingAuthType.USERNAME });
 
     const res = await reset(email, resetToken, NEW_PASSWORD);
     expect(res.statusCode).toBe(400);

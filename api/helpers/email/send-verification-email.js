@@ -1,17 +1,17 @@
 const nodemailer = require('nodemailer');
-const PendingType = require('../../../utils/PendingType.json');
+const PendingAuthType = require('../../../utils/PendingAuthType.json');
 
 // Subject and body differ per flow, so the mail says what the code is actually for
 const COPY = {
-  [PendingType.EMAIL]: {
+  [PendingAuthType.EMAIL]: {
     subject: 'Your Cuttle verification code',
     purpose: 'verification code',
   },
-  [PendingType.PASSWORD]: {
+  [PendingAuthType.PASSWORD]: {
     subject: 'Your Cuttle password reset code',
     purpose: 'password reset code',
   },
-  [PendingType.USERNAME]: {
+  [PendingAuthType.USERNAME]: {
     subject: 'Your Cuttle username change code',
     purpose: 'username change code',
   },
@@ -35,17 +35,17 @@ module.exports = {
       type: 'number',
       required: true,
     },
-    pendingType: {
+    pendingAuthType: {
       type: 'string',
       description: 'Which flow the code is for, choosing the subject and body copy',
-      isIn: Object.values(PendingType),
-      defaultsTo: PendingType.EMAIL,
+      isIn: Object.values(PendingAuthType),
+      defaultsTo: PendingAuthType.EMAIL,
     },
   },
 
-  fn: async function ({ email, code, expiresInMinutes, pendingType }, exits) {
+  fn: async function ({ email, code, expiresInMinutes, pendingAuthType }, exits) {
     const { GMAIL_USER, GMAIL_APP_PASSWORD } = process.env;
-    const { subject, purpose } = COPY[pendingType];
+    const { subject, purpose } = COPY[pendingAuthType];
 
     // Without credentials, log the code locally instead of sending it
     if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {

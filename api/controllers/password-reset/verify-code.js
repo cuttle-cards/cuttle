@@ -1,4 +1,4 @@
-const PendingType = require('../../../utils/PendingType.json');
+const PendingAuthType = require('../../../utils/PendingAuthType.json');
 const BadRequestError = require('../../errors/badRequestError');
 const CustomErrorType = require('../../errors/customErrorType');
 
@@ -16,7 +16,7 @@ module.exports = async function (req, res) {
 
     const resetToken = await sails.helpers.pendingAuthChanges.verifyCode(
       user.id,
-      PendingType.PASSWORD,
+      PendingAuthType.PASSWORD,
       code,
     );
 

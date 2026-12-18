@@ -1,4 +1,4 @@
-const PendingType = require('../../../utils/PendingType.json');
+const PendingAuthType = require('../../../utils/PendingAuthType.json');
 const CustomErrorType = require('../../errors/customErrorType');
 
 module.exports = async function (req, res) {
@@ -19,7 +19,7 @@ module.exports = async function (req, res) {
     // opt-in alone
     const { retryAfter } = await sails.helpers.pendingAuthChanges.requestCode(
       userId,
-      PendingType.EMAIL,
+      PendingAuthType.EMAIL,
       email,
       { email, promotional },
     );

@@ -3,7 +3,7 @@ const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 
-const PendingType = require('../../../utils/PendingType.json');
+const PendingAuthType = require('../../../utils/PendingAuthType.json');
 const PendingAuthChangeReason = require('../../../utils/PendingAuthChangeReason.json');
 const BadRequestError = require('../../errors/badRequestError');
 
@@ -34,10 +34,10 @@ module.exports = {
       type: 'number',
       required: true,
     },
-    pendingType: {
+    pendingAuthType: {
       type: 'string',
       description: 'Which change the caller is verifying. Must match the pending row',
-      isIn: Object.values(PendingType),
+      isIn: Object.values(PendingAuthType),
       required: true,
     },
     code: {
@@ -46,10 +46,10 @@ module.exports = {
     },
   },
 
-  fn: async ({ userId, pendingType, code }, exits) => {
+  fn: async ({ userId, pendingAuthType, code }, exits) => {
     const pending = await PendingAuthChange.findOne({ user: userId });
     // A row for some other change can't be verified through this flow
-    if (!pending || pending.pendingType !== pendingType || !pending.code) {
+    if (!pending || pending.pendingAuthType !== pendingAuthType || !pending.code) {
       throw refuse(PendingAuthChangeReason.NO_PENDING_CHANGE);
     }
     if (dayjs.utc().isAfter(dayjs.utc(pending.codeExpiresAt)) || pending.attempts >= MAX_ATTEMPTS) {

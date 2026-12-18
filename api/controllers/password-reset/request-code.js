@@ -1,4 +1,4 @@
-const PendingType = require('../../../utils/PendingType.json');
+const PendingAuthType = require('../../../utils/PendingAuthType.json');
 const CustomErrorType = require('../../errors/customErrorType');
 
 // Every request reports the same wait, whatever the real cooldown is. A true retryAfter would
@@ -24,7 +24,7 @@ module.exports = async function (req, res) {
       // delivery would undo that by making a registered address measurably slower
       await sails.helpers.pendingAuthChanges.requestCode(
         user.id,
-        PendingType.PASSWORD,
+        PendingAuthType.PASSWORD,
         email,
         {},
         true,

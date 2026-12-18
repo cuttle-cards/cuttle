@@ -3,7 +3,7 @@ const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 
-const PendingType = require('../../../utils/PendingType.json');
+const PendingAuthType = require('../../../utils/PendingAuthType.json');
 const PendingAuthChangeReason = require('../../../utils/PendingAuthChangeReason.json');
 const BadRequestError = require('../../errors/badRequestError');
 
@@ -21,10 +21,10 @@ module.exports = {
       type: 'number',
       required: true,
     },
-    pendingType: {
+    pendingAuthType: {
       type: 'string',
       description: 'Which change the caller is applying. Must match the pending row',
-      isIn: Object.values(PendingType),
+      isIn: Object.values(PendingAuthType),
       required: true,
     },
     token: {
@@ -33,7 +33,7 @@ module.exports = {
     },
   },
 
-  fn: async ({ userId, pendingType, token }, exits) => {
+  fn: async ({ userId, pendingAuthType, token }, exits) => {
     const invalid = () => {
       const err = new BadRequestError('Pending change rejected: INVALID_TOKEN');
       err.reason = PendingAuthChangeReason.INVALID_TOKEN;
@@ -42,7 +42,7 @@ module.exports = {
 
     const pending = await PendingAuthChange.findOne({ user: userId });
     // A token minted for one change must not be spendable on another
-    if (!pending || pending.pendingType !== pendingType || !pending.token) {
+    if (!pending || pending.pendingAuthType !== pendingAuthType || !pending.token) {
       throw invalid();
     }
     if (dayjs.utc().isAfter(dayjs.utc(pending.tokenExpiresAt))) {
