@@ -4,7 +4,7 @@ const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 
 const PendingType = require('../../../utils/PendingType.json');
-const PendingChangeReason = require('../../../utils/PendingChangeReason.json');
+const PendingAuthChangeReason = require('../../../utils/PendingAuthChangeReason.json');
 const BadRequestError = require('../../errors/badRequestError');
 
 // Says which step failed, so each caller decides how much to reveal. The add-email flow is
@@ -25,7 +25,7 @@ module.exports = {
   description: 'Checks a pending change\'s code and mints the token that authorizes the change',
 
   extendedDescription:
-    'Throws a BadRequestError carrying a `reason` from PendingChangeReason, which the caller '
+    'Throws a BadRequestError carrying a `reason` from PendingAuthChangeReason, which the caller '
     + 'maps to whatever it is willing to tell the user. The returned token is plain text and is '
     + 'only ever stored hashed, so this is the one chance to hand it to the user.',
 
@@ -47,33 +47,33 @@ module.exports = {
   },
 
   fn: async ({ userId, pendingType, code }, exits) => {
-    const pending = await PendingChange.findOne({ user: userId });
+    const pending = await PendingAuthChange.findOne({ user: userId });
     // A row for some other change can't be verified through this flow
     if (!pending || pending.pendingType !== pendingType || !pending.code) {
-      throw refuse(PendingChangeReason.NO_PENDING_CHANGE);
+      throw refuse(PendingAuthChangeReason.NO_PENDING_CHANGE);
     }
     if (dayjs.utc().isAfter(dayjs.utc(pending.codeExpiresAt)) || pending.attempts >= MAX_ATTEMPTS) {
-      throw refuse(PendingChangeReason.CODE_EXPIRED);
+      throw refuse(PendingAuthChangeReason.CODE_EXPIRED);
     }
 
     // Reserve this attempt before checking the code. The update only matches if no parallel
     // request has used the same attempt, so parallel guesses can't exceed MAX_ATTEMPTS
-    const reserved = await PendingChange.updateOne({ id: pending.id, attempts: pending.attempts })
+    const reserved = await PendingAuthChange.updateOne({ id: pending.id, attempts: pending.attempts })
       .set({ attempts: pending.attempts + 1 });
     if (!reserved) {
-      throw refuse(PendingChangeReason.CODE_EXPIRED);
+      throw refuse(PendingAuthChangeReason.CODE_EXPIRED);
     }
 
     const expected = Buffer.from(pending.code);
     const actual = Buffer.from(sails.helpers.email.hashVerificationCode(code));
     if (!crypto.timingSafeEqual(expected, actual)) {
-      throw refuse(PendingChangeReason.INVALID_CODE);
+      throw refuse(PendingAuthChangeReason.INVALID_CODE);
     }
 
     const token = crypto.randomBytes(32).toString('hex');
     // Only mint if no newer code was requested since we read the row. Clearing the code spends
     // it, so one code mints at most one token
-    const saved = await PendingChange.updateOne({ id: pending.id, code: pending.code }).set({
+    const saved = await PendingAuthChange.updateOne({ id: pending.id, code: pending.code }).set({
       code: null,
       codeExpiresAt: null,
       attempts: 0,
@@ -82,7 +82,7 @@ module.exports = {
         .toDate(),
     });
     if (!saved) {
-      throw refuse(PendingChangeReason.CODE_EXPIRED);
+      throw refuse(PendingAuthChangeReason.CODE_EXPIRED);
     }
 
     return exits.success(token);

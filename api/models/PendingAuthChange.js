@@ -1,5 +1,5 @@
 /**
- * PendingChange.js
+ * PendingAuthChange.js
  *
  * @description :: A sensitive change the user must confirm with a code emailed to them. One row
  *                 per user: requesting a code for a new change overwrites whatever was pending,

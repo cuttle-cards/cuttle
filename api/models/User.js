@@ -55,7 +55,7 @@ module.exports = {
      * @value null until the user verifies an email
      * Uniqueness is enforced in the controllers and by a unique index in postgres, because
      * sails-disk does not support `unique` on nullable attributes
-     * An email awaiting verification lives on PendingChange, not here
+     * An email awaiting verification lives on PendingAuthChange, not here
      */
     email: {
       type: 'string',

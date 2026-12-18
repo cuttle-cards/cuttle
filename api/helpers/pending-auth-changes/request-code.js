@@ -53,7 +53,7 @@ module.exports = {
   },
 
   fn: async ({ userId, pendingType, email, payload, detachSend }, exits) => {
-    const existing = await PendingChange.findOne({ user: userId });
+    const existing = await PendingAuthChange.findOne({ user: userId });
 
     // Limit how often this user can request a code. The error says how long is left so a caller
     // that's allowed to reveal the cooldown can count it down
@@ -63,7 +63,7 @@ module.exports = {
       const retryAfter = sails.helpers.email.cooldownAfter(sends)
         - now.diff(dayjs.utc(existing.codeSentAt), 'second');
       if (retryAfter > 0) {
-        throw new TooManyRequestsError('pendingChange.error.tooManyRequests', retryAfter);
+        throw new TooManyRequestsError('pendingAuthChange.error.tooManyRequests', retryAfter);
       }
     }
 
@@ -89,10 +89,10 @@ module.exports = {
     let claimed;
     try {
       if (existing) {
-        claimed = await PendingChange.updateOne({ id: existing.id, code: existing.code }).set(updates);
+        claimed = await PendingAuthChange.updateOne({ id: existing.id, code: existing.code }).set(updates);
       } else {
         try {
-          claimed = await PendingChange.create({ user: userId, ...updates }).fetch();
+          claimed = await PendingAuthChange.create({ user: userId, ...updates }).fetch();
         } catch (err) {
           // A parallel request created this user's row first
           if (err.code !== 'E_UNIQUE') {
@@ -107,7 +107,7 @@ module.exports = {
     if (!claimed) {
       await releaseSend();
       throw new TooManyRequestsError(
-        'pendingChange.error.tooManyRequests',
+        'pendingAuthChange.error.tooManyRequests',
         sails.helpers.email.cooldownAfter(sends + 1),
       );
     }
@@ -119,7 +119,7 @@ module.exports = {
         // Don't hold the user in the cooldown, or count toward the cap, for a code they never got.
         // Matching on this request's code hash means a newer request's state is never undone, and
         // leaving the hash in place keeps the claim above guarding parallel requests
-        await PendingChange.updateOne({ id: claimed.id, code: claimed.code })
+        await PendingAuthChange.updateOne({ id: claimed.id, code: claimed.code })
           .set({ codeSentAt: null, sends });
         await releaseSend();
         throw err;

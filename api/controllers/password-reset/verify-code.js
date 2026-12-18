@@ -14,7 +14,7 @@ module.exports = async function (req, res) {
       throw new BadRequestError('forgotPassword.error.invalidCode');
     }
 
-    const resetToken = await sails.helpers.pendingChanges.verifyCode(
+    const resetToken = await sails.helpers.pendingAuthChanges.verifyCode(
       user.id,
       PendingType.PASSWORD,
       code,

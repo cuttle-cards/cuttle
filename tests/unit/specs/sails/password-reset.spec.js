@@ -26,7 +26,7 @@ const withVerifiedEmail = async (username, email) => {
 
 // Codes are hashed, so tests set a known code directly on the row
 const setKnownCode = async (userId, code = '123456') => {
-  await PendingChange.updateOne({ user: userId }).set({
+  await PendingAuthChange.updateOne({ user: userId }).set({
     code: sails.helpers.email.hashVerificationCode(code),
   });
   return code;
@@ -84,7 +84,7 @@ describe('Password reset', () => {
     expect(unknown.body).toEqual(known.body);
     // Only the real account's code was sent
     expect(await EmailSend.count({})).toBe(1);
-    expect(await PendingChange.count({})).toBe(1);
+    expect(await PendingAuthChange.count({})).toBe(1);
   });
 
   it('Does not reveal the cooldown', async () => {
@@ -110,7 +110,7 @@ describe('Password reset', () => {
     expect(await canLogIn('myUser', NEW_PASSWORD)).toBe(true);
     expect(await canLogIn('myUser', PASSWORD)).toBe(false);
     // The completed change is gone
-    expect(await PendingChange.count({})).toBe(0);
+    expect(await PendingAuthChange.count({})).toBe(0);
   });
 
   it('Returns a session the user can act with', async () => {
@@ -144,7 +144,7 @@ describe('Password reset', () => {
     const { userId, email } = await withVerifiedEmail('myUser', 'me@example.com');
     await requestCode(email);
     const code = await setKnownCode(userId);
-    await PendingChange.updateOne({ user: userId }).set({
+    await PendingAuthChange.updateOne({ user: userId }).set({
       codeExpiresAt: dayjs.utc().subtract(1, 'minute')
         .toDate(),
     });
@@ -173,7 +173,7 @@ describe('Password reset', () => {
     const replayed = await reset(email, resetToken, 'thirdpassword789');
     expect(replayed.statusCode).toBe(400);
     expect(replayed.body.message).toBe('forgotPassword.error.invalidToken');
-    expect(replayed.body.message).not.toMatch(/^pendingChange\./);
+    expect(replayed.body.message).not.toMatch(/^pendingAuthChange\./);
     // The replay didn't take
     expect(await canLogIn('myUser', NEW_PASSWORD)).toBe(true);
   });
@@ -181,7 +181,7 @@ describe('Password reset', () => {
   it('Rejects an expired token', async () => {
     const { userId, email } = await withVerifiedEmail('myUser', 'me@example.com');
     const resetToken = await tokenFor(userId, email);
-    await PendingChange.updateOne({ user: userId }).set({
+    await PendingAuthChange.updateOne({ user: userId }).set({
       tokenExpiresAt: dayjs.utc().subtract(1, 'minute')
         .toDate(),
     });
@@ -210,7 +210,7 @@ describe('Password reset', () => {
 
   it('Replaces a pending change of another type', async () => {
     const { userId, email } = await withVerifiedEmail('myUser', 'me@example.com');
-    await PendingChange.create({
+    await PendingAuthChange.create({
       user: userId,
       pendingType: PendingType.USERNAME,
       payload: { username: 'newName' },
@@ -221,11 +221,11 @@ describe('Password reset', () => {
 
     await requestCode(email);
 
-    const pending = await PendingChange.findOne({ user: userId });
+    const pending = await PendingAuthChange.findOne({ user: userId });
     expect(pending.pendingType).toBe(PendingType.PASSWORD);
     expect(pending.payload).toEqual({});
     // One row per user: the username change was replaced, not kept alongside
-    expect(await PendingChange.count({})).toBe(1);
+    expect(await PendingAuthChange.count({})).toBe(1);
     // The username change's code is dead
     expect((await verifyCode(email, '999999')).statusCode).toBe(400);
   });
@@ -234,7 +234,7 @@ describe('Password reset', () => {
     const { userId, email } = await withVerifiedEmail('myUser', 'me@example.com');
     const resetToken = await tokenFor(userId, email);
     // The same row, now carrying a username change rather than a password reset
-    await PendingChange.updateOne({ user: userId }).set({ pendingType: PendingType.USERNAME });
+    await PendingAuthChange.updateOne({ user: userId }).set({ pendingType: PendingType.USERNAME });
 
     const res = await reset(email, resetToken, NEW_PASSWORD);
     expect(res.statusCode).toBe(400);
@@ -259,7 +259,7 @@ describe('Password reset', () => {
 
     // Every guess was refused, and contention never let the attempt counter run past the cap
     expect(results.every((res) => res.statusCode === 400)).toBe(true);
-    const pending = await PendingChange.findOne({ user: userId });
+    const pending = await PendingAuthChange.findOne({ user: userId });
     expect(pending.attempts).toBeLessThanOrEqual(5);
 
     // Spending the remaining attempts still locks the code out

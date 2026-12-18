@@ -4,7 +4,7 @@ const utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 
 const PendingType = require('../../../utils/PendingType.json');
-const PendingChangeReason = require('../../../utils/PendingChangeReason.json');
+const PendingAuthChangeReason = require('../../../utils/PendingAuthChangeReason.json');
 const BadRequestError = require('../../errors/badRequestError');
 
 module.exports = {
@@ -36,11 +36,11 @@ module.exports = {
   fn: async ({ userId, pendingType, token }, exits) => {
     const invalid = () => {
       const err = new BadRequestError('Pending change rejected: INVALID_TOKEN');
-      err.reason = PendingChangeReason.INVALID_TOKEN;
+      err.reason = PendingAuthChangeReason.INVALID_TOKEN;
       return err;
     };
 
-    const pending = await PendingChange.findOne({ user: userId });
+    const pending = await PendingAuthChange.findOne({ user: userId });
     // A token minted for one change must not be spendable on another
     if (!pending || pending.pendingType !== pendingType || !pending.token) {
       throw invalid();
@@ -56,7 +56,7 @@ module.exports = {
     }
 
     // Matching the hash again means parallel requests can't both spend the same token
-    const spent = await PendingChange.destroyOne({ id: pending.id, token: pending.token });
+    const spent = await PendingAuthChange.destroyOne({ id: pending.id, token: pending.token });
     if (!spent) {
       throw invalid();
     }

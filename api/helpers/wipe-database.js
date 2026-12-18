@@ -19,7 +19,7 @@ module.exports = {
         GameStateRow.destroy({}),
         Identity.destroy({}),
         EmailSend.destroy({}),
-        PendingChange.destroy({}),
+        PendingAuthChange.destroy({}),
       ]);
 
     } catch (err) {

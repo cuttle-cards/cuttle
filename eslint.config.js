@@ -33,7 +33,7 @@ const sailsGlobals = {
   GameStateRow: true,
   Identity: true,
   EmailSend: true,
-  PendingChange: true,
+  PendingAuthChange: true,
 };
 
 const clientFiles = '**/client/**/*.{j,t}s?(x)';

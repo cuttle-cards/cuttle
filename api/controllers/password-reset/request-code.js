@@ -22,7 +22,7 @@ module.exports = async function (req, res) {
     if (user) {
       // detachSend: this endpoint answers identically for every address, and waiting for
       // delivery would undo that by making a registered address measurably slower
-      await sails.helpers.pendingChanges.requestCode(
+      await sails.helpers.pendingAuthChanges.requestCode(
         user.id,
         PendingType.PASSWORD,
         email,
