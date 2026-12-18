@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -45,6 +45,37 @@ describe('User preferred email', () => {
       const res = await agent.post('/api/user/email/request-code').send({ email });
       expect(res.statusCode).toBe(400);
       expect(res.body.message).toBe('emailPreference.error.invalidEmail');
+    }
+  });
+
+  it('Verifies the address the code was actually for, not a stale read', async () => {
+    const { agent, userId } = await signup('myUser');
+    await agent.post('/api/user/email/request-code').send({ email: 'first@example.com' });
+    const code = await setKnownCode(userId);
+
+    // The controller reads the pending change, then the helpers load it again. Swap the staged
+    // address in that window, the way a second request-code from another tab would, so the code
+    // being verified belongs to the NEW address while the controller still holds the old one
+    const realVerifyCode = sails.helpers.pendingAuthChanges.verifyCode;
+    const spy = vi.spyOn(sails.helpers.pendingAuthChanges, 'verifyCode')
+      .mockImplementation(async (...args) => {
+        await PendingAuthChange.updateOne({ user: userId })
+          .set({ payload: { email: 'second@example.com', promotional: true } });
+        return realVerifyCode(...args);
+      });
+
+    try {
+      const res = await agent.post('/api/user/email/verify').send({ code });
+      expect(res.statusCode).toBe(200);
+
+      // The token was spent against the row staging second@, so that is the only address this
+      // code proves control of. Saving first@ would mark it verified with no code ever checked
+      const user = await User.findOne({ id: userId });
+      expect(user.email).toBe('second@example.com');
+      expect(user.promotional).toBe(true);
+      expect(res.body.email).toBe('second@example.com');
+    } finally {
+      spy.mockRestore();
     }
   });
 
