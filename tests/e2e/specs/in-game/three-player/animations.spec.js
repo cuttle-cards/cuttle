@@ -216,14 +216,16 @@ describe('Seat-aware animations on the three-player board', () => {
       );
     });
 
-    it('Sends the card a Three chooses up toward the top strip', () => {
+    // Both opponents' strips sit above the scrap, so the card heads up for either, as toward the one
+    // opponent at two players
+    it('Sends the card a Three chooses up toward the opponent who chose it', () => {
       cy.recoverSessionOpponent(seats[0]);
       cy.playOneOffOpponent(Card.THREE_OF_CLUBS);
       p0OneOffResolves();
       cy.recoverSessionOpponent(seats[0]);
       cy.resolveThreeOpponent(Card.FOUR_OF_SPADES);
 
-      cy.get(`[data-three-target="${cardSelector(Card.FOUR_OF_SPADES)}"].threes-next-leave-active`).should('exist');
+      cy.get(`[data-three-target="${cardSelector(Card.FOUR_OF_SPADES)}"].threes-opponent-leave-active`).should('exist');
     });
   });
 });

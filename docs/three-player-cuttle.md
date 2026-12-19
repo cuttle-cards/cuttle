@@ -1903,6 +1903,10 @@ scrap, you), which phone and desktop share. A card whose move stays with one sea
 - **Discards.** The Four's and Five's discards leave the hand toward the scrap. At three players the
   Four's reveal plays only on the caster's screen (as at two), so it shows once 4a-4 lets the board
   cast a Four.
+- **The Three (decided)** keeps `ScrapPile`'s two-player transitions: the chosen card heads down
+  toward you, or up toward an opponent. Both opponents' strips sit above the scrap, so the direction
+  is the same for either, and a longer slide toward the top strip was dropped: the card fades as it
+  goes, so the extra distance didn't read.
 
 **Acceptance criteria:** stealing from one opponent animates the card from that opponent's strip
 to the thief's, whichever seats they are; a scuttle's scuttler slides in from the scuttling seat;

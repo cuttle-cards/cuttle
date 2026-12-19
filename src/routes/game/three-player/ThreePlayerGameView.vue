@@ -74,7 +74,7 @@
           @select-top-card="selectTopCard"
           @select-second-card="selectSecondCard"
         />
-        <ScrapPile :scrap="gameStore.scrap" :three-chooser-role="threeChooserRole" count-as-badge />
+        <ScrapPile :scrap="gameStore.scrap" count-as-badge />
       </div>
 
       <PlayerPanel
@@ -168,14 +168,6 @@ const {
 
 // Cards enter from and leave toward the seat or pile at the other end of their move
 provideSeatTransitions();
-
-// The seat whose Three is choosing a card from the scrap, which the card heads toward
-const threeChooserRole = computed(() => {
-  if (gameStore.lastEventPlayedBy === null || gameStore.myPNum === null) {
-    return '';
-  }
-  return seatRole(gameStore.lastEventPlayedBy, gameStore.myPNum, gameStore.seatCount);
-});
 
 const isSpectating = computed(() => gameHistoryStore.isSpectating);
 const showHistoryRail = computed(() => display.lgAndUp.value);
