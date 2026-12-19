@@ -1,6 +1,6 @@
 <template>
   <span class="d-inline-flex align-center">
-    <span class="ml-4" :data-cy="dataCyName"> {{ $t('game.score.goal') }}: {{ pointsToWin }} </span>
+    <span v-if="!hideGoal" class="ml-4" :data-cy="dataCyName"> {{ $t('game.score.goal') }}: {{ pointsToWin }} </span>
     <BaseMenu v-model="show" :location="isPlayer ? 'top' : 'bottom'">
       <template #activator="{ props }">
         <v-btn
@@ -55,6 +55,11 @@ export default {
     },
     isPlayer: {
       default: true,
+      type: Boolean,
+    },
+    // For a board that shows the goal itself, beside the score: only the info button remains
+    hideGoal: {
+      default: false,
       type: Boolean,
     },
   },

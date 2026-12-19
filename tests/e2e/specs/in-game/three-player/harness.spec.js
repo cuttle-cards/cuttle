@@ -1,5 +1,5 @@
 import { Card } from '../../../fixtures/cards';
-import { assertStoreMatchesFixture, threePlayerSeats } from '../../../support/helpers';
+import { assertGameState, assertStoreMatchesFixture, threePlayerSeats } from '../../../support/helpers';
 
 // Each seat plays its ten in turn, p0 first
 const tens = [ Card.TEN_OF_SPADES, Card.TEN_OF_HEARTS, Card.TEN_OF_DIAMONDS ];
@@ -33,17 +33,14 @@ function assertTurn(turn) {
     .should('eq', turn);
 }
 
-// The page's own moves go through the store until the three-player board lands (4a-3)
 function playPointsAsPlayer(card) {
-  cy.window()
-    .its('cuttle.gameStore')
-    .then((store) => store.requestPlayPoints(card.id));
+  cy.get(`[data-player-hand-card=${card.rank}-${card.suit}]`).click();
+  cy.get('[data-move-choice=points]').click();
 }
 
+// The page holds no Two, so it is offered only the chance to resolve
 function resolveAsPlayer() {
-  cy.window()
-    .its('cuttle.gameStore')
-    .then((store) => store.requestResolve());
+  cy.get('[data-cy=cannot-counter-resolve]').click();
 }
 
 describe('Three-player e2e harness', () => {
@@ -52,7 +49,7 @@ describe('Three-player e2e harness', () => {
       const seats = threePlayerSeats(pNum);
       cy.setupThreePlayerGame(pNum);
       cy.loadGameFixture(pNum, fixture);
-      assertStoreMatchesFixture(pNum, fixture);
+      assertGameState(pNum, fixture);
 
       tens.forEach((ten, seat) => {
         if (seat === pNum) {
@@ -64,7 +61,7 @@ describe('Three-player e2e harness', () => {
         assertTurn(seat + 1);
       });
 
-      assertStoreMatchesFixture(pNum, afterTens);
+      assertGameState(pNum, afterTens);
     });
   });
 

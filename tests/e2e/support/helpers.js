@@ -226,10 +226,103 @@ function assertRevealedOpponentHandCards(opponentHand, revealedCards = []) {
     });
 }
 
+// The three-player board shows a pile's count as a badge, and no badge while the pile is empty
+function assertPileBadge(dataCy, count) {
+  if (count === 0) {
+    cy.get(`[data-cy=${dataCy}]`).should('not.exist');
+    return;
+  }
+  cy.get(`[data-cy=${dataCy}] .v-badge__badge`).invoke('text')
+    .invoke('trim')
+    .should('eq', `${count}`);
+}
+
+// Asserts the deck and scrap counts, when the fixture gives them
+function assertPilesMatchFixture(fixture) {
+  const showsBadges = !!fixture.p2Hand;
+  if (fixture.scrap) {
+    if (showsBadges) {
+      assertPileBadge('scrap-count-badge', fixture.scrap.length);
+    } else {
+      cy.get('#scrap').contains(`(${fixture.scrap.length})`);
+    }
+  }
+  if (typeof fixture.deckLength === 'number') {
+    if (showsBadges) {
+      assertPileBadge('deck-count-badge', fixture.deckLength);
+    } else {
+      cy.get('#deck .c-deck-count').invoke('text')
+        .invoke('trim')
+        .should('eq', `(${fixture.deckLength})`);
+    }
+  }
+}
+
+/**
+ * The three-player board's half of assertGameState. Your seat is the bottom panel and each opponent's
+ * is the strip marked [data-opponent-seat=pNum], inside which the two-player selectors apply. Goals
+ * come from the game's own rule set
+ */
+function assertThreePlayerDomMatchesFixture(pNum, fixture, spectating) {
+  const seats = [ 0, 1, 2 ];
+  const playerHasGlasses = fixture[`p${pNum}FaceCards`].some((card) => card.rank === 8);
+  cy.window()
+    .its('cuttle.gameStore.ruleSet.winThresholds')
+    .then((winThresholds) => {
+      seats.forEach((seat) => {
+        const isPlayer = seat === pNum;
+        const role = isPlayer ? 'player' : 'opponent';
+        const seatSelector = isPlayer ? '#player-panel' : `[data-opponent-seat=${seat}]`;
+        const points = fixture[`p${seat}Points`];
+        const faceCards = fixture[`p${seat}FaceCards`];
+        const hand = fixture[`p${seat}Hand`];
+        const goal = winThresholds[Math.min(countKings(faceCards), winThresholds.length - 1)];
+
+        cy.get(seatSelector).within(() => {
+          cy.get(`[data-cy=${role}-score] [data-cy=point-total]`).should('have.text', `${sumRanks(points)}`);
+          cy.get(`[data-cy=${role}-score] [data-cy=goal]`)
+            .invoke('text')
+            .should('match', new RegExp(`(^|\\D)${goal}(\\D|$)`));
+
+          points.forEach((card) => {
+            cy.get(`[data-${role}-point-card=${card.rank}-${card.suit}]`);
+          });
+          faceCards.forEach((card) => {
+            cy.get(`[data-${role}-face-card=${card.rank}-${card.suit}]`).as('card');
+            if (card.rank === 8) {
+              cy.get('@card').should('have.class', 'glasses');
+            }
+          });
+
+          if (isPlayer) {
+            hand.forEach((card) => {
+              cy.get(`[data-player-hand-card=${card.rank}-${card.suit}]`);
+            });
+            cy.get('[data-player-hand-card]').should('have.length', hand.length);
+            return;
+          }
+          if (hand.length > 0) {
+            cy.get('[data-opponent-hand-card]').should('have.length', hand.length);
+          } else {
+            cy.get('[data-opponent-hand-card]').should('not.exist');
+          }
+          if (playerHasGlasses || spectating) {
+            hand.forEach((card) => {
+              cy.get(`[data-opponent-hand-card=${card.rank}-${card.suit}]`);
+            });
+          } else {
+            assertRevealedOpponentHandCards(hand, fixture.revealedCards);
+          }
+        });
+      });
+    });
+  assertPilesMatchFixture(fixture);
+}
+
 function assertDomMatchesFixture(pNum, fixture, spectating) {
-  // The three-player board's seat-scoped selectors arrive with the board itself (Cutthroat 4a-3)
   if (fixture.p2Hand) {
-    throw new Error('assertGameState cannot check a three-player board yet: use assertStoreMatchesFixture');
+    assertThreePlayerDomMatchesFixture(pNum, fixture, spectating);
+    return;
   }
   const expectedP0Points = sumRanks(fixture.p0Points);
   const expectedP0PointsToWin = pointsToWin(countKings(fixture.p0FaceCards));
@@ -320,17 +413,7 @@ function assertDomMatchesFixture(pNum, fixture, spectating) {
       assertRevealedOpponentHandCards(fixture.p0Hand, fixture.revealedCards);
     }
   }
-  // Test scrap (if provided)
-  if (fixture.scrap) {
-    cy.get('#scrap').contains(`(${fixture.scrap.length})`);
-  }
-
-  // Test deck size (if provided)
-  if (typeof fixture.deckLength === 'number') {
-    cy.get('#deck .c-deck-count').invoke('text')
-      .invoke('trim')
-      .should('eq', `(${fixture.deckLength})`);
-  }
+  assertPilesMatchFixture(fixture);
 }
 
 export function setupSeasons() {
@@ -776,9 +859,10 @@ export function rematchPlayerAsSpectator(userFixture, rematch = true) {
  *   p1Hand: {suit: number, rank: number}[],
  *   p1Points: {suit: number, rank: number}[],
  *   p1FaceCards: {suit: number, rank: number}[],
+ *   p2Hand?, p2Points?, p2FaceCards?: as above, for a three-player game
  *   deckLength?: number - asserts how many cards remain in the deck
  * }
- * @param pNum: int [0, 1]
+ * @param pNum: int [0, 1], or [0, 2] in a three-player game
  */
 export function assertGameState(pNum, fixture, spectating = false) {
   cy.log('Asserting game state:', fixture);

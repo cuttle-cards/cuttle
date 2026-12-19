@@ -245,7 +245,8 @@
         "emptyDeck": "Can't be played with empty deck",
         "multipleQueens": "You can't play a {rank} while your opponent has two or more queens",
         "noRoyals": "There are no Royals to target",
-        "noRoyalsOrPoints": "There are no point cards or Royals to target"
+        "noRoyalsOrPoints": "There are no point cards or Royals to target",
+        "fourThreePlayer": "Fours can't be played in three-player games yet"
       },
       "points": {
         "displayName": "Points",
@@ -313,6 +314,17 @@
     },
     "history": {
       "title": "History"
+    },
+    "board": {
+      "you": "You",
+      "next": "next",
+      "prev": "prev",
+      "theirTurn": "Their turn",
+      "hand": "Hand",
+      "royals": "Royals",
+      "noneYet": "None yet",
+      "ofGoal": "/ {goal} points",
+      "showHistory": "Show game history"
     },
     "playbackControls": {
       "play": "Play",
