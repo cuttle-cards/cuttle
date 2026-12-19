@@ -173,6 +173,55 @@ describe('Game store seats', () => {
     });
   });
 
+  describe('Counter priority', () => {
+    const two = (id, owner) => ({ ...card(id, 2, 0), owner });
+    // A pending one-off cast by p0, with whoever may counter now and the Twos played so far
+    const countering = (activePlayerPNum, twos = []) => threePlayerGame({
+      turn: 0,
+      activePlayerPNum,
+      oneOff: card(90, 9, 0),
+      twos,
+    });
+
+    it('Is last in line only when the next seat clockwise played the top of the stack', () => {
+      // End of round: p0 casts, p1 is asked first, then p2, the last in line
+      store.updateGame(countering(1));
+      expect(store.lastInLineToCounter).toBe(false);
+      store.updateGame(countering(2));
+      expect(store.lastInLineToCounter).toBe(true);
+    });
+
+    it('Starts a new round after each counter, from the seat after the counter\'s player', () => {
+      // Re-open: p2 counters, so p0 is asked first, then p1, the last in line
+      store.updateGame(countering(0, [ two(20, 2) ]));
+      expect(store.lastInLineToCounter).toBe(false);
+      store.updateGame(countering(1, [ two(20, 2) ]));
+      expect(store.lastInLineToCounter).toBe(true);
+    });
+
+    it('Always makes the one opponent the last in line at two players', () => {
+      store.updateGame({ ...twoPlayerGame(), activePlayerPNum: 1, oneOff: card(90, 9, 0), twos: [] });
+      expect(store.lastInLineToCounter).toBe(true);
+      store.updateGame({ ...twoPlayerGame(), activePlayerPNum: 0, oneOff: card(90, 9, 0), twos: [ two(20, 1) ] });
+      expect(store.lastInLineToCounter).toBe(true);
+    });
+
+    it('Is nobody\'s while no one may act', () => {
+      store.updateGame(countering(null));
+      expect(store.lastInLineToCounter).toBe(false);
+    });
+
+    it('Sends a decline as a move', async () => {
+      store.updateGame({ ...countering(1), id: 7 });
+      socket.request.mockImplementationOnce((_request, respond) => respond(null, { statusCode: 200, body: {} }));
+      await store.requestDeclineCounter();
+      expect(socket.request).toHaveBeenLastCalledWith(
+        { method: 'POST', url: '/api/game/7/move', data: { moveType: 'declineCounter' } },
+        expect.any(Function),
+      );
+    });
+  });
+
   describe('Rule set', () => {
     it('Reads the goals and hand limit from the rule set the game carries', () => {
       store.updateGame(threePlayerGame());
