@@ -1629,6 +1629,11 @@ don't fit at 390px, but two stacked strips do.
   label. Below the score in the identity column was tried first, but with the `Their turn` chip
   that column grew a fourth row and the board overflowed at 1280×720 and 1024×768. On phone it
   sits beside the score in the header row, as yours does.
+- **Your field's alignment (decided).** On desktop and tablet your points and Royals are centred on
+  your panel, over your centred hand, as on phone; an empty track on the right as wide as your
+  identity and its divider balances them. Packed against your identity, the field shared neither an
+  edge nor a centre with the hand. Starting the field where the hand starts was tried too, but the
+  hand's left edge moves with its size, so the field slid sideways with every draw and play.
 - **Tablet (decided)** matches the desktop layout, with card sizes stepped down to fit. The board
   uses the phone layout below 600px (Vuetify's `xs`) and the desktop layout from 600px up. The
   History rail needs 1280px (`lg`) and up; below that the top bar's History button opens History

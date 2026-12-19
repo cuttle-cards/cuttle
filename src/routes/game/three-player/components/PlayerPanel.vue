@@ -212,18 +212,31 @@ const turnChip = computed(() => {
 }
 
 .panel-top {
+  // Your identity, then the divider after it: 1px wide, with 16px either side
+  --identity-w: 170px;
+  --divider-w: 33px;
+
   display: flex;
   align-items: stretch;
   min-width: 0;
 }
 
-.panel-identity {
-  flex: none;
-  width: 170px;
+.size-tablet .panel-top {
+  --identity-w: 140px;
 }
 
-.size-tablet .panel-identity {
-  width: 140px;
+.panel-identity {
+  flex: none;
+  width: var(--identity-w);
+}
+
+// An empty space as wide as your identity and its divider balances them on the right, so your field is
+// centred on the panel, over your hand, as on phone. It gives way before a long field has to scroll
+.player-panel:not(.size-phone) .panel-top::after {
+  content: '';
+  // Shrinks far faster than the field, so it's all but gone before the field gives anything
+  flex: 0 1000 calc(var(--identity-w) + var(--divider-w));
+  min-width: 0;
 }
 
 .panel-divider {
@@ -236,10 +249,22 @@ const turnChip = computed(() => {
 // A field too long for the panel, once its cards reach their floors, scrolls sideways
 .panel-field {
   display: flex;
+  // Fills the panel's width, leaving the space on the right to shrink first: only once that's gone
+  // does the field shrink and scroll
+  flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
-  // Room for a jack, which sits 4px past its point card's corner
-  padding-right: 4px;
+  // Room for a jack, which sits 4px past its point card's corner, and as much on the left so the
+  // field stays centred
+  padding: 0 4px;
+
+  // Centred while it fits; a field too long scrolls from its first card
+  & > :first-child {
+    margin-left: auto;
+  }
+  & > :last-child {
+    margin-right: auto;
+  }
 }
 
 .panel-section {
@@ -352,6 +377,7 @@ const turnChip = computed(() => {
 .size-phone {
   // Your identity line, with your hand size, then your points and Royals, then your hand
   .panel-top {
+    display: flex;
     flex-direction: column;
     gap: 8px;
   }
@@ -364,14 +390,6 @@ const turnChip = computed(() => {
       position: static;
       margin-right: 6px;
     }
-  }
-
-  // Centred while it fits; a field too long scrolls from its first card
-  .panel-field > :first-child {
-    margin-left: auto;
-  }
-  .panel-field > :last-child {
-    margin-right: auto;
   }
 
   .panel-divider {
