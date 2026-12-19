@@ -77,8 +77,6 @@
         <ScrapPile :scrap="gameStore.scrap" count-as-badge />
       </div>
 
-      <div class="flex-grow-1" />
-
       <PlayerPanel
         :color="seatColor(gameStore.myPNum, gameStore.myPNum, gameStore.seatCount)"
         :size="size"
@@ -320,7 +318,7 @@ const size = computed(() => {
   // Only on a window too short for even the smallest cards, so the page itself never scrolls
   overflow: hidden auto;
 
-  // Each seat and the piles keep their height; only the space between the piles and your panel gives
+  // Each seat and the piles keep their height; only the room around the piles gives
   & > * {
     flex-shrink: 0;
   }
@@ -330,7 +328,9 @@ const size = computed(() => {
   gap: 10px;
 }
 
+// Takes the board's spare height, so the deck and scrap sit centred between the strips and your panel
 .piles {
+  flex-grow: 1;
   display: flex;
   align-items: center;
   justify-content: center;
