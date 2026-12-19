@@ -13,7 +13,20 @@
         @mousedown="isLongPressing = false"
         @touchstart="isLongPressing = false"
       >
-        <div id="scrap" ref="scrap" class="d-flex flex-column align-center">
+        <div
+          id="scrap"
+          ref="scrap"
+          class="d-flex flex-column align-center"
+          :class="{ 'has-count-badge': countAsBadge }"
+        >
+          <v-badge
+            v-if="countAsBadge && scrap.length > 0"
+            :content="scrap.length"
+            inline
+            color="primary"
+            class="scrap-count-badge"
+            data-cy="scrap-count-badge"
+          />
           <TransitionGroup :name="disableEnterTransition ? 'no-transition' : 'scrap'">
             <GameCard
               v-for="(card, index) in scrapDisplay"
@@ -36,8 +49,10 @@
                   :class="smAndDown ? 'rounded-sm' : 'rounded-lg'"
                   content-class="d-flex flex-column align-center"
                 >
-                  <h3 v-if="!xs" id="scrap-header">{{ $t('game.scrap') }}</h3>
-                  <p id="scrap-length" class="text-base-light text-center mb-4 mt-1 ">({{ scrap.length }})</p>
+                  <h3 v-if="!xs || countAsBadge" id="scrap-header">{{ $t('game.scrap') }}</h3>
+                  <p v-if="!countAsBadge" id="scrap-length" class="text-base-light text-center mb-4 mt-1 ">
+                    ({{ scrap.length }})
+                  </p>
                   <v-btn v-if="!smAndDown" variant="outlined" color="base-light">
                     {{ $t('game.view') }}
                   </v-btn>
@@ -56,8 +71,8 @@
           </Transition>
           <Transition name="scrap-empty">
             <div v-if="!scrap.length" id="empty-scrap-activator">
-              <h3 v-if="!xs" id="scrap-header">{{ $t('game.scrap') }}</h3>
-              <p class="text-base-light text-center mb-4 mt-1">({{ scrap.length }})</p>
+              <h3 v-if="!xs || countAsBadge" id="scrap-header">{{ $t('game.scrap') }}</h3>
+              <p v-if="!countAsBadge" class="text-base-light text-center mb-4 mt-1">({{ scrap.length }})</p>
               <v-btn v-if="!smAndDown" variant="outlined" color="base-light">
                 {{ $t('game.view') }}
               </v-btn>
@@ -123,6 +138,11 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  // Shows the count as a badge on the pile's corner, rather than a line under its header
+  countAsBadge: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const { t } = useI18n();
@@ -177,11 +197,13 @@ function openDialog(e) {
 </script>
 
 <style lang="scss" scoped>
+// A board sizes the pile with --scrap-height, --scrap-width, --scrap-header-size and --scrap-padding;
+// unset, it keeps the two-player board's sizes
 #scrap {
     position: relative;
     margin: 10px;
-    height: 29vh;
-    width: calc(29vh / 1.3);
+    height: var(--scrap-height, 29vh);
+    width: var(--scrap-width, calc(29vh / 1.3));
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -190,13 +212,15 @@ function openDialog(e) {
     cursor: pointer;
     user-select: none;
     contain: var(--contain-isolated);
-    
+    // Lets a pile too short for its View button drop it
+    container-type: size;
+
     & #scrap-header {
       font-family: var(--font-heading);
       color: rgba(var(--v-theme-base-light));
       text-align: center;
-      font-size: 40px;
-      line-height: 40px;
+      font-size: var(--scrap-header-size, 40px);
+      line-height: var(--scrap-header-size, 40px);
     }
 
     & #scrap-length {
@@ -207,7 +231,7 @@ function openDialog(e) {
       height: 100%;
       width: 100%;
       background-color: rgba(var(--v-theme-base-dark), .46);
-      padding: 16px;
+      padding: var(--scrap-padding, 16px);
       border-radius: 20px;
       display: flex;
       flex-direction: column;
@@ -217,6 +241,14 @@ function openDialog(e) {
 
     & .scrap-card {
       transition: transform var(--duration-fast) ease-in;
+    }
+
+    // Half off the pile's corner, above its scattered cards
+    & .scrap-count-badge {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      z-index: 20;
     }
 
     // Pseudo-random rotation+translation of cards in the pile
@@ -290,17 +322,31 @@ function openDialog(e) {
   rotate: 0 1 0 -90deg;
 }
 
+// The whole pile opens the scrap, so the button is only a hint
+@container (max-height: 115px) {
+  #scrap:not(.has-count-badge) .v-btn {
+    display: none;
+  }
+}
+
+// Without its count line, a pile showing a badge has room for the button down to here
+@container (max-height: 80px) {
+  #scrap.has-count-badge .v-btn {
+    display: none;
+  }
+}
+
 @media (max-width: 960px) and (orientation: landscape) {
    #scrap #scrap-header {
-      font-size: 18px;
-      line-height: 18px;
+      font-size: var(--scrap-header-size, 18px);
+      line-height: var(--scrap-header-size, 18px);
     }
 }
 
 @media (max-width: 600px) {
   #scrap {
-    height: 13vh;
-    width: calc(13vh / 1.3);
+    height: var(--scrap-height, 13vh);
+    width: var(--scrap-width, calc(13vh / 1.3));
   }
 
   #scrap .threes-player-leave-to {

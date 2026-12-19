@@ -1,0 +1,166 @@
+import { Card } from '../../../fixtures/cards';
+import { myUser, opponentOne, playerOne, playerTwo } from '../../../fixtures/userFixtures';
+import { assertGameState, threePlayerSeats } from '../../../support/helpers';
+
+// Seat colours, relative to the viewer
+const NEXT_COLOR = 'rgb(77, 208, 225)';
+const PREV_COLOR = 'rgb(197, 163, 255)';
+
+// Kings lower a seat's goal, so each seat's goal differs from the others'
+const fixture = {
+  p0Hand: [ Card.ACE_OF_CLUBS, Card.FOUR_OF_SPADES ],
+  p0Points: [ Card.TEN_OF_DIAMONDS ],
+  p0FaceCards: [],
+  p1Hand: [ Card.FOUR_OF_HEARTS, Card.SEVEN_OF_DIAMONDS ],
+  p1Points: [ Card.THREE_OF_SPADES ],
+  p1FaceCards: [ Card.KING_OF_CLUBS ],
+  p2Hand: [ Card.FIVE_OF_SPADES, Card.SIX_OF_SPADES ],
+  p2Points: [ Card.TWO_OF_HEARTS ],
+  p2FaceCards: [ Card.KING_OF_HEARTS, Card.KING_OF_SPADES ],
+};
+
+// The longest strip the board has to fit: a full hand, five point cards and three royals
+const crowded = {
+  p0Hand: [
+    Card.TWO_OF_CLUBS,
+    Card.TWO_OF_HEARTS,
+    Card.FOUR_OF_SPADES,
+    Card.JACK_OF_DIAMONDS,
+    Card.NINE_OF_HEARTS,
+    Card.ACE_OF_CLUBS,
+    Card.QUEEN_OF_CLUBS,
+  ],
+  p0Points: [ Card.NINE_OF_CLUBS ],
+  p0FaceCards: [],
+  p1Hand: [
+    Card.FOUR_OF_HEARTS,
+    Card.SEVEN_OF_DIAMONDS,
+    Card.SIX_OF_CLUBS,
+    Card.FIVE_OF_CLUBS,
+    Card.THREE_OF_HEARTS,
+    Card.NINE_OF_DIAMONDS,
+    Card.EIGHT_OF_DIAMONDS,
+  ],
+  p1Points: [ Card.ACE_OF_SPADES, Card.ACE_OF_HEARTS, Card.TWO_OF_SPADES, Card.TWO_OF_DIAMONDS, Card.ACE_OF_DIAMONDS ],
+  p1FaceCards: [ Card.KING_OF_CLUBS, Card.QUEEN_OF_DIAMONDS, Card.EIGHT_OF_CLUBS ],
+  p2Hand: [ Card.JACK_OF_SPADES, Card.FIVE_OF_SPADES, Card.SIX_OF_SPADES ],
+  p2Points: [ Card.TEN_OF_SPADES ],
+  p2FaceCards: [ Card.QUEEN_OF_HEARTS, Card.EIGHT_OF_SPADES ],
+};
+
+function assertStrip(index, { pNum, username, color }) {
+  cy.get('[data-opponent-seat]')
+    .eq(index)
+    .should('have.attr', 'data-opponent-seat', `${pNum}`)
+    .and('have.css', 'border-left-color', color)
+    .find('[data-cy=opponent-username]')
+    .should('have.text', username);
+}
+
+// Spectates a three-player game that the three opponent users have joined and readied
+function spectateThreePlayerGame() {
+  cy.wipeDatabase();
+  cy.visit('/');
+  cy.signupPlayer(myUser);
+  cy.signupOpponent(playerOne);
+  cy.createGameOpponent('Test Game', false, 3).then(({ gameId }) => {
+    [ playerOne, playerTwo, opponentOne ].forEach((user, seat) => {
+      if (seat > 0) {
+        cy.signupOpponent(user);
+      }
+      cy.subscribeOpponent(gameId);
+      cy.readyOpponent(gameId);
+    });
+    cy.vueRoute(`/spectate/${gameId}`);
+  });
+  cy.get('[data-cy=three-player-game-view]').should('be.visible');
+}
+
+// The whole board fits the screen: the page doesn't scroll and your hand ends on screen
+function assertBoardFits() {
+  cy.get('[data-cy=board-column]').should(($column) => {
+    const win = $column[0].ownerDocument.defaultView;
+    const root = win.document.documentElement;
+    expect(root.scrollWidth, 'page width').to.be.at.most(win.innerWidth);
+    expect(root.scrollHeight, 'page height').to.be.at.most(win.innerHeight);
+
+    const [ column ] = $column;
+    expect(column.scrollHeight, 'board column height').to.be.at.most(column.clientHeight);
+    const columnBottom = column.getBoundingClientRect().bottom;
+    [ '#player-hand-cards', '#player-panel', '[data-opponent-seat]' ].forEach((selector) => {
+      win.document.querySelectorAll(selector).forEach((el) => {
+        expect(el.getBoundingClientRect().bottom, selector).to.be.at.most(columnBottom + 1);
+      });
+    });
+  });
+}
+
+describe('Three-player board', () => {
+  [ 0, 1, 2 ].forEach((pNum) => {
+    it(`Seats the next player on top and colours the seats from p${pNum}`, () => {
+      const seats = threePlayerSeats(pNum);
+      const next = (pNum + 1) % 3;
+      const prev = (pNum + 2) % 3;
+      cy.setupThreePlayerGame(pNum);
+      cy.loadGameFixture(pNum, fixture);
+
+      assertStrip(0, { pNum: next, username: seats[next].username, color: NEXT_COLOR });
+      assertStrip(1, { pNum: prev, username: seats[prev].username, color: PREV_COLOR });
+      cy.get('#player-panel [data-cy=player-username]').should('have.text', 'You');
+
+      // Each seat's points against its own goal, which its Kings lower
+      assertGameState(pNum, fixture);
+    });
+  });
+
+  it('Shows your turn on your panel and nobody else\'s', () => {
+    cy.setupThreePlayerGame(0);
+    cy.get('#player-panel [data-cy=player-turn]').should('contain', 'YOUR TURN');
+    cy.get('[data-cy=opponent-turn]').should('not.exist');
+  });
+
+  it('Shows whose turn it is on their strip, in their seat colour', () => {
+    // p0 moves first, and p0 is the seat before p1
+    cy.setupThreePlayerGame(1);
+    cy.get('#player-panel [data-cy=player-turn]').should('not.exist');
+    cy.get('[data-cy=opponent-turn]').should('have.length', 1);
+    cy.get('[data-opponent-seat=0] [data-cy=opponent-turn]')
+      .should('contain', 'Their turn')
+      .and('have.css', 'background-color', PREV_COLOR);
+
+    // Once p0 moves it is the page's turn
+    cy.recoverSessionOpponent(threePlayerSeats(1)[0]);
+    cy.drawCardOpponent();
+    cy.get('#player-panel [data-cy=player-turn]').should('contain', 'YOUR TURN');
+    cy.get('[data-cy=opponent-turn]').should('not.exist');
+
+    // Then p2's, and p2 is the seat after p1
+    cy.get('#deck').click();
+    cy.get('[data-opponent-seat=2] [data-cy=opponent-turn]')
+      .should('contain', 'Their turn')
+      .and('have.css', 'background-color', NEXT_COLOR);
+    cy.get('[data-opponent-seat=0] [data-cy=opponent-turn]').should('not.exist');
+  });
+
+  it('Names the seat a spectator watches from, with their turn', () => {
+    spectateThreePlayerGame();
+    cy.get('#player-panel [data-cy=player-username]').should('have.text', playerOne.username);
+    cy.get('#player-panel [data-cy=player-turn]').should('contain', 'Their turn');
+    cy.get('[data-opponent-seat=1] [data-cy=opponent-username]').should('have.text', playerTwo.username);
+    cy.get('[data-opponent-seat=2] [data-cy=opponent-username]').should('have.text', opponentOne.username);
+  });
+
+  [
+    [ 'desktop', 1440, 900 ],
+    [ 'phone', 390, 844 ],
+    [ 'small phone', 375, 667 ],
+  ].forEach(([ name, width, height ]) => {
+    it(`Fits a crowded board on a ${name} screen without scrolling`, () => {
+      cy.viewport(width, height);
+      cy.setupThreePlayerGame(0);
+      cy.loadGameFixture(0, crowded);
+      cy.get('[data-opponent-seat=1] [data-opponent-face-card]').should('have.length', 3);
+      assertBoardFits();
+    });
+  });
+});
