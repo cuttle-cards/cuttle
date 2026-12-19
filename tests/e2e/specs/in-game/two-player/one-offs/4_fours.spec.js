@@ -44,6 +44,7 @@ describe('FOURS', () => {
         .should('be.visible')
         .within(() => {
           cy.get('[data-four-discard-card]').should('have.length', 3);
+          cy.get('[data-four-discard-card] [data-revealed-icon]').should('have.length', 3);
           cy.get('[data-four-discard-card=1-1]').should('not.exist');
           cy.get('[data-cy=submit-four-discard-dialog]').should('be.disabled');
           cy.get('[data-four-discard-card=1-2]').click();
@@ -250,6 +251,7 @@ describe('FOURS', () => {
         p0Points: [],
         p0FaceCards: [],
         p1Hand: [ Card.ACE_OF_DIAMONDS, Card.TEN_OF_HEARTS, Card.SIX_OF_SPADES, Card.KING_OF_HEARTS ],
+        revealedCards: [ Card.ACE_OF_DIAMONDS ],
         p1Points: [],
         p1FaceCards: [],
       });
@@ -264,6 +266,8 @@ describe('FOURS', () => {
         .should('be.visible')
         .within(() => {
           cy.get('[data-four-reveal-card]').should('have.length', 4);
+          cy.get('[data-four-reveal-card=1-1] [data-revealed-icon]').should('exist');
+          cy.get('[data-four-reveal-card=10-2] [data-revealed-icon]').should('not.exist');
           cy.get('[data-cy=submit-four-reveal-dialog]').should('be.disabled');
           cy.get('[data-four-reveal-card=1-1]').click();
           cy.get('[data-four-reveal-card=10-2]').click();
