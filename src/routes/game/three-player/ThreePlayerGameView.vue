@@ -27,11 +27,14 @@
       v-model="showHistoryDrawer"
       class="c-history-drawer"
       location="right"
+      :width="300"
       temporary
     >
       <template #prepend>
         <v-list-item>
-          <h3>{{ t('game.history.title') }}</h3>
+          <h3 class="history-title">
+            {{ t('game.history.title') }}
+          </h3>
           <template #append>
             <v-btn
               icon
@@ -40,12 +43,11 @@
               :aria-label="t('global.close')"
               @click.stop="showHistoryDrawer = false"
             >
-              <v-icon color="neutral" icon="mdi-window-close" aria-hidden="true" />
+              <v-icon color="text-dark" icon="mdi-window-close" aria-hidden="true" />
             </v-btn>
           </template>
         </v-list-item>
       </template>
-      <v-divider />
       <HistoryLog class="drawer-history-logs" />
     </v-navigation-drawer>
 
@@ -369,15 +371,16 @@ const size = computed(() => {
   min-height: 0;
 }
 
-// Like the two-player drawer, without the board's text shadow
+// Styled like the rail: its tint over the board's wood, since the drawer covers the board
 .c-history-drawer {
+  background:
+    linear-gradient(rgba(var(--v-theme-history-panel), 0.65), rgba(var(--v-theme-history-panel), 0.65)),
+    url('/img/game/board-background.webp') center / cover;
+  color: rgb(var(--v-theme-text-dark));
   text-shadow: none;
 }
 
-// The two-player drawer lists its logs in the app's body type, not the panel's serif
-.history-logs.drawer-history-logs {
+.drawer-history-logs {
   padding: 0 16px;
-  font-family: inherit;
-  letter-spacing: normal;
 }
 </style>
