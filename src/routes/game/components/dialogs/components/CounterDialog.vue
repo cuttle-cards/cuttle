@@ -6,6 +6,8 @@
     :twos-in-hand="twosInHand"
     :twos-played="twosPlayed"
     :target="target"
+    :three-player="threePlayer"
+    :last-in-line="lastInLine"
     @choose-to-counter="choseToCounter = true"
     @resolve="resolve"
   />
@@ -52,6 +54,14 @@ export default {
     twosPlayed: {
       type: Array,
       required: true,
+    },
+    threePlayer: {
+      type: Boolean,
+      default: false,
+    },
+    lastInLine: {
+      type: Boolean,
+      default: true,
     },
   },
   emits: [ 'counter', 'resolve' ],

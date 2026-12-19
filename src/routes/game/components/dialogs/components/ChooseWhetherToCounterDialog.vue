@@ -6,7 +6,8 @@
     minimizable
   >
     <template #body>
-      <div v-if="!opponentLastTwo" class="my-2">
+      <CounterStackSummary v-if="threePlayer" class="my-2" />
+      <div v-else-if="!opponentLastTwo" class="my-2">
         {{ t('game.dialogs.counterDialogs.opponentPlayed') }}
         <GameCardName :card-name="oneOff.name" />
         {{ t('game.dialogs.counterDialogs.oneOff') }}
@@ -61,7 +62,7 @@
         class="ml-4"
         @click="resolve"
       >
-        {{ t('game.resolve') }}
+        {{ lastInLine ? t('game.resolve') : t('game.dialogs.counterDialogs.decline') }}
       </v-btn>
     </template>
   </BaseDialog>
@@ -72,11 +73,13 @@ import { useI18n } from 'vue-i18n';
 import BaseDialog from '@/components/BaseDialog.vue';
 import GameCard from '@/routes/game/components/GameCard.vue';
 import GameCardName from '@/routes/game/components/GameCardName.vue';
+import CounterStackSummary from './CounterStackSummary.vue';
 
 export default {
   name: 'ChooseWhetherToCounterDialog',
   components: {
     BaseDialog,
+    CounterStackSummary,
     GameCard,
     GameCardName,
   },
@@ -96,6 +99,17 @@ export default {
     twosPlayed: {
       type: Array,
       required: true,
+    },
+    // Names each player involved, since at three players "your opponent" could be either of two
+    threePlayer: {
+      type: Boolean,
+      default: false,
+    },
+    // Whether you are the last who may counter, so passing resolves the one-off. Otherwise passing
+    // declines to the next in line. Always true at two players
+    lastInLine: {
+      type: Boolean,
+      default: true,
     },
   },
   emits: [ 'choose-to-counter', 'resolve' ],
