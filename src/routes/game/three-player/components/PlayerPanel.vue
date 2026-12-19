@@ -17,7 +17,11 @@
         :is-you="true"
         :compact="isPhone"
         data-cy-prefix="player"
-      />
+      >
+        <template #before-score>
+          <HandSizeBadge v-if="!isSpectating" class="panel-hand-size" />
+        </template>
+      </SeatIdentity>
       <div v-if="!isPhone" class="panel-divider" />
       <div class="panel-field">
         <div class="panel-section">
@@ -97,7 +101,8 @@
       :move-display-name="targetingMoveDisplayName"
       @cancel="$emit('cancel-targeting')"
     />
-    <HandSizeBadge v-if="!isSpectating" />
+    <!-- On phone, your hand size sits in your identity row instead -->
+    <HandSizeBadge v-if="!isSpectating && !isPhone" />
   </section>
 </template>
 
@@ -340,14 +345,20 @@ const turnChip = computed(() => {
 }
 
 .size-phone {
-  // Points and Royals first, then your identity line, then your hand
+  // Your identity line, with your hand size, then your points and Royals, then your hand
   .panel-top {
-    flex-direction: column-reverse;
+    flex-direction: column;
     gap: 8px;
   }
 
   .panel-identity {
     width: 100%;
+
+    // In the row beside your score, not in the panel's corner
+    .panel-hand-size {
+      position: static;
+      margin-right: 6px;
+    }
   }
 
   .panel-field {
@@ -366,13 +377,7 @@ const turnChip = computed(() => {
 
   .panel-hand {
     gap: 6px;
-    padding-bottom: 12px;
-  }
-
-  // The corner beside Points and Royals is free, while the hand fills the width
-  :deep(.hand-size-badge) {
-    top: 10px;
-    bottom: auto;
+    padding-bottom: 4px;
   }
 }
 </style>

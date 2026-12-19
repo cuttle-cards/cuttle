@@ -1617,7 +1617,9 @@ don't fit at 390px, but two stacked strips do.
   of 46px cards with `n in hand`, and a field row of 60px point cards (30px Jacks), a divider,
   then 60px Royals. Deck (100px) and scrap (68px) share a row. Your panel docks to the bottom edge
   at full width with rounded top corners: your points (50px) and a Royals slot, your identity
-  line, then your hand at 50px. The strips fill 844px with little to spare, so a long field
+  line, then your hand at 50px. **Built (decided):** your identity line comes first and carries
+  your hand size (the `n/limit` badge) beside your score, then your points and Royals, then your
+  hand, so it reads like the opponents' header rows. The strips fill 844px with little to spare, so a long field
   scrolls sideways within its strip.
 - **Tablet (decided)** matches the desktop layout, with card sizes stepped down to fit. The board
   uses the phone layout below 600px (Vuetify's `xs`) and the desktop layout from 600px up. The

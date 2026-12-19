@@ -14,6 +14,7 @@
         {{ turnText }}
       </span>
       <span v-if="compact" class="flex-grow-1" />
+      <slot v-if="compact" name="before-score" />
       <span v-if="compact" class="seat-score" :data-cy="`${dataCyPrefix}-score`">
         <b data-cy="point-total">{{ pointTotal }}</b><span class="seat-goal" data-cy="goal">/{{ pointsToWin }}</span>
         <ScoreGoalToolTip
@@ -44,7 +45,8 @@ import ScoreGoalToolTip from '@/routes/game/components/ScoreGoalToolTip.vue';
 
 /**
  * Who sits in a seat: their colour, name, where they sit relative to you, whose turn it is, and their
- * score against their own goal. Compact is the phone's single header row
+ * score against their own goal. Compact is the phone's single header row, whose before-score slot
+ * sits just before the score
  */
 const props = defineProps({
   name: {
