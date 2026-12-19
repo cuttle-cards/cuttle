@@ -59,14 +59,14 @@ const gameOptions = computed(() =>
 );
 
 /**
- * Players swap seats on every rematch, so the pNum of the game being left would
- * point at the other player in the game being entered. Find the seat the
+ * Players rotate seats on every rematch, so the pNum of the game being left would
+ * point at another player in the game being entered. Find the seat the
  * currently-viewed player holds in the target game instead.
  */
 function resolvePNum(targetGameId) {
   const currentPlayerId = gameStore.player?.id;
   const targetGame = gameHistoryStore.matchGames.find(({ id }) => id === targetGameId);
-  const targetPNum = [ targetGame?.p0, targetGame?.p1 ].indexOf(currentPlayerId);
+  const targetPNum = [ targetGame?.p0, targetGame?.p1, targetGame?.p2 ].indexOf(currentPlayerId);
 
   return targetPNum === -1 ? gameStore.myPNum : targetPNum;
 }

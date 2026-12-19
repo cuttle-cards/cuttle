@@ -100,6 +100,7 @@ export const useGameStore = defineStore('game', () => {
   const p2Ready = ref(false);
   const p0Rematch = ref(null);
   const p1Rematch = ref(null);
+  const p2Rematch = ref(null);
   const rematchGameId = ref(null);
   const phase = ref(null);
   const passes = ref(0);
@@ -232,6 +233,21 @@ export const useGameStore = defineStore('game', () => {
   const allPlayersReady = computed(() =>
     Array.from({ length: seatCount.value }, (_, pNum) => pNum).every((pNum) => isReady(pNum)),
   );
+  // Each seat's answer to a rematch, by pNum: true to play again, false to leave, null until they answer
+  const rematchAnswers = [ p0Rematch, p1Rematch, p2Rematch ];
+  function rematchOf(pNum) {
+    return rematchAnswers[pNum]?.value ?? null;
+  }
+  // Sets every seat's rematch answer at once, e.g. when the server starts the rematch
+  function setEveryRematch(rematch) {
+    rematchAnswers.forEach((answer) => {
+      answer.value = rematch;
+    });
+  }
+  const seatPNums = computed(() => Array.from({ length: seatCount.value }, (_, pNum) => pNum));
+  // A rematch starts only once every seat accepts, and is off once any seat declines
+  const everyoneWantsRematch = computed(() => seatPNums.value.every((pNum) => rematchOf(pNum) === true));
+  const someoneDeclinedRematch = computed(() => seatPNums.value.some((pNum) => rematchOf(pNum) === false));
   const playerWins = computed(() => gameIsOver.value && winnerPNum.value === myPNum.value);
   const resolvingSeven = computed(() => phase.value === GamePhase.RESOLVING_SEVEN);
   const showingSevenReveal = ref(false);
@@ -271,19 +287,11 @@ export const useGameStore = defineStore('game', () => {
     if (myPNum.value === null) {
       return false;
     }
-    const key = myPNum.value === 0 ? p0Rematch : p1Rematch;
-    return key.value;
+    return rematchOf(myPNum.value);
   });
-  const opponentWantsRematch = computed(() => {
-    if (myPNum.value === null) {
-      return false;
-    }
-    const key = myPNum.value === 0 ? p1Rematch : p0Rematch;
-    return key.value;
-  });
-  const opponentDeclinedRematch = computed(() => opponentWantsRematch.value === false);
-  const someoneDeclinedRematch = computed(
-    () => iWantRematch.value === false || opponentDeclinedRematch.value,
+  // Whether any other player has left rather than rematch, which ends the rematch for you too
+  const otherPlayerDeclinedRematch = computed(() =>
+    seatPNums.value.some((pNum) => pNum !== myPNum.value && rematchOf(pNum) === false),
   );
   // Counter priority passes clockwise, which the server works out from the stack and the last mover
   const waitingForOpponentToCounter = computed(() => {
@@ -419,8 +427,9 @@ export const useGameStore = defineStore('game', () => {
   function updateGameMetadata(newGame) {
     log.value = cloneDeep(newGame.log) ?? log.value;
     spectatingUsers.value = newGame.spectatingUsers ?? spectatingUsers.value;
-    p0Rematch.value = newGame.p0Rematch ?? null;
-    p1Rematch.value = newGame.p1Rematch ?? null;
+    rematchAnswers.forEach((answer, pNum) => {
+      answer.value = newGame[`p${pNum}Rematch`] ?? null;
+    });
     rematchGameId.value = newGame.rematchGame ?? null;
     status.value = newGame.status ?? GameStatus.ARCHIVED;
     gameHistoryStore.gameStates = newGame.gameStates ?? [];
@@ -450,8 +459,7 @@ export const useGameStore = defineStore('game', () => {
     p1Ready.value = false;
     p2Ready.value = false;
     gameRuleSet.value = null;
-    p0Rematch.value = null;
-    p1Rematch.value = null;
+    setEveryRematch(null);
     rematchGameId.value = null;
     phase.value = null;
     passes.value = 0;
@@ -503,10 +511,8 @@ export const useGameStore = defineStore('game', () => {
     currentMatch.value = cm;
   }
   function setRematch({ pNum: p, rematch }) {
-    if (p === 0) {
-      p0Rematch.value = rematch;
-    } else {
-      p1Rematch.value = rematch;
+    if (rematchAnswers[p]) {
+      rematchAnswers[p].value = rematch;
     }
   }
   async function processScuttle({ game, playedCard, targetCard, playedBy }) {
@@ -1082,6 +1088,7 @@ export const useGameStore = defineStore('game', () => {
     p2Ready,
     p0Rematch,
     p1Rematch,
+    p2Rematch,
     rematchGameId,
     phase,
     passes,
@@ -1128,6 +1135,8 @@ export const useGameStore = defineStore('game', () => {
     opponents,
     isReady,
     allPlayersReady,
+    rematchOf,
+    everyoneWantsRematch,
     playerWins,
     resolvingSeven,
     showingSevenReveal,
@@ -1142,8 +1151,7 @@ export const useGameStore = defineStore('game', () => {
     hasJackTargets,
     hasGlassesEight,
     iWantRematch,
-    opponentWantsRematch,
-    opponentDeclinedRematch,
+    otherPlayerDeclinedRematch,
     someoneDeclinedRematch,
     waitingForOpponentToCounter,
     myTurnToCounter,
@@ -1174,6 +1182,7 @@ export const useGameStore = defineStore('game', () => {
     playerLeft,
     setGameOver,
     setRematch,
+    setEveryRematch,
     processScuttle,
     processNines,
     processThrees,

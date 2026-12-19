@@ -1262,16 +1262,24 @@ Takes over 4b's scope. The two-player dialog and its `data-cy` contract stay as 
 - **Store.** `p2Rematch` joins `p0Rematch`/`p1Rematch`, and setting, updating and clearing them loop
   over the seats. `rematchOf(pNum)` reads one seat; `iWantRematch` reads `myPNum`'s;
   `someoneDeclinedRematch` is any seat declining and `everyoneWantsRematch` every seat accepting.
-  `opponentWantsRematch`/`opponentDeclinedRematch` leave the store for the two-player dialog, like
-  4a-1's other single-opponent getters. `inGameEvents.js` sets and clears every seat's flag on
-  `newGameForRematch`, and a spectator's Continue waits on `everyoneWantsRematch`.
-- **Rematch indicators.** One `PlayerReadyIndicator` per player at three seats.
+  `opponentWantsRematch`/`opponentDeclinedRematch` leave the store: the dialog reads each seat
+  through `rematchOf`, and `otherPlayerDeclinedRematch` (any seat but yours declining) replaces the
+  latter. `inGameEvents.js` sets and clears every seat's flag on `newGameForRematch` through
+  `setEveryRematch`, and a spectator's Continue waits on `everyoneWantsRematch`.
+- **The dialog's players.** `playerData.js`'s `WhichPlayer` enum gives way to
+  `useGameOverPlayers()`: `seriesPlayers` in the first game's seating, and `dialogPlayers` left to
+  right (you, then your opponents clockwise; a spectator sees the series order). At two players
+  this is the same left and right as before.
+- **Rematch indicators.** One `PlayerReadyIndicator` per player. Two-player keeps
+  `my-`/`opponent-rematch-indicator`; three-player ones are `p<pNum>-rematch-indicator`.
 - **Score counter (decided).** W–L–D can't say which opponent won at three players, so a
   three-player series shows each player's wins, in first-game seating order, then draws, the same
-  order as the series name. Two-player keeps W–L–D (P1–P2–D when spectating).
-- **Headings and banner.** The spectator heading names the winner rather than choosing `p1Wins`/
-  `p2Wins` by first-game p0, and "opponent left" reads "a player left" at three seats. New text
-  ships in all five locales.
+  order as the series name: "You" and each opponent's username for a player, P1–P3 for a spectator
+  (`match-score-counter-player-<index>`). Two-player keeps W–L–D (P1–P2–D when spectating).
+- **Headings and banner.** The spectator heading picks `p<n>Wins` from the winner's first-game
+  seat, so it gains one key, `p3Wins`, in all five locales; two-player headings are unchanged. At
+  three seats a player's banner reuses the spectator's existing "Player left" and "Waiting for
+  Players" text instead of "Opponent left" and "Waiting for Opponent".
 - **Match-over is two-player only.** Three-player games can't be ranked (2a), so match-over,
   `MatchWonOrLostIndicator` and `wonMatch` never show at three seats and stay as they are.
 - **`MatchGameSelector.resolvePNum`** finds the viewed player in p2's seat too.
@@ -1280,6 +1288,9 @@ Takes over 4b's scope. The two-player dialog and its `data-cy` contract stay as 
 each seeing only their own hand; two accepting does not start it; any player declining shows the
 others that a player left; a spectator follows the rematch; the three-player score counter shows
 each player's wins in first-game order, then draws; two-player rematch is unchanged.
+
+**Built.** Covered by `tests/e2e/specs/in-game/three-player/rematch.spec.js` and the rematch cases
+in `tests/unit/specs/game-store-seats.spec.js`.
 
 ### Phase 3 — three-player rules
 

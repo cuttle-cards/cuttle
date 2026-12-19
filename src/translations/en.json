@@ -225,6 +225,7 @@
         "draw": "Stalemate",
         "p1Wins": "P1 Wins",
         "p2Wins": "P2 Wins",
+        "p3Wins": "P3 Wins",
         "match": "Match",
         "matchAgainst": "Match against",
         "yourGameAgainst": "your game against",

@@ -225,6 +225,7 @@
         "draw": "Match nul",
         "p1Wins": "P1 Gagne",
         "p2Wins": "P2 Gagne le Match",
+        "p3Wins": "P3 Gagne",
         "match": "Match",
         "matchAgainst": "Match contre",
         "yourGameAgainst": "ton match contre",
