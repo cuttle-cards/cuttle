@@ -322,7 +322,6 @@
       "hand": "Рука",
       "royals": "Королівські",
       "noneYet": "Ще немає",
-      "inHand": "{count} у руці",
       "ofGoal": "/ {goal} балів",
       "showHistory": "Показати історію гри"
     },

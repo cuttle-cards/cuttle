@@ -1621,6 +1621,14 @@ don't fit at 390px, but two stacked strips do.
   your hand size (the `n/limit` badge) beside your score, then your points and Royals, then your
   hand, so it reads like the opponents' header rows. The strips fill 844px with little to spare, so a long field
   scrolls sideways within its strip.
+- **Opponents' hand sizes (decided).** Each opponent strip shows its hand size with the same
+  `n/limit` badge as your panel, not `HAND · n` or `n in hand`, in a light variant (base-light
+  background, base-dark text) that stands out on the strip's darker panel, and a little slimmer
+  (20px tall). On desktop and tablet it sits below the hand cards, in the room the taller field
+  cards leave, so a strip with field cards grows no taller; the hand section keeps its `HAND`
+  label. Below the score in the identity column was tried first, but with the `Their turn` chip
+  that column grew a fourth row and the board overflowed at 1280×720 and 1024×768. On phone it
+  sits beside the score in the header row, as yours does.
 - **Tablet (decided)** matches the desktop layout, with card sizes stepped down to fit. The board
   uses the phone layout below 600px (Vuetify's `xs`) and the desktop layout from 600px up. The
   History rail needs 1280px (`lg`) and up; below that the top bar's History button opens History
@@ -1775,7 +1783,7 @@ scuttled card's scuttler slides in, so it gives way to the owner with the animat
 marking whose each jack is waits for 4a-7.
 
 **Text.** The board's new strings (the `next`/`prev` and `Their turn` chips, `HAND`, "None yet",
-`n in hand`, the History button and the disabled Four's explanation) ship in all five locales.
+the History button and the disabled Four's explanation) ship in all five locales.
 One "None yet" string serves the empty Royals slot at every size.
 
 **Acceptance criteria:** the existing suite passes unchanged; three-player e2e specs jack, scuttle,

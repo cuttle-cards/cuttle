@@ -322,7 +322,6 @@
       "hand": "Main",
       "royals": "Figures",
       "noneYet": "Aucune",
-      "inHand": "{count} en main",
       "ofGoal": "/ {goal} points",
       "showHistory": "Afficher l'historique de la partie"
     },

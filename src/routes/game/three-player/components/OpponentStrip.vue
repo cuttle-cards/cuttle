@@ -16,12 +16,21 @@
       :king-count="kings"
       :compact="isPhone"
       data-cy-prefix="opponent"
-    />
+    >
+      <template #before-score>
+        <HandSizeBadge
+          :count="opponent.hand.length"
+          variant="light"
+          class="strip-hand-size"
+          data-cy="opponent-hand-size"
+        />
+      </template>
+    </SeatIdentity>
     <div v-if="!isPhone" class="strip-divider" />
 
     <!-- Hand: card backs, and revealed cards face up. handKey keeps a card on the same node when revealed -->
     <div class="strip-section strip-hand">
-      <span v-if="!isPhone" class="strip-label">{{ t('game.board.hand') }} · {{ opponent.hand.length }}</span>
+      <span v-if="!isPhone" class="strip-label">{{ t('game.board.hand') }}</span>
       <TransitionGroup tag="div" :name="Transitions.SLIDE_UP" class="card-row">
         <GameCard
           v-for="card in opponent.hand"
@@ -34,7 +43,13 @@
           animate-flip
         />
       </TransitionGroup>
-      <span v-if="isPhone" class="hand-count">{{ t('game.board.inHand', { count: opponent.hand.length }) }}</span>
+      <HandSizeBadge
+        v-if="!isPhone"
+        :count="opponent.hand.length"
+        variant="light"
+        class="strip-hand-size"
+        data-cy="opponent-hand-size"
+      />
     </div>
     <div v-if="!isPhone" class="strip-divider" />
 
@@ -94,6 +109,7 @@ import { useI18n } from 'vue-i18n';
 import Transitions from '_/utils/Transitions.json';
 import { useGameStore } from '@/stores/game';
 import GameCard from '@/routes/game/components/GameCard.vue';
+import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
 import { kingCount } from '@/routes/game/three-player/seats';
 import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
@@ -177,6 +193,36 @@ const kings = computed(() => kingCount(props.opponent));
 
 .size-phone .strip-identity {
   width: 100%;
+}
+
+// The opponent's hand size: a slimmer chip than yours (20px tall), which fits the room below their
+// hand cards
+.opponent-strip .strip-hand-size {
+  position: static;
+  padding: 0 6px;
+  border-width: 1px;
+  font-size: 13px;
+  line-height: 18px;
+
+  & :deep(.v-icon) {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+// On desktop and tablet it sits below the hand, in the room the taller field cards leave, so a strip
+// with field cards grows no taller
+.strip-hand .strip-hand-size {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+// On phone it sits beside the score in the header row, as yours does
+.strip-identity .strip-hand-size {
+  margin-right: 6px;
+  // As a normal-case chip, rather than the strip's uppercase identity
+  text-transform: none;
 }
 
 .strip-divider {
@@ -289,14 +335,6 @@ const kings = computed(() => kingCount(props.opponent));
   .strip-hand .card-row {
     flex: 1 1 auto;
     gap: 5px;
-  }
-
-  .hand-count {
-    flex: none;
-    margin-left: auto;
-    font-size: 11px;
-    opacity: 0.75;
-    white-space: nowrap;
   }
 
   .strip-field {

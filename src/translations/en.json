@@ -323,7 +323,6 @@
       "hand": "Hand",
       "royals": "Royals",
       "noneYet": "None yet",
-      "inHand": "{count} in hand",
       "ofGoal": "/ {goal} points",
       "showHistory": "Show game history"
     },
