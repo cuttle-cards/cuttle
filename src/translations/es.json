@@ -546,8 +546,10 @@
       "rules": "Las reglas son las mismas que las anteriores con los siguientes cambios:",
       "rule1": "La condición de victoria se reduce. Los jugadores necesitan 14 puntos para ganar de forma predeterminada, 9 puntos con un Rey en juego, 5 con dos Reyes en juego, y con 3 Reyes en juego se gana inmediatamente (el objetivo se convierte en cero).",
       "rule2": "Para comenzar a jugar, reparte 5 cartas a cada jugador y el jugador a la izquierda quien reparte juega primero. El jugador que reparte gira en el sentido de las agujas del reloj en cada partida.",
-      "rule3": "Baraja dos comodines (Jokers) en el mazo. Los comodines cuentan como Figuras con el efecto \"Roba una Figura objetivo\", similar a la Sota.",
-      "rule4": "El límite de cartas en la mano se reduce a 7 (de 8)."
+      "rule3": "Baraja dos comodines (Jokers) en el mazo. Los comodines son Figuras con el efecto \"Roba una Figura objetivo\": juega uno sobre el Rey, la Reina o las Gafas (Ocho) de un rival, o sobre la Sota o el comodín superior de una pila, para tomar su control. Un comodín jugado sobre una Sota u otro comodín roba la pila entera, incluida la carta de debajo, así que un comodín sobre una Sota que te robó puntos te los devuelve.",
+      "rule4": "El límite de cartas en la mano se reduce a 7 (de 8).",
+      "rule5": "Las Gafas (Ocho) son privadas: te muestran la mano de cada uno de los demás jugadores, pero nadie más ve esas cartas a través de tus Gafas.",
+      "rule6": "Cuando se acaba el mazo, las manos siguen ocultas. A diferencia de Cuttle a 2 jugadores, las cartas en mano no se revelan. Si los tres jugadores pasan seguidos, la partida termina en tablas."
     },
     "4Players": {
       "title": "Cuttle de 4 jugadores: 2v2",
