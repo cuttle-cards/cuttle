@@ -233,16 +233,21 @@ const turnChip = computed(() => {
   background: rgba(255, 255, 255, 0.2);
 }
 
+// A field too long for the panel, once its cards reach their floors, scrolls sideways
 .panel-field {
   display: flex;
   min-width: 0;
+  overflow-x: auto;
+  // Room for a jack, which sits 4px past its point card's corner
+  padding-right: 4px;
 }
 
 .panel-section {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 0;
+  // Shrinks only as far as its cards' floors, so a crowded field scrolls rather than overlapping
+  min-width: min-content;
 }
 
 .panel-label {
@@ -361,8 +366,12 @@ const turnChip = computed(() => {
     }
   }
 
-  .panel-field {
-    justify-content: center;
+  // Centred while it fits; a field too long scrolls from its first card
+  .panel-field > :first-child {
+    margin-left: auto;
+  }
+  .panel-field > :last-child {
+    margin-right: auto;
   }
 
   .panel-divider {
