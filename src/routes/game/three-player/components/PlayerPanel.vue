@@ -26,38 +26,61 @@
       <div class="panel-field">
         <div class="panel-section">
           <span v-if="!isPhone" class="panel-label">{{ t('game.score.points') }}</span>
-          <TransitionGroup tag="div" :name="Transitions.SLIDE_DOWN_LEFT" class="card-row">
-            <div v-for="card in player.points" :key="card.id" class="point-slot">
+          <TransitionGroup
+            tag="div"
+            :name="Transitions.SEAT_MOVE"
+            class="card-row"
+            v-bind="fieldHooks"
+          >
+            <div
+              v-for="card in player.points"
+              :key="card.id"
+              class="point-slot"
+              :data-card-id="card.id"
+            >
               <GameCard
                 :suit="faceDownWhenTopdecked(card).suit"
                 :rank="faceDownWhenTopdecked(card).rank"
                 :data-player-point-card="`${card.rank}-${card.suit}`"
                 :scuttled-by="card.scuttledBy"
+                :scuttled-from="scuttledFrom(card, gameStore.myPNum)"
                 controlled-by="player"
               />
-              <div class="jacks-container">
+              <TransitionGroup
+                tag="div"
+                :name="Transitions.SEAT_MOVE"
+                class="jacks-container"
+                v-bind="fieldHooks"
+              >
                 <GameCard
                   v-for="jack in card.attachments"
                   :key="jack.id"
                   :suit="faceDownWhenTopdecked(jack).suit"
                   :rank="faceDownWhenTopdecked(jack).rank"
                   :is-jack="true"
+                  :data-card-id="jack.id"
                   :data-player-face-card="`${jack.rank}-${jack.suit}`"
                 />
-              </div>
+              </TransitionGroup>
             </div>
           </TransitionGroup>
         </div>
         <div class="panel-divider" />
         <div class="panel-section">
           <span v-if="!isPhone" class="panel-label">{{ t('game.board.royals') }}</span>
-          <TransitionGroup tag="div" :name="Transitions.SLIDE_DOWN_LEFT" class="card-row">
+          <TransitionGroup
+            tag="div"
+            :name="Transitions.SEAT_MOVE"
+            class="card-row"
+            v-bind="fieldHooks"
+          >
             <GameCard
               v-for="card in player.faceCards"
               :key="card.id"
               :suit="faceDownWhenTopdecked(card).suit"
               :rank="faceDownWhenTopdecked(card).rank"
               :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
+              :data-card-id="card.id"
               :data-player-face-card="`${card.rank}-${card.suit}`"
               class="field-card"
             />
@@ -78,14 +101,16 @@
       v-if="!targeting"
       id="player-hand-cards"
       tag="div"
-      :name="Transitions.SLIDE_UP"
+      :name="Transitions.SEAT_MOVE"
       class="panel-hand"
+      v-bind="handHooks"
     >
       <GameCard
         v-for="(card, index) in player.hand"
         :key="card.id"
         :suit="card.suit"
         :rank="card.rank"
+        :data-card-id="card.id"
         :is-selected="selectedCard?.id === card.id"
         :is-frozen="card.isFrozen"
         :is-revealed="card.isRevealed"
@@ -117,6 +142,11 @@ import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOver
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
 import { kingCount } from '@/routes/game/three-player/seats';
 import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
+import {
+  Direction,
+  useScuttledFrom,
+  useSeatTransitionHooks,
+} from '@/routes/game/three-player/composables/useSeatTransitions';
 
 /**
  * Your own seat, docked at the bottom of the board: who you are and your score, your points and
@@ -160,6 +190,11 @@ defineEmits([ 'select-card', 'cancel-targeting' ]);
 const { t } = useI18n();
 const gameStore = useGameStore();
 const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
+const scuttledFrom = useScuttledFrom();
+// A card with no move to another seat or pile: a draw comes down from the deck above and a played card
+// leaves upward, as at two players; a field card comes up from the hand and leaves left
+const handHooks = useSeatTransitionHooks({ enter: Direction.UP, leave: Direction.UP });
+const fieldHooks = useSeatTransitionHooks({ enter: Direction.DOWN, leave: Direction.LEFT });
 
 const player = computed(() => gameStore.player);
 const isPhone = computed(() => props.size === 'phone');

@@ -143,6 +143,13 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // On the three-player board, the SeatRole ('you', 'next' or 'prev') of whoever chose a Three's card,
+  // which heads toward their seat. Without it the card heads for the player or the one opponent
+  threeChooserRole: {
+    type: String,
+    default: '',
+    validator: (val) => [ '', 'you', 'next', 'prev' ].includes(val),
+  },
 });
 
 const { t } = useI18n();
@@ -154,7 +161,19 @@ const showDialog = ref(false);
 
 // Displayed Pile
 const scrapDisplay = computed(() => props.scrap.slice(-10));
-const threesTransition = computed(() => gameStore.lastEventPlayerChoosing ? `threes-player` : `threes-opponent`);
+// The next seat's strip sits above the previous seat's, so a card it chooses travels further up
+const threesTransition = computed(() => {
+  switch (props.threeChooserRole) {
+    case 'you':
+      return 'threes-player';
+    case 'prev':
+      return 'threes-opponent';
+    case 'next':
+      return 'threes-next';
+    default:
+      return gameStore.lastEventPlayerChoosing ? 'threes-player' : 'threes-opponent';
+  }
+});
 
 // Threes transition
 const threeTarget = computed(() => gameStore.lastEventThreeTarget);
@@ -279,7 +298,8 @@ function openDialog(e) {
 // Three Transition //
 //////////////////////
 #scrap .threes-player-enter-active,
-#scrap .threes-opponent-enter-active {
+#scrap .threes-opponent-enter-active,
+#scrap .threes-next-enter-active {
   transition:
     opacity var(--duration-normal) ease-in,
     transform var(--duration-normal) ease-in,
@@ -287,14 +307,16 @@ function openDialog(e) {
 }
 
 #scrap .threes-player-enter-from,
-#scrap .threes-opponent-enter-from {
+#scrap .threes-opponent-enter-from,
+#scrap .threes-next-enter-from {
   opacity: 0;
   transform: rotate(15deg) translateX(80px);
   rotate: 0 1 0 -90deg;
 }
 
 #scrap .threes-player-leave-active,
-#scrap .threes-opponent-leave-active {
+#scrap .threes-opponent-leave-active,
+#scrap .threes-next-leave-active {
   transition: opacity var(--duration-slow) ease-out, transform var(--duration-slow) ease-out;
 }
 
@@ -308,6 +330,12 @@ function openDialog(e) {
 #scrap .threes-opponent-leave-to {
   opacity: 0;
   transform: translate(200px, -200px);
+}
+
+// Three-player: leaving towards the next seat's strip, above the previous seat's
+#scrap .threes-next-leave-to {
+  opacity: 0;
+  transform: translate(200px, -320px);
 }
 ////////////////////////////////////////
 // Empty Pile dissapearing transition //
@@ -356,6 +384,11 @@ function openDialog(e) {
   
   #scrap .threes-opponent-leave-to {
     transform: translateY(-200px);
+    opacity: 0;
+  }
+
+  #scrap .threes-next-leave-to {
+    transform: translateY(-320px);
     opacity: 0;
   }
 

@@ -1868,6 +1868,22 @@ from the seats involved rather than from "player" or "opponent":
 
 Two-player animations stay as they are.
 
+**Built (decided):** each card gets its own direction, not each list: a Six can send point cards both
+ways between the two opponents in one render, which no single direction per list can show.
+`three-player/seatMoves.js` diffs where every visible card sits before and after each change, and
+`useSeatTransitions` sets the card's `--seat-dx`/`--seat-dy` as it enters or leaves the `seat-move`
+transition. The offsets follow the board's top-to-bottom order (next seat, previous seat, deck and
+scrap, you), which phone and desktop share. A card whose move stays with one seat, or can't be seen
+(a hidden hand card), keeps its list's default direction.
+
+- **Draws (decided)** come up from the deck below into an opponent's hand, and down from above into
+  yours.
+- **The scuttler (decided)** slides a short 12px from the scuttling seat's side, rather than the full
+  32px, which would clip it at the edge of the sideways-scrolling field.
+- **Discards.** The Four's and Five's discards leave the hand toward the scrap. At three players the
+  Four's reveal plays only on the caster's screen (as at two), so it shows once 4a-4 lets the board
+  cast a Four.
+
 **Acceptance criteria:** stealing from one opponent animates the card from that opponent's strip
 to the thief's, whichever seats they are; a scuttle's scuttler slides in from the scuttling seat;
 a Nine's topdeck leaves toward the deck from every seat; two-player animations are unchanged.

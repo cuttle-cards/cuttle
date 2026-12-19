@@ -74,7 +74,7 @@
           @select-top-card="selectTopCard"
           @select-second-card="selectSecondCard"
         />
-        <ScrapPile :scrap="gameStore.scrap" count-as-badge />
+        <ScrapPile :scrap="gameStore.scrap" :three-chooser-role="threeChooserRole" count-as-badge />
       </div>
 
       <PlayerPanel
@@ -132,6 +132,7 @@ import HistoryLog from '@/routes/game/three-player/components/HistoryLog.vue';
 import OpponentStrip from '@/routes/game/three-player/components/OpponentStrip.vue';
 import PlayerPanel from '@/routes/game/three-player/components/PlayerPanel.vue';
 import { seatColor, seatRole } from '@/routes/game/three-player/seats';
+import { provideSeatTransitions } from '@/routes/game/three-player/composables/useSeatTransitions';
 
 /**
  * The seat-based board for three-player games: one full-width strip per opponent, next seat
@@ -164,6 +165,17 @@ const {
   targetPointCard,
   targetFaceCard,
 } = useMoveLogic();
+
+// Cards enter from and leave toward the seat or pile at the other end of their move
+provideSeatTransitions();
+
+// The seat whose Three is choosing a card from the scrap, which the card heads toward
+const threeChooserRole = computed(() => {
+  if (gameStore.lastEventPlayedBy === null || gameStore.myPNum === null) {
+    return '';
+  }
+  return seatRole(gameStore.lastEventPlayedBy, gameStore.myPNum, gameStore.seatCount);
+});
 
 const isSpectating = computed(() => gameHistoryStore.isSpectating);
 const showHistoryRail = computed(() => display.lgAndUp.value);
@@ -380,12 +392,16 @@ const size = computed(() => {
   height: 92%;
 }
 
-// It fades in and out in place: sliding in from 32px away would clip it at the field's edge too
+// It slides in a short way from the scuttling seat's side: the full 32px would clip it at the field's
+// edge too
 #three-player-game-view :deep(.scuttled-by-card.slide-up-enter-from),
-#three-player-game-view :deep(.scuttled-by-card.slide-up-leave-to),
+#three-player-game-view :deep(.scuttled-by-card.slide-up-leave-to) {
+  transform: translateY(-12px);
+}
+
 #three-player-game-view :deep(.scuttled-by-card.slide-down-enter-from),
 #three-player-game-view :deep(.scuttled-by-card.slide-down-leave-to) {
-  transform: none;
+  transform: translateY(12px);
 }
 
 // Styled like the rail: its tint over the board's wood, since the drawer covers the board
