@@ -356,9 +356,12 @@ const size = computed(() => {
   text-shadow: none;
 }
 
+// Same type as the two-player History panel's title
 .history-title {
-  font-size: 16px;
+  font-family: var(--font-heading-serif);
+  font-size: 48px;
   font-weight: 700;
+  text-align: center;
 }
 
 .rail-history-logs {
@@ -366,7 +369,15 @@ const size = computed(() => {
   min-height: 0;
 }
 
-.drawer-history-logs {
+// Like the two-player drawer, without the board's text shadow
+.c-history-drawer {
+  text-shadow: none;
+}
+
+// The two-player drawer lists its logs in the app's body type, not the panel's serif
+.history-logs.drawer-history-logs {
   padding: 0 16px;
+  font-family: inherit;
+  letter-spacing: normal;
 }
 </style>

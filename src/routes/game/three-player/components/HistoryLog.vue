@@ -31,17 +31,17 @@ onMounted(scrollToLastLog);
 </script>
 
 <style lang="scss" scoped>
+// Same type as the two-player History panel
 .history-logs {
   overflow: auto;
   overflow-wrap: anywhere;
   font-family: var(--font-body-serif);
-  font-size: 13px;
+  font-size: 1rem;
   letter-spacing: 0.25px;
 }
 
 .history-log {
-  line-height: 1.3;
-  padding: 6px 0;
+  padding: 8px 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.12);
 }
 </style>
