@@ -16,6 +16,7 @@
           :key="card.id"
           :suit="card.suit"
           :rank="card.rank"
+          :is-revealed="card.isRevealed"
           :data-four-reveal-card="`${card.rank}-${card.suit}`"
           :class="{ 'is-selected': isSelected(card.id) }"
           @click="selectCard(card.id)"

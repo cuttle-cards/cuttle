@@ -1922,6 +1922,12 @@ translation work. The handler needs a player variant: `stopSpectate()` calls
 `gameStore.requestSpectateLeave()` first, which a player must not; theirs is a plain
 `$router.push('/')`.
 
+**Built.** `canConcede` and `canRequestStalemate` read the game's rule set
+(`disallowedMoveTypes`), not its seat count, so each menu item follows its own rule. The spectator's
+item keeps `data-cy="stop-spectating"`; a player's is `data-cy="go-home"`. One `goHome()` handler
+releases the spectator slot only when spectating. Covered by
+`tests/e2e/specs/in-game/three-player/gameMenu.spec.js`.
+
 #### 4d. Three-player games in the current-games list
 
 Required by 4c, and not deferrable: `find-current-games-for-user.js:45` derives the
