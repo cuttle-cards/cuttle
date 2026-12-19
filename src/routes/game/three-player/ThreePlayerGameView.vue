@@ -67,11 +67,12 @@
         <DeckPile
           :top-card-is-selected="topCardIsSelected"
           :second-card-is-selected="secondCardIsSelected"
+          count-as-badge
           @draw="drawCard"
           @select-top-card="selectTopCard"
           @select-second-card="selectSecondCard"
         />
-        <ScrapPile :scrap="gameStore.scrap" />
+        <ScrapPile :scrap="gameStore.scrap" count-as-badge />
       </div>
 
       <div class="flex-grow-1" />

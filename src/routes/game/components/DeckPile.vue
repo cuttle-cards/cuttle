@@ -1,7 +1,7 @@
 <template>
   <v-card
     id="deck"
-    :class="{ 'reveal-top-two': gameStore.resolvingSeven }"
+    :class="{ 'reveal-top-two': gameStore.resolvingSeven, 'has-count-badge': countAsBadge }"
     elevation="0"
     @click="$emit('draw')"
   >
@@ -14,7 +14,18 @@
         :data-revealed-top-card="`${topCard.rank}-${topCard.suit}`"
         class="revealed-top-card"
       />
-      <v-card-actions class="c-deck-count">
+      <template v-if="countAsBadge">
+        <!-- An empty deck says Pass instead -->
+        <v-badge
+          v-if="deckLength > 0"
+          :content="deckLength"
+          inline
+          color="primary"
+          class="deck-count-badge"
+          data-cy="deck-count-badge"
+        />
+      </template>
+      <v-card-actions v-else class="c-deck-count">
         ({{ deckLength }})
       </v-card-actions>
       <h1 v-if="deckLength === 0" id="empty-deck-text">
@@ -93,6 +104,11 @@ defineProps({
     default: false,
   },
   secondCardIsSelected: {
+    type: Boolean,
+    default: false,
+  },
+  // Shows the count as a badge on the deck's corner, rather than a label across its foot
+  countAsBadge: {
     type: Boolean,
     default: false,
   },
@@ -233,6 +249,16 @@ watch(topCard, (newTopCard, oldTopCard) => {
     max-height: none;
     // GameCard's mx-1 utility class sets its margins with !important
     margin: 0 !important;
+  }
+  // The badge sits half off the deck's corner
+  &.has-count-badge {
+    overflow: visible;
+  }
+  .deck-count-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    z-index: 1;
   }
   .c-deck-count {
     margin: 8px;
