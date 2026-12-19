@@ -6,6 +6,8 @@
       :target="gameStore.oneOffTarget"
       :twos-in-hand="twosInHand"
       :twos-played="twosPlayed"
+      :three-player="threePlayer"
+      :last-in-line="gameStore.lastInLineToCounter"
       @resolve="resolve"
       @counter="counter($event)"
     />
@@ -13,9 +15,11 @@
       :model-value="showCannotCounterDialog"
       :one-off="gameStore.oneOff"
       :opponent-queen-count="stackTopQueenCount"
-      :player-two-count="playerTwoCount"
       :twos-played="twosPlayed"
       :target="gameStore.oneOffTarget"
+      :three-player="threePlayer"
+      :stack-top-username="stackTopUsername"
+      :last-in-line="gameStore.lastInLineToCounter"
       @resolve="resolve"
     />
 
@@ -109,8 +113,12 @@ export default {
     pickingFromScrap() {
       return this.gameStore.pickingFromScrap;
     },
-    playerTwoCount() {
-      return this.twoCount(this.gameStore.player);
+    // The counter dialogs name each player at three players; two-player wording is unchanged (#1571)
+    threePlayer() {
+      return this.gameStore.seatCount > 2;
+    },
+    stackTopUsername() {
+      return this.gameStore.playerAt(this.gameStore.stackTopPNum)?.username ?? '';
     },
     scrap() {
       return this.gameStore.scrap;
@@ -187,8 +195,13 @@ export default {
     handleError() {
       this.$emit('handle-error');
     },
+    // Passing on a counter: only the last in line may resolve, and anyone before them declines (3c).
+    // At two players the one opponent is always last in line
     resolve() {
-      this.gameStore.requestResolve().then(this.clearSelection)
+      const request = this.gameStore.lastInLineToCounter
+        ? this.gameStore.requestResolve()
+        : this.gameStore.requestDeclineCounter();
+      request.then(this.clearSelection)
         .catch(this.handleError);
     },
     resolveThree(cardId) {
@@ -202,13 +215,6 @@ export default {
       this.gameStore.requestResolveSevenDoubleJacks({ cardId, index })
         .then(this.clearSelection)
         .catch(this.handleError);
-    },
-    /**
-     * @returns number of queens a given player has
-     * @param player is the player object
-     */
-    twoCount(player) {
-      return player.faceCards.reduce((twoCount, card) => twoCount + (card.rank === 2 ? 1 : 0), 0);
     },
   },
 };

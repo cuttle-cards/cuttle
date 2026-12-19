@@ -77,7 +77,8 @@ nothing for two-player games. The first user-facing release needs everything bel
     targeting on either one. Lands as four PRs: a scaffold, the game view shell, a shared
     move logic composable, then the board.
   - [**4a-4** — Four target picker and counter flow](#4a-4-four-target-picker-and-counter-flow) ([#1542](https://github.com/cuttle-cards/cuttle/issues/1542)): choose who a
-    Four hits, and decline a counter when someone after you can still counter.
+    Four hits, and decline a counter when someone after you can still counter. Lands as two PRs:
+    the counter flow, then the Four picker.
   - [**4a-5** — who knows each card](#4a-5-who-knows-each-card) ([#1543](https://github.com/cuttle-cards/cuttle/issues/1543)): mark cards in your hand that only some
     players know, through Glasses, and name whose Glasses see your hand.
   - [**4a-6** — seat-aware animations](#4a-6-seat-aware-animations) ([#1561](https://github.com/cuttle-cards/cuttle/issues/1561)): cards on the
@@ -1805,12 +1806,19 @@ is decided (above).
 
 ##### 4a-4. Four target picker and counter flow
 
-**Four picker.** The two-player board passes its sole opponent to `playOneOff` (4a-3), and the
-server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
-Seven, opens a picker of the opponents before the request is sent: the board's `one-off` handler
-opens it when the selected card is a Four and calls `playOneOff(pickedPNum)` once a seat is
-picked, while any other one-off goes straight to `playOneOff()`. Cancelling the picker sends
-nothing. The picker's state lives in the board, beside its other overlays.
+**Delivered as two PRs (decided): the counter flow, then the Four picker.** Declining applies to
+every one-off, not only the Four, and the two halves touch different code, so they land
+separately. The counter flow goes first: until it lands, the first player asked at three players
+cannot pass on any one-off, since the dialogs send `resolve` and the server rejects it from anyone
+but the last in line (3c).
+
+**Four picker (decided): pick the opponent's strip, as you pick a card.** The two-player board
+passes its sole opponent to `playOneOff` (4a-3), and the server requires `targetPNum` on every
+Four (3b). At three players a Four, cast directly or from a Seven, enters the same targeting mode
+as a Jack, a Nine or a scuttle rather than opening a separate picker: each opponent's strip is a
+valid target, with the green ring, and clicking one calls `playOneOff(pNum)`. Any other one-off
+goes straight to `playOneOff()`. Cancelling works as for any other target, from the targeting
+prompt in your panel, which clears the selection and sends nothing.
 
 **Decline or resolve.** Only the last player in line may `resolve`, and anyone before them must
 `declineCounter` (3c). The store has no request for it and `transformGameUrl` no slug. The client
@@ -1823,6 +1831,16 @@ and treat `twos[last - 1]` as yours, which holds only while Twos alternate betwe
 They name the caster (`turnPlayer`) and the victim (`oneOffTargetPlayer`), and read each Two's
 player from its `owner`. They already check the Queens of whoever played the top of the stack, and
 `FourRevealDialog` and `FourDiscardDialog` already name the caster and the victim (4a-1).
+**The named wording is three-player only (decided).** Two-player games keep "your opponent", so
+the two-player suite is unchanged; using the named wording at both counts is a follow-up
+([#1571](https://github.com/cuttle-cards/cuttle/issues/1571)).
+
+As built (counter flow), the store's `lastInLineToCounter` mirrors `counterPriority`, and
+`GameDialogs.resolve` sends `requestDeclineCounter` before the last in line and `requestResolve` at
+it, so the dialogs keep their buttons and selectors; the button reads Decline when it declines.
+One component, `CounterStackSummary`, writes both dialogs' three-player line: who played the top
+of the stack, and whose card or hand it acts on, "your" when it is yours. The cannot-counter reason
+names whose Queen blocks the counter, and no longer appends a hard-coded English "and".
 
 **Acceptance criteria:** a three-player e2e spec Fours each opponent; the end-of-round case (p0
 casts, p1 and p2 decline, it resolves) and the re-open case (p2 counters, then p0 and p1 are asked

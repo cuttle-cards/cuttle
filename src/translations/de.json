@@ -181,11 +181,22 @@
         "target": "zielend auf ",
         "toCounter": "zum Kontern",
         "counter": "kontern",
+        "decline": "Ablehnen",
         "playTwo": "Möchtest du eine Zwei spielen, um zu kontern?",
         "cannotCounter": "Du kannst nicht kontern, weil ",
         "reasons": {
           "opponentWithQueen": "dein Gegner hat eine Dame",
           "noTwoPresent": "du hast keine Zwei"
+        },
+        "threePlayer": {
+          "oneOff": "{player} hat die {card} als One-Off gespielt",
+          "oneOffTargetingYou": "{player} hat die {card} als One-Off gespielt, zielend auf deine {target}",
+          "oneOffTargetingPlayer": "{player} hat die {card} als One-Off gespielt, zielend auf die {target} von {owner}",
+          "oneOffAgainstYou": "{player} hat die {card} als One-Off gegen dich gespielt",
+          "oneOffAgainstPlayer": "{player} hat die {card} als One-Off gegen {owner} gespielt",
+          "counterYours": "{player} hat die {card} gespielt, um deine {target} zu kontern",
+          "counterPlayers": "{player} hat die {card} gespielt, um die {target} von {owner} zu kontern",
+          "playerWithQueen": "{player} hat eine Dame"
         }
       },
       "threeDialog": {

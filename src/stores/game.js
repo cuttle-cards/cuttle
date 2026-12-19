@@ -294,6 +294,18 @@ export const useGameStore = defineStore('game', () => {
     const counteringPhase = phase.value === GamePhase.COUNTERING;
     return counteringPhase && activePlayerPNum.value !== null && activePlayerPNum.value === myPNum.value;
   });
+  /**
+   * Whether whoever may counter now is the last in line, so that passing resolves the one-off rather
+   * than declining it to the next player. Mirrors counterPriority in utils/variants: candidates are
+   * asked clockwise from whoever played the top of the stack, who is never asked, so the holder is
+   * last when the next seat clockwise is that player. Always true at two players
+   */
+  const lastInLineToCounter = computed(() => {
+    if (activePlayerPNum.value === null) {
+      return false;
+    }
+    return (activePlayerPNum.value + 1) % seatCount.value === stackTopPNum.value;
+  });
   const waitingForOpponentToPickFromScrap = computed(
     () => phase.value === GamePhase.RESOLVING_THREE && !isPlayersTurn.value,
   );
@@ -751,6 +763,7 @@ export const useGameStore = defineStore('game', () => {
       case 'targetedOneOff':
       case 'jack':
       case 'counter':
+      case 'declineCounter':
       case 'resolve':
       case 'resolveThree':
       case 'resolveFour':
@@ -992,6 +1005,11 @@ export const useGameStore = defineStore('game', () => {
     const moveType = MoveType.COUNTER;
     await makeSocketRequest('counter', { moveType, cardId: twoId });
   }
+  // Passes the chance to counter to the next in line. Only someone before the last in line may decline
+  async function requestDeclineCounter() {
+    const moveType = MoveType.DECLINE_COUNTER;
+    await makeSocketRequest('declineCounter', { moveType });
+  }
   async function requestPlayPointsSeven({ cardId, index }) {
     await makeSocketRequest('seven/points', { moveType: MoveType.SEVEN_POINTS, cardId, index });
   }
@@ -1129,6 +1147,7 @@ export const useGameStore = defineStore('game', () => {
     someoneDeclinedRematch,
     waitingForOpponentToCounter,
     myTurnToCounter,
+    lastInLineToCounter,
     waitingForOpponentToPickFromScrap,
     pickingFromScrap,
     showResolveFour,
@@ -1187,6 +1206,7 @@ export const useGameStore = defineStore('game', () => {
     requestResolveThree,
     requestResolveFive,
     requestCounter,
+    requestDeclineCounter,
     requestPlayPointsSeven,
     requestScuttleSeven,
     requestPlayJackSeven,

@@ -181,11 +181,22 @@
         "target": "con el objetivo ",
         "toCounter": "para contrarrestar",
         "counter": "contrarrestar",
+        "decline": "Rechazar",
         "playTwo": "¿Te gustaría jugar un Dos para contrarrestar?",
         "cannotCounter": "No puedes contrarrestar porque ",
         "reasons": {
           "opponentWithQueen": "tu rival tiene una Reina",
           "noTwoPresent": "no tienes un Dos"
+        },
+        "threePlayer": {
+          "oneOff": "{player} ha jugado {card} como una habilidad Única",
+          "oneOffTargetingYou": "{player} ha jugado {card} como una habilidad Única, con el objetivo de tu {target}",
+          "oneOffTargetingPlayer": "{player} ha jugado {card} como una habilidad Única, con el objetivo de {target} de {owner}",
+          "oneOffAgainstYou": "{player} ha jugado {card} como una habilidad Única contra ti",
+          "oneOffAgainstPlayer": "{player} ha jugado {card} como una habilidad Única contra {owner}",
+          "counterYours": "{player} ha jugado {card} para contrarrestar tu {target}",
+          "counterPlayers": "{player} ha jugado {card} para contrarrestar {target} de {owner}",
+          "playerWithQueen": "{player} tiene una Reina"
         }
       },
       "threeDialog": {

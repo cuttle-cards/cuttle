@@ -181,11 +181,22 @@
         "target": "ciblant ",
         "toCounter": "contrer",
         "counter": "contrer",
+        "decline": "Refuser",
         "playTwo": "Voulez-vous jouer un deux pour contrer?",
         "cannotCounter": "Vous ne pouvez pas contrer, parce que",
         "reasons": {
           "opponentWithQueen": "votre adversaire a une reine.",
           "noTwoPresent": "vous n'avez pas de deux."
+        },
+        "threePlayer": {
+          "oneOff": "{player} a joué le {card} comme un éphémère",
+          "oneOffTargetingYou": "{player} a joué le {card} comme un éphémère, ciblant votre {target}",
+          "oneOffTargetingPlayer": "{player} a joué le {card} comme un éphémère, ciblant le {target} de {owner}",
+          "oneOffAgainstYou": "{player} a joué le {card} comme un éphémère contre vous",
+          "oneOffAgainstPlayer": "{player} a joué le {card} comme un éphémère contre {owner}",
+          "counterYours": "{player} a joué le {card} pour contrer votre {target}",
+          "counterPlayers": "{player} a joué le {card} pour contrer le {target} de {owner}",
+          "playerWithQueen": "{player} a une reine"
         }
       },
       "threeDialog": {
