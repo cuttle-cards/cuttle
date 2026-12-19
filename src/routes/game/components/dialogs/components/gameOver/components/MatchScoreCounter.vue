@@ -8,8 +8,12 @@
           class="individual-score player-score"
           :class="{'selected': playerScore.wonLatestGame}"
           :data-cy="`match-score-counter-player-${index}`"
+          :title="playerScore.label"
         >
-          {{ playerScore.label }}: {{ playerScore.wins }}
+          <span class="player-score-label">{{ playerScore.label }}</span><span
+            class="player-score-wins"
+            data-cy="match-score-counter-player-wins"
+          >: {{ playerScore.wins }}</span>
         </span>
       </template>
       <template v-else>
@@ -90,6 +94,9 @@ const lossesLabel = computed(() => props.isSpectating ? 'P2' : 'L');
 
 .inner-container {
   display: flex;
+  // Lets the scores shrink to the dialog's width rather than overflow it
+  min-width: 0;
+  max-width: 100%;
   padding: 4px 8px;
   align-items: center;
   justify-content: center;
@@ -101,12 +108,23 @@ const lossesLabel = computed(() => props.isSpectating ? 'P2' : 'L');
   color: rgba(var(--v-theme-base-dark));
 }
 
-// Usernames can be long, so each player's score keeps to its share of the dialog
+// Usernames can be long, so each player's name shrinks to its share of the dialog and is cut off
+// with an ellipsis, while their win count always shows in full
 .player-score {
-  max-width: 10em;
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.player-score-label {
+  min-width: 0;
+  max-width: 8em;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.player-score-wins {
+  flex-shrink: 0;
 }
 
 .individual-score {

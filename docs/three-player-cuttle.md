@@ -1282,7 +1282,9 @@ Takes over 4b's scope. The two-player dialog and its `data-cy` contract stay as 
   Players" text instead of "Opponent left" and "Waiting for Opponent".
 - **Match-over is two-player only.** Three-player games can't be ranked (2a), so match-over,
   `MatchWonOrLostIndicator` and `wonMatch` never show at three seats and stay as they are.
-- **`MatchGameSelector.resolvePNum`** finds the viewed player in p2's seat too.
+- **`MatchGameSelector.resolvePNum`** finds the viewed player in p2's seat too. The spectator's
+  board can't show seat 2 until 4h widens the `pNum` checks, so until then it falls back to seat 0
+  (see [4h](#4h-spectate-from-any-seat)).
 
 **Acceptance criteria:** three players accept and all move to a game with the seats rotated by one,
 each seeing only their own hand; two accepting does not start it; any player declining shows the
@@ -2059,15 +2061,26 @@ responses.
 #### 4h. Spectate from any seat
 
 Found while planning 4a. Spectating picks a perspective with `?pNum`, and both the router
-(`router.js:114-115`) and the store's `myPNum` (`src/stores/game.js:163`) accept only 0 or 1. Allow
-any seat of the game, and let a spectator switch between seats. The spectator payload already holds
-every player (1f), so this is client-only.
+(`setupSpectate`, `router.js:114-115`) and the store's `myPNum` (`src/stores/game.js`, the
+`queryPNum` check) accept only 0 or 1. Allow any seat of the game, checked against its seat count,
+and let a spectator switch between seats. The spectator payload already holds every player (1f), so
+this is client-only.
+
+**Following a player across a match.** Found in review of 2d. When a spectator moves between the
+games of a match, `MatchGameSelector.resolvePNum` keeps the same player in view by finding the seat
+they hold in the target game, and since 2d that can be p2: rematch rotates every player through
+each seat. The selector writes `pNum=2`, but both checks above reject it, so the board falls back to
+seat 0 and shows someone else, and reloading that URL is rewritten the same way. Before 2d the
+selector couldn't find p2's player at all and kept the old pNum, which was just as wrong, so this
+is not a regression. 4h fixes it with the two checks, and covers it with a test.
 
 **Not needed for the first release:** a spectator can already watch a three-player game from p0's
 or p1's seat once 4a-3 ships. Lands after it.
 
 **Acceptance criteria:** a spectator can watch a three-player game from each of the three seats,
-and an out-of-range `pNum` falls back as it does today.
+and an out-of-range `pNum` falls back as it does today; a spectator watching one player in a
+three-player match stays on that player when moving to a game of the match in which they sit in p2,
+including after reloading that game's URL.
 
 **Depends on:** 4a-3.
 

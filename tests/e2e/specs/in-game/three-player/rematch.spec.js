@@ -122,6 +122,45 @@ describe('Three-player rematch', () => {
   });
 });
 
+describe('Three-player score counter with a long username', () => {
+  // Usernames have no length limit, so seat an opponent whose name is wider than the window
+  const longNamedPlayer = { ...playerOne, username: 'AVeryLongUsername'.repeat(10) };
+
+  [ 'macbook-15', 'iphone-x' ].forEach((viewport) => {
+    it(`Cuts off the username but never its win count, on ${viewport}`, () => {
+      cy.setupThreePlayerGame(0, [ longNamedPlayer, playerTwo ]);
+      winAsP0();
+      cy.viewport(viewport);
+
+      cy.window()
+        .its('innerWidth')
+        .then((windowWidth) => {
+          // The name, laid out in full, is wider than the window, so it can't show whole
+          cy.get('[data-cy=match-score-counter-player-1] .player-score-label')
+            .should('have.text', longNamedPlayer.username)
+            .then(([ label ]) => {
+              const fullName = label.ownerDocument.createRange();
+              fullName.selectNodeContents(label);
+              expect(fullName.getBoundingClientRect().width, 'full name width').to.be.greaterThan(windowWidth);
+            });
+
+          cy.get('#game-over-dialog [data-cy=match-score-counter]').then(([ counter ]) => {
+            const counterBox = counter.getBoundingClientRect();
+            expect(counterBox.right, 'counter inside the window').to.be.at.most(windowWidth + 0.5);
+
+            cy.get('[data-cy=match-score-counter-player-wins]').each(([ wins ]) => {
+              const winsBox = wins.getBoundingClientRect();
+              const scoreBox = wins.parentElement.getBoundingClientRect();
+              expect(winsBox.width, 'win count has width').to.be.greaterThan(0);
+              expect(winsBox.right, 'win count inside its score').to.be.at.most(scoreBox.right + 0.5);
+              expect(scoreBox.right, 'score inside the counter').to.be.at.most(counterBox.right + 0.5);
+            });
+          });
+        });
+    });
+  });
+});
+
 describe('Spectating a three-player rematch', () => {
   beforeEach(() => {
     cy.wipeDatabase();
