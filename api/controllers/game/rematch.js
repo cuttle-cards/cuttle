@@ -1,14 +1,16 @@
 /**
  * Endpoint to request/decline playing again
- * If both players accept rematch, creates
- * a new game, switching who goes first
- * 
+ * If every player accepts the rematch, creates
+ * a new game, rotating the seats so the next player goes first
+ *
  * New game will be ranked/casual based on previous match
- * with name "firstPlayerUsername VS secondPlayerUsername {p0wins}-{p1Wins}-{stalemates}"
+ * with name "p0Username VS p1Username {p0Wins}-{p1Wins}-{stalemates}",
+ * listing every player and their wins in the first game's seating order
  */
 const GameStatus = require('../../../utils/GameStatus.json');
 const CustomErrorType = require('../../errors/customErrorType');
 const ForbiddenError = require('../../errors/forbiddenError');
+const { seatsOf, seatOf } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   let game;
@@ -21,21 +23,21 @@ module.exports = async function (req, res) {
     game = await sails.helpers.lockGame(oldGameId);
 
     // Early return if requesting user was not in the game
-    const playerIds = [ game.p0?.id, game.p1?.id ].filter((val) => !!val);
-    if (!playerIds.includes(userId)) {
+    const oldPNum = seatOf(game, userId);
+    if (oldPNum === null) {
       throw new ForbiddenError('You are not a player in this game!');
     }
 
     // Determine whether to start new game
-    const oldPNum = game.p0.id === userId ? 0 : 1;
+    const seats = seatsOf(game);
     const rematchVal = { [`p${oldPNum}Rematch`]: rematch };
 
     let gameUpdates = { ...rematchVal };
 
-    const { p0Rematch, p1Rematch } = { ...game, ...gameUpdates };
-    const bothWantToRematch = p0Rematch && p1Rematch;
+    const updatedGame = { ...game, ...gameUpdates };
+    const everyoneWantsToRematch = seats.every((pNum) => updatedGame[`p${pNum}Rematch`]);
 
-    if (!bothWantToRematch) {
+    if (!everyoneWantsToRematch) {
       const { id } = game;
       game = await Game.updateOne({ id }).set(gameUpdates);
       const payload = {
@@ -44,7 +46,7 @@ module.exports = async function (req, res) {
         pNum: oldPNum,
       };
       sails.helpers.broadcastGameEvent(id, payload);
-  
+
       await sails.helpers.unlockGame(game.lock);
       return res.ok();
     }
@@ -55,59 +57,68 @@ module.exports = async function (req, res) {
       Match.findOne({ id: game.match }),
     ]);
 
-    // Determine who was p0 and p1 in first game in the series
-    const [ { p0: firstP0Id } ] = rematchGames;
-    const [ p0, p1 ] = game.p0.id === firstP0Id ? [ game.p0, game.p1 ] : [ game.p1, game.p0 ];
-    // Get rematchGame win counts
-    const player0Wins = rematchGames.filter(({ winner }) => winner === p0.id).length;
-    const player1wins = rematchGames.filter(({ winner }) => winner === p1.id).length;
+    // List the players in the first game's seating, which every rematch rotates away from, so the
+    // name keeps the same order for the whole series. Wins are tallied by user, not seat
+    const [ firstGame ] = rematchGames;
+    const currentPlayers = seats.map((pNum) => game[`p${pNum}`]);
+    const seriesPlayers = seats.map((pNum) =>
+      currentPlayers.find(({ id }) => id === firstGame[`p${pNum}`]));
+    const winsBySeriesPlayer = seriesPlayers.map(({ id }) =>
+      rematchGames.filter(({ winner }) => winner === id).length);
     const stalemates = rematchGames.filter(({ winner }) => !winner).length;
 
     // Set game name and isRanked
-    const newName = `${p0.username} VS ${p1.username} ${player0Wins}-${player1wins}-${stalemates}`;
+    const newName = `${seriesPlayers.map(({ username }) => username).join(' VS ')} ${[ ...winsBySeriesPlayer, stalemates ].join('-')}`;
     const shouldNewGameBeRanked = currentMatch?.winner ? false : game.isRanked;
 
+    // Rotate the seats by one: p0 always starts, so the next player starts the new game.
+    // A player in old seat k sits in new seat newSeatOf(k), which at two players swaps them
+    const newPlayers = [ ...currentPlayers.slice(1), currentPlayers[0] ];
+    const newSeatOf = (oldSeat) => (oldSeat - 1 + seats.length) % seats.length;
+
     // Create new game
-    const { p0: newP1, p1: newP0 } = game;
     const newGame = await Game.create({
       name: newName,
       isRanked: shouldNewGameBeRanked,
       status: GameStatus.STARTED,
-      p0: newP0.id,
-      p1: newP1.id,
-      p0Ready: true,
-      p1Ready: true,
-      players: [ newP0.id, newP1.id ]
+      playerCount: seats.length,
+      ruleVariants: game.ruleVariants,
+      ...Object.fromEntries(seats.flatMap((pNum) => [
+        [ `p${pNum}`, newPlayers[pNum].id ],
+        [ `p${pNum}Ready`, true ],
+      ])),
+      players: newPlayers.map(({ id }) => id),
     }).fetch();
 
     // Update old game's rematchGame & add players to new game
     gameUpdates.rematchGame = newGame.id;
-    await Game.updateOne({ id: game.id }).set(gameUpdates),
-   
+    await Game.updateOne({ id: game.id }).set(gameUpdates);
+
     newGame.gameStates = [];
-    newGame.p0 = { ...newP0 };
-    newGame.p1 = { ...newP1 };
+    seats.forEach((pNum) => {
+      newGame[`p${pNum}`] = { ...newPlayers[pNum] };
+    });
     // Deal cards in new game
     const newFullGame = await sails.helpers.gameStates.dealCards(newGame);
-    const { p0State, p1State, spectatorState } = await sails.helpers.gameStates
-      .createSocketEvents(newGame, newFullGame);
+    const socketEvents = await sails.helpers.gameStates.createSocketEvents(newGame, newFullGame);
 
-    // Subscribe players to new game (switching perspectives)
-    sails.sockets.addRoomMembersToRooms(`game_${oldGameId}_p0`, `game_${newGame.id}_p1`);
-    sails.sockets.addRoomMembersToRooms(`game_${oldGameId}_p1`, `game_${newGame.id}_p0`);
-    
     const payload = {
       change: 'newGameForRematch',
       oldGameId,
       gameId: newGame.id,
     };
-    const p0Room = `game_${oldGameId}_p0`;
-    const p1Room = `game_${oldGameId}_p1`;
-    const spectatorRoom = `game_${oldGameId}_spectator`;
 
-    sails.sockets.broadcast(p0Room, 'game', { newGame: p1State.game, ...payload }),
-    sails.sockets.broadcast(p1Room, 'game', { newGame: p0State.game, ...payload }),
-    sails.sockets.broadcast(spectatorRoom, 'game', { newGame: spectatorState.game, ...payload });
+    // Subscribe each player to their new seat's room, and send them only that seat's perspective.
+    // Both must follow the same rotation, or a player would see another player's hand
+    seats.forEach((oldSeat) => {
+      const oldRoom = `game_${oldGameId}_p${oldSeat}`;
+      const newSeat = newSeatOf(oldSeat);
+      sails.sockets.addRoomMembersToRooms(oldRoom, `game_${newGame.id}_p${newSeat}`);
+      sails.sockets.broadcast(oldRoom, 'game', { newGame: socketEvents[`p${newSeat}State`].game, ...payload });
+    });
+
+    const spectatorRoom = `game_${oldGameId}_spectator`;
+    sails.sockets.broadcast(spectatorRoom, 'game', { newGame: socketEvents.spectatorState.game, ...payload });
 
     await sails.helpers.unlockGame(game.lock);
     return res.ok({ newGameId: newGame.id });

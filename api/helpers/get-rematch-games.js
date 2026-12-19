@@ -3,9 +3,10 @@ async function getRematchGames (game, priorRematchGames = []) {
   const rematchGames = [ game, ...priorRematchGames ].map((matchGame) => {
     return {
       ...matchGame,
-      // Get p0 and p1 id, whether populated or not
+      // Get each seat's id, whether populated or not
       p0: matchGame.p0?.id ?? matchGame.p0,
       p1: matchGame.p1?.id ?? matchGame.p1,
+      p2: matchGame.p2?.id ?? matchGame.p2,
     };
   });
   const gameToAdd = await Game.findOne({ rematchGame: game.id });

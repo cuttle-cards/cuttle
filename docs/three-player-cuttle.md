@@ -22,8 +22,8 @@ Variant rules as written live in `src/translations/en.json` under `rules.3Player
 
 Each line is a GitHub issue, labelled `three-player`, and links both to the issue and to its
 detailed section below. Phase 1 changes
-nothing for two-player games. The first user-facing release needs everything below except 2d,
-4a-7 and 4h.
+nothing for two-player games. The first user-facing release needs everything below except 4a-7
+and 4h.
 
 ### Phase 1 issues
 
@@ -51,7 +51,8 @@ nothing for two-player games. The first user-facing release needs everything bel
 - [**2c** — the remaining seat lists](#2c-the-remaining-seat-lists) ([#1502](https://github.com/cuttle-cards/cuttle/issues/1502)): add the third seat everywhere else seats are
   listed.
 - [**2d** — rematch under seat rotation](#2d-rematch-under-seat-rotation) ([#1503](https://github.com/cuttle-cards/cuttle/issues/1503)): rematch by rotating seats, with unanimous
-  agreement. Lands after the first release.
+  agreement, and a game-over dialog for every seat. Lands as two PRs: the server, then the client.
+  Replaced 4b, so it ships in the first release.
 
 ### Phase 3 issues
 
@@ -85,7 +86,8 @@ nothing for two-player games. The first user-facing release needs everything bel
     three-player board animate from the seat they leave to the seat they reach.
   - [**4a-7** — jack ownership](#4a-7-jack-ownership) ([#1562](https://github.com/cuttle-cards/cuttle/issues/1562)): show who owns each
     jack in a stack. Deferred, and not yet designed.
-- [**4b** — simplified game-over dialog](#4b-simplified-game-over-dialog) ([#1509](https://github.com/cuttle-cards/cuttle/issues/1509)): game over offers Go Home only, with no rematch.
+- [**4b** — simplified game-over dialog](#4b-simplified-game-over-dialog) ([#1509](https://github.com/cuttle-cards/cuttle/issues/1509)): dropped; 2d
+  generalizes the game-over dialog and rematch instead.
 - [**4c** — Go Home in the game menu](#4c-go-home-in-the-game-menu) ([#1510](https://github.com/cuttle-cards/cuttle/issues/1510)): replace concede and stalemate with Go Home.
 - [**4d** — three-player games in the current-games list](#4d-three-player-games-in-the-current-games-list) ([#1511](https://github.com/cuttle-cards/cuttle/issues/1511)): show three-player games on
   the home page, so players can get back to them.
@@ -1214,12 +1216,23 @@ staged. `ready.js`, `leave-lobby.js` and `lock-game.js` moved to 2a with the res
 
 #### 2d. Rematch under seat rotation
 
+**In the first release (decided).** 2d was first planned for after it, with 4b hiding rematch from
+three-player games in the meantime. 4b is dropped and 2d ships instead: a three-player game needs a
+working game-over dialog either way, and the two-player one it falls back to is broken at three
+seats. `rematch.js` refused p2 with a 403, and once p0 and p1 accepted it created a two-player game
+without p2, since it never copied `playerCount`. 2d takes over 4b's client scope, generalizing the
+game-over dialog rather than stripping it down.
+
+**Delivered as two PRs:** the server, then the client. Every existing two-player rematch test passes
+unchanged in both.
+
+##### Server
+
 `rematch.js` generalizes rather than forks, but has three
 reconciliation sites plus one hazard:
 
 1. **Agreement gate** (line 36) — `p0Rematch && p1Rematch` becomes **unanimous** across all N
-   players (decided). Note the whole rematch flow is deferred past the first user-facing release
-   (see Phase 4); this section is documented now so the issue is ready, not to sequence it early.
+   players (decided). Players are found through 2b's `seatOf`, so p2 records their own answer.
 2. **Series score** (lines 58-67) — currently normalizes back to the first game's seating to keep
    the tally stable across the swap. Tally by **user id** rather than by seat and the
    reconciliation disappears; order the display by first-game seating.
@@ -1235,6 +1248,38 @@ reconciliation sites plus one hazard:
    3-cycle has a plausible wrong direction, and reversing it places players in another player's
    perspective room. That is an information leak, not a glitch. Cover it with an explicit test:
    after a rematch, every user's socket room matches their new seat.
+
+**Built.** The new game copies `playerCount` and `ruleVariants` and readies every seat. One
+`newSeatOf(oldSeat)` drives both the room remap and which seat's perspective each old room is sent,
+so the two can't disagree. `get-rematch-games.js` and `get-match-games.js` carry p2 in their game
+summaries, and the socket payload carries `p2Rematch`. Covered by
+`tests/unit/specs/sails/rematch.spec.js`, which fails if the rotation is reversed.
+
+##### Client
+
+Takes over 4b's scope. The two-player dialog and its `data-cy` contract stay as they are.
+
+- **Store.** `p2Rematch` joins `p0Rematch`/`p1Rematch`, and setting, updating and clearing them loop
+  over the seats. `rematchOf(pNum)` reads one seat; `iWantRematch` reads `myPNum`'s;
+  `someoneDeclinedRematch` is any seat declining and `everyoneWantsRematch` every seat accepting.
+  `opponentWantsRematch`/`opponentDeclinedRematch` leave the store for the two-player dialog, like
+  4a-1's other single-opponent getters. `inGameEvents.js` sets and clears every seat's flag on
+  `newGameForRematch`, and a spectator's Continue waits on `everyoneWantsRematch`.
+- **Rematch indicators.** One `PlayerReadyIndicator` per player at three seats.
+- **Score counter (decided).** W–L–D can't say which opponent won at three players, so a
+  three-player series shows each player's wins, in first-game seating order, then draws, the same
+  order as the series name. Two-player keeps W–L–D (P1–P2–D when spectating).
+- **Headings and banner.** The spectator heading names the winner rather than choosing `p1Wins`/
+  `p2Wins` by first-game p0, and "opponent left" reads "a player left" at three seats. New text
+  ships in all five locales.
+- **Match-over is two-player only.** Three-player games can't be ranked (2a), so match-over,
+  `MatchWonOrLostIndicator` and `wonMatch` never show at three seats and stay as they are.
+- **`MatchGameSelector.resolvePNum`** finds the viewed player in p2's seat too.
+
+**Acceptance criteria:** three players accept and all move to a game with the seats rotated by one,
+each seeing only their own hand; two accepting does not start it; any player declining shows the
+others that a player left; a spectator follows the rematch; the three-player score counter shows
+each player's wins in first-game order, then draws; two-player rematch is unchanged.
 
 ### Phase 3 — three-player rules
 
@@ -1378,8 +1423,8 @@ stealer beneath the joker, or of the base when there is none, which pack always 
 
 ### Phase 4 — client
 
-The first user-facing release is deliberately scoped down (decided). 4a–4g together make up its
-client work; 4h follows it.
+The first user-facing release is deliberately scoped down (decided). 4a and 4c–4g, with 2d's client
+half, make up its client work; 4h follows it.
 
 #### 4a. Seat-based board and target picker
 
@@ -1429,8 +1474,8 @@ two-player games onto it is a separate decision, for later.
   has already resolved it.
 - **`oneOffTargetPNum`.** Unpack computes it but `create-socket-events.js` does not copy it onto
   `game`. The counter and Four dialogs (4a-4) need it to name the victim.
-- **`p2Ready`.** The payload carries `p0Ready`/`p1Ready` only. Rematch flags stay two-seat, since
-  rematch is deferred (2d).
+- **`p2Ready`.** The payload carries `p0Ready`/`p1Ready` only. Rematch flags stay two-seat
+  until 2d.
 
 **The rule set goes wherever a game does.** Not just the in-game payload: every response and
 event that hands the client a game carries its resolved rule set, so the client never has to work
@@ -1496,9 +1541,9 @@ Seven player's own points and Queens rather than their opponent's. Outside the g
 - The two-player lobby (`LobbyView.vue:12-30`) reads its one other seat locally until 4g gives it
   every seat.
 - The game-over dialog (`gameOver/composables/playerData.js`, `GameOverDialog.vue`,
-  `MatchStatusBanner.vue`) is two-player only until 4b, and reads its opponent locally too.
+  `MatchStatusBanner.vue`) is two-player only until 2d, and reads its opponent locally too.
 - The rematch getters (`iWantRematch`, `opponentWantsRematch`, `opponentDeclinedRematch`) stay as
-  they are: rematch is deferred (2d) and two-player only.
+  they are, two-player only, until 2d.
 
 Four e2e files read these getters off `window.cuttle.gameStore` and change to read the player by
 seat: `support/helpers.js:728`, `one-offs/0_countering.spec.js` (five reads of `opponentUsername`),
@@ -1905,6 +1950,10 @@ first release ships without it.
 
 #### 4b. Simplified game-over dialog
 
+**Dropped (decided):** [2d](#2d-rematch-under-seat-rotation) ships rematch in the first release
+and takes over this item's client scope, generalizing the dialog instead of stripping it down. The
+original plan follows for the record.
+
 No rematch, Go Home only. This deliberately sidesteps the
 most two-player-coupled client code: `GameOverDialog.vue:195-219` reconciles against
 `currentMatch?.games[0].p0` to pick `p1-wins-heading`/`p2-wins-heading`,
@@ -2004,7 +2053,7 @@ any seat of the game, and let a spectator switch between seats. The spectator pa
 every player (1f), so this is client-only.
 
 **Not needed for the first release:** a spectator can already watch a three-player game from p0's
-or p1's seat once 4a-3 ships. Lands after it, like 2d.
+or p1's seat once 4a-3 ships. Lands after it.
 
 **Acceptance criteria:** a spectator can watch a three-player game from each of the three seats,
 and an out-of-range `pNum` falls back as it does today.
@@ -2091,7 +2140,7 @@ Run before implementing 1a/1c so no further instances surface mid-change. Two pa
    `update-revealed-cards.js`) and *seat enumeration* (listing `p0, p1` as the seats that exist). So
    every file in `api/` and `src/` that names `p0` or `p1` was checked against this document.
    **Every such file is now classified below**; `src/plugins/sockets/inGameEvents.js` holds only
-   rematch flags and is deferred with rematch.
+   rematch flags and is covered by 2d.
 
 ### Benign — no action beyond 1e
 
@@ -2164,8 +2213,10 @@ visibility: `get-game.js:22-26`, `spectate/join.js:26` — see 2b. Fails closed 
 silently wrong: `move.js:36-44`, `ready.js:13-31`, `leave-lobby.js:16-22`, `lock-game.js:46-47`,
 `find-open-games.js:19-35`, `get-history.js:15-47`, `StatsController.js:13-14`,
 `set-is-ranked.js:8`, `load-fixture-gamestate.js`, `broadcast-game-event.js:27-29` (1f),
-`check-game-state-for-win.js:66-69` (Phase 3), `validate-gamestate.js:74-75` (done in 1e). Deferred with
-rematch: `get-casual-match.js:20-21`, `get-match-games.js:9-10`, `get-rematch-games.js:6-8`.
+`check-game-state-for-win.js:66-69` (Phase 3), `validate-gamestate.js:74-75` (done in 1e). Done in
+2d, with rematch: `get-match-games.js:9-10`, `get-rematch-games.js:6-8`. `get-casual-match.js:20-21`
+needs no change: its `player1`/`player2` mirror the two-player Match model and nothing reads them,
+while its `games` carry p2 through `get-rematch-games`.
 
 `validate-gamestate.js` was found later, in review. The per-file pass counted a file as covered
 whenever this document mentioned it, and it did — but only for the ownership invariant, never for
