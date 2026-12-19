@@ -7,7 +7,8 @@
     :title="t('game.dialogs.counterDialogs.cannotCounterTitle')"
   >
     <template #body>
-      <div v-if="!opponentLastTwo" class="my-2">
+      <CounterStackSummary v-if="threePlayer" class="my-2" />
+      <div v-else-if="!opponentLastTwo" class="my-2">
         {{ t(`game.dialogs.counterDialogs.opponentPlayed`) }}
         <GameCardName :card-name="oneOff.name" />
         {{ t(`game.dialogs.counterDialogs.oneOff`) }}
@@ -61,7 +62,7 @@
         variant="flat"
         @click="$emit('resolve')"
       >
-        {{ t(`game.resolve`) }}
+        {{ declines ? t('game.dialogs.counterDialogs.decline') : t('game.resolve') }}
       </v-btn>
     </template>
   </BaseDialog>
@@ -72,11 +73,13 @@ import { useI18n } from 'vue-i18n';
 import BaseDialog from '@/components/BaseDialog.vue';
 import GameCard from '@/routes/game/components/GameCard.vue';
 import GameCardName from '@/routes/game/components/GameCardName.vue';
+import CounterStackSummary from './CounterStackSummary.vue';
 
 export default {
   name: 'CannotCounterDialog',
   components: {
     BaseDialog,
+    CounterStackSummary,
     GameCard,
     GameCardName,
   },
@@ -93,17 +96,29 @@ export default {
       type: Object,
       default: null,
     },
+    // The Queens of whoever played the top of the stack, any of which blocks every counter
     opponentQueenCount: {
-      type: Number,
-      default: 0,
-    },
-    playerTwoCount: {
       type: Number,
       default: 0,
     },
     twosPlayed: {
       type: Array,
       default: null,
+    },
+    // Names each player involved, since at three players "your opponent" could be either of two
+    threePlayer: {
+      type: Boolean,
+      default: false,
+    },
+    // Who played the top of the stack, named as the Queen's holder at three players
+    stackTopUsername: {
+      type: String,
+      default: '',
+    },
+    // Someone after you may still counter, so passing declines to them rather than resolving
+    declines: {
+      type: Boolean,
+      default: false,
     },
   },
   emits: [ 'resolve' ],
@@ -120,17 +135,17 @@ export default {
         // do nothing - parent controls whether dialog is open
       },
     },
+    // A Queen on top of the stack blocks the counter whatever is in your hand, so it alone is the reason
     reason() {
-      let reason = '';
-      const OPPONENT_HAS_QUEEN = this.$t('game.dialogs.counterDialogs.reasons.opponentWithQueen');
-      const PLAYER_HAS_NO_TWOS = this.$t('game.dialogs.counterDialogs.reasons.noTwoPresent');
-      if (this.opponentQueenCount > 0) {
-        reason += OPPONENT_HAS_QUEEN;
+      if (this.opponentQueenCount === 0) {
+        return this.t('game.dialogs.counterDialogs.reasons.noTwoPresent');
       }
-      if (this.playerTwoCount > 0) {
-        reason += (reason ? 'and ' : '') + PLAYER_HAS_NO_TWOS;
+      if (this.threePlayer) {
+        return this.t('game.dialogs.counterDialogs.threePlayer.playerWithQueen', {
+          player: this.stackTopUsername,
+        });
       }
-      return reason || PLAYER_HAS_NO_TWOS;
+      return this.t('game.dialogs.counterDialogs.reasons.opponentWithQueen');
     },
     opponentLastTwo() {
       return this.twosPlayed && this.twosPlayed.length > 0

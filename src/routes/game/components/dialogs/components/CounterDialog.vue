@@ -6,6 +6,8 @@
     :twos-in-hand="twosInHand"
     :twos-played="twosPlayed"
     :target="target"
+    :three-player="threePlayer"
+    :declines="declines"
     @choose-to-counter="choseToCounter = true"
     @resolve="resolve"
   />
@@ -52,6 +54,14 @@ export default {
     twosPlayed: {
       type: Array,
       required: true,
+    },
+    threePlayer: {
+      type: Boolean,
+      default: false,
+    },
+    declines: {
+      type: Boolean,
+      default: false,
     },
   },
   emits: [ 'counter', 'resolve' ],
