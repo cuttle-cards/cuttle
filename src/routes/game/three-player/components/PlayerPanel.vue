@@ -141,6 +141,7 @@ import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOverlay.vue';
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
 import { kingCount } from '@/routes/game/three-player/seats';
+import { Pile } from '@/routes/game/three-player/seatMoves';
 import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
 import {
   Direction,
@@ -192,8 +193,13 @@ const gameStore = useGameStore();
 const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
 const scuttledFrom = useScuttledFrom();
 // A card with no move to another seat or pile: a draw comes down from the deck above and a played card
-// leaves upward, as at two players; a field card comes up from the hand and leaves left
-const handHooks = useSeatTransitionHooks({ enter: Direction.UP, leave: Direction.UP });
+// leaves upward, as at two players; a field card comes up from the hand and leaves left.
+// Every draw comes straight down, a revealed one included: the deck sits roughly above your centred
+// hand, so the deck's offset left of the scrap would only skew it
+const handHooks = useSeatTransitionHooks(
+  { enter: Direction.UP, leave: Direction.UP },
+  { ignoreFrom: [ Pile.DECK ] },
+);
 const fieldHooks = useSeatTransitionHooks({ enter: Direction.DOWN, leave: Direction.LEFT });
 
 const player = computed(() => gameStore.player);

@@ -43,13 +43,15 @@ export function provideSeatTransitions() {
   /**
    * @param {HTMLElement} el an entering or leaving card, which names its card in data-card-id
    * @param {'enter' | 'leave'} phase
+   * @param {Array<number | string>} ignoreFrom places a move may start from that the list treats as
+   * unknown, so it keeps its own direction
    * @returns {{ x: number, y: number } | null} the offset it slides from (enter) or to (leave), or null
-   * when its move is unknown or stays with one seat
+   * when its move is unknown, ignored or stays with one seat
    */
-  function offsetFor(el, phase) {
+  function offsetFor(el, phase, ignoreFrom = []) {
     const id = el.dataset?.cardId;
     const move = id ? moves.get(id) : null;
-    if (!move || gameStore.myPNum === null) {
+    if (!move || gameStore.myPNum === null || ignoreFrom.includes(move.from)) {
       return null;
     }
     // A card enters from where it was, and leaves toward where it's going
@@ -77,14 +79,16 @@ function setOffset(el, { x, y }) {
  * on in a hook rather than a binding.
  *
  * @param {{ enter: { x: number, y: number }, leave: { x: number, y: number } }} defaults
+ * @param {{ ignoreFrom?: Array<number | string> }} options moves starting from these places use the
+ * list's own direction
  */
-export function useSeatTransitionHooks(defaults) {
+export function useSeatTransitionHooks(defaults, { ignoreFrom = [] } = {}) {
   const { offsetFor } = inject(SEAT_TRANSITIONS, { offsetFor: () => null });
   const scaled = ({ x, y }) => ({ x: x * SLIDE_DISTANCE, y: y * SLIDE_DISTANCE });
 
   return {
-    onBeforeEnter: (el) => setOffset(el, offsetFor(el, 'enter') ?? scaled(defaults.enter)),
-    onBeforeLeave: (el) => setOffset(el, offsetFor(el, 'leave') ?? scaled(defaults.leave)),
+    onBeforeEnter: (el) => setOffset(el, offsetFor(el, 'enter', ignoreFrom) ?? scaled(defaults.enter)),
+    onBeforeLeave: (el) => setOffset(el, offsetFor(el, 'leave', ignoreFrom) ?? scaled(defaults.leave)),
   };
 }
 

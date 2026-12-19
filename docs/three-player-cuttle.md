@@ -1895,7 +1895,9 @@ scrap, you), which phone and desktop share. A card whose move stays with one sea
 (a hidden hand card), keeps its list's default direction.
 
 - **Draws (decided)** come up from the deck below into an opponent's hand, and down from above into
-  yours.
+  yours, straight on, whether or not the drawn card was revealed on the deck. The deck sits left of
+  the scrap, but the piles are centred, so it is below and to the right of an opponent's hand on
+  desktop: a slide in from the left would point the wrong way. Hands ignore moves from the deck.
 - **The scuttler (decided)** slides a short 12px from the scuttling seat's side, rather than the full
   32px, which would clip it at the edge of the sideways-scrolling field.
 - **Discards.** The Four's and Five's discards leave the hand toward the scrap. At three players the

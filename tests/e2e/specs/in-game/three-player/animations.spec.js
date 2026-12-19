@@ -166,6 +166,40 @@ describe('Seat-aware animations on the three-player board', () => {
       cy.get('#deck').click();
       assertSlide(`${yourPanel} .hand-card.seat-move-enter-active`, { x: 0, y: UP });
     });
+
+    // A Nine leaves its target face up on the deck, so the code knows the card came from there. Its draw
+    // still comes straight on, like any other
+    it('Bring a revealed card straight up into an opponent\'s hand', () => {
+      cy.recoverSessionOpponent(seats[0]);
+      cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.SEVEN_OF_HEARTS);
+      p0OneOffResolves();
+      cy.get(`[data-revealed-top-card=${cardSelector(Card.SEVEN_OF_HEARTS)}]`).should('be.visible');
+
+      opponentDraws(1);
+      assertSlide(
+        `${middleStrip} .hand-card.seat-move-enter-active[data-opponent-hand-card="${cardSelector(Card.SEVEN_OF_HEARTS)}"]`,
+        { x: 0, y: DOWN },
+      );
+    });
+
+    // p1 plays the Nine, the turn before the page's, so the page is next to draw
+    it('Bring a revealed card straight down into your hand', () => {
+      cy.loadGameFixture(2, { ...fixture, p1Hand: [ Card.NINE_OF_SPADES, Card.ACE_OF_HEARTS ] });
+      opponentDraws(0);
+      cy.recoverSessionOpponent(seats[1]);
+      cy.playTargetedOneOffOpponent(Card.NINE_OF_SPADES, Card.EIGHT_OF_DIAMONDS);
+      // The page holds no Two and isn't last in line, so it declines; p0, last, resolves
+      cy.get('[data-cy=cannot-counter-resolve]').click();
+      cy.recoverSessionOpponent(seats[0]);
+      cy.resolveOpponent();
+      cy.get(`[data-revealed-top-card=${cardSelector(Card.EIGHT_OF_DIAMONDS)}]`).should('be.visible');
+
+      cy.get('#deck').click();
+      assertSlide(
+        `${yourPanel} .hand-card.seat-move-enter-active[data-player-hand-card="${cardSelector(Card.EIGHT_OF_DIAMONDS)}"]`,
+        { x: 0, y: UP },
+      );
+    });
   });
 
   describe('Discards and the Three', () => {
