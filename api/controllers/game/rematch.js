@@ -87,7 +87,6 @@ module.exports = async function (req, res) {
         [ `p${pNum}`, newPlayers[pNum].id ],
         [ `p${pNum}Ready`, true ],
       ])),
-      players: newPlayers.map(({ id }) => id),
     }).fetch();
 
     // Update old game's rematchGame & add players to new game

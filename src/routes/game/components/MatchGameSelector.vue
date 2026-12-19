@@ -61,12 +61,15 @@ const gameOptions = computed(() =>
 /**
  * Players rotate seats on every rematch, so the pNum of the game being left would
  * point at another player in the game being entered. Find the seat the
- * currently-viewed player holds in the target game instead.
+ * currently-viewed player holds in the target game instead. Every game of a match has the
+ * same seats, since a rematch copies its playerCount, so the current game's seat count
+ * reads the target game's seat columns.
  */
 function resolvePNum(targetGameId) {
   const currentPlayerId = gameStore.player?.id;
   const targetGame = gameHistoryStore.matchGames.find(({ id }) => id === targetGameId);
-  const targetPNum = [ targetGame?.p0, targetGame?.p1, targetGame?.p2 ].indexOf(currentPlayerId);
+  const seats = Array.from({ length: gameStore.seatCount }, (_, pNum) => targetGame?.[`p${pNum}`]);
+  const targetPNum = seats.indexOf(currentPlayerId);
 
   return targetPNum === -1 ? gameStore.myPNum : targetPNum;
 }
