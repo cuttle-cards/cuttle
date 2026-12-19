@@ -371,6 +371,23 @@ const size = computed(() => {
   min-height: 0;
 }
 
+// The card that scuttles a point card sits over its target, offset right and down, rather than above or
+// below it as at two players: the fields scroll sideways, which clips anything outside them
+#three-player-game-view :deep(.player-card .scuttled-by-card.scuttled-by-opponent),
+#three-player-game-view :deep(.player-card .scuttled-by-card.scuttled-by-player) {
+  top: 8%;
+  bottom: auto;
+  height: 92%;
+}
+
+// It fades in and out in place: sliding in from 32px away would clip it at the field's edge too
+#three-player-game-view :deep(.scuttled-by-card.slide-up-enter-from),
+#three-player-game-view :deep(.scuttled-by-card.slide-up-leave-to),
+#three-player-game-view :deep(.scuttled-by-card.slide-down-enter-from),
+#three-player-game-view :deep(.scuttled-by-card.slide-down-leave-to) {
+  transform: none;
+}
+
 // Styled like the rail: its tint over the board's wood, since the drawer covers the board
 .c-history-drawer {
   background:
