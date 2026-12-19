@@ -136,7 +136,6 @@
       :is-players-turn="gameStore.isPlayersTurn"
       :frozen-id="gameStore.player.frozenId"
       :playing-from-deck="gameStore.playingFromDeck"
-      :disable-four="disableFour"
       @points="$emit('points')"
       @face-card="$emit('face-card')"
       @scuttle="handleTargeting"
@@ -176,10 +175,6 @@ export default {
     cardSelectedFromDeck: {
       type: Object,
       default: null,
-    },
-    disableFour: {
-      type: Boolean,
-      default: false,
     },
   },
   emits: [ 'points', 'face-card', 'one-off', 'clear-selection', 'target' ],

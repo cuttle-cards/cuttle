@@ -1781,7 +1781,7 @@ knows it when it calls `playOneOff`. `TwoPlayerGameView` binds `@one-off="playOn
 its sole opponent, as before. The three-player board calls `playOneOff()`.
 **Until 4a-4, the three-player board disables the Four (decided).** Its move choice is shown
 disabled, with an explanation, rather than sending a target the player didn't choose; 4a-4
-replaces that with the picker.
+replaced that with the picker, and removed `disableFour` and its explanation.
 
 **Attribution.** Cards carry `owner` (1a). Each seat shows its own score against its own goal,
 from the rule set. `GameCard`'s `controlledBy` (`'player' | 'opponent'`) sets which way a
@@ -1841,6 +1841,18 @@ it, so the dialogs keep their buttons and selectors; the button reads Decline wh
 One component, `CounterStackSummary`, writes both dialogs' three-player line: who played the top
 of the stack, and whose card or hand it acts on, "your" when it is yours. The cannot-counter reason
 names whose Queen blocks the counter, and no longer appends a hard-coded English "and".
+
+As built (Four picker), `useMoveLogic` gains a player-target mode alongside its card targets:
+`beginTargetingPlayer` starts it, `validTargetPNums` lists every opponent (a Four discards from a
+hand, which no Queen protects, and an empty hand just discards nothing), and `targetPlayer(pNum)`
+calls `playOneOff(pNum)`. While it is on, card clicks inside a strip are ignored, so a click
+anywhere on a strip picks that player and a Four never scuttles by accident. The board's `one-off`
+handler starts it for a Four and plays any other one-off straight away. `OpponentStrip` takes
+`validPlayerTarget`: the whole strip takes the valid-target green, as a ring and tint drawn inside
+it (outside, the board column's overflow clipped it), is keyboard-focusable, and is named for
+screen readers ("Play your Four on Ben") in all five locales. Its selector is
+`[data-opponent-seat="<pNum>"][data-valid-player-target]`. The targeting prompt names the move
+"One-Off", as for the Two and the Nine.
 
 **Acceptance criteria:** a three-player e2e spec Fours each opponent; the end-of-round case (p0
 casts, p1 and p2 decline, it resolves) and the re-open case (p2 counters, then p0 and p1 are asked

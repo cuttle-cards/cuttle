@@ -61,8 +61,10 @@
         :color="seatColor(opponent.pNum, gameStore.myPNum, gameStore.seatCount)"
         :size="size"
         :valid-target-ids="validTargetIdsOn(opponent.pNum)"
+        :valid-player-target="validTargetPNums.includes(opponent.pNum)"
         @target-point-card="targetPointCard"
         @target-face-card="targetFaceCard"
+        @target-player="targetPlayer"
       />
 
       <div class="piles">
@@ -97,15 +99,13 @@
       <HistoryLog class="rail-history-logs" />
     </aside>
 
-    <!-- Until a Four's victim can be picked (Cutthroat 4a-4), the Four is disabled and playOneOff names no one -->
     <GameOverlays
       :targeting="targeting"
       :selected-card="selectedCard"
       :card-selected-from-deck="cardSelectedFromDeck"
-      :disable-four="true"
       @clear-selection="clearSelection"
       @face-card="playFaceCard"
-      @one-off="playOneOff()"
+      @one-off="oneOff"
       @points="playPoints"
       @target="beginTargeting"
     />
@@ -155,7 +155,9 @@ const {
   selectTopCard,
   selectSecondCard,
   beginTargeting,
+  beginTargetingPlayer,
   validTargetIdsOn,
+  validTargetPNums,
   handleError,
   drawCard,
   playPoints,
@@ -163,7 +165,22 @@ const {
   playOneOff,
   targetPointCard,
   targetFaceCard,
+  targetPlayer,
 } = useMoveLogic();
+
+/**
+ * The one-off move was chosen. A Four, from your hand or from a Seven, needs a victim first, so it
+ * targets a player: each opponent's strip becomes a target, and clicking one plays it (targetPlayer).
+ * Any other one-off has no target player and plays straight away
+ */
+function oneOff() {
+  const card = selectedCard.value ?? cardSelectedFromDeck.value;
+  if (card?.rank === 4) {
+    beginTargetingPlayer();
+    return;
+  }
+  playOneOff();
+}
 
 const isSpectating = computed(() => gameHistoryStore.isSpectating);
 const showHistoryRail = computed(() => display.lgAndUp.value);

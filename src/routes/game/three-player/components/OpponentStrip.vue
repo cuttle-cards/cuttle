@@ -1,9 +1,16 @@
 <template>
   <section
     class="opponent-strip"
-    :class="`size-${size}`"
+    :class="[`size-${size}`, { 'valid-player-target': validPlayerTarget }]"
     :style="{ borderLeftColor: color }"
     :data-opponent-seat="opponent.pNum"
+    :data-valid-player-target="validPlayerTarget || null"
+    :role="validPlayerTarget ? 'button' : null"
+    :tabindex="validPlayerTarget ? 0 : null"
+    :aria-label="validPlayerTarget ? t('game.board.fourTarget', { username: opponent.username }) : null"
+    @click="targetPlayer"
+    @keydown.enter.prevent="targetPlayer"
+    @keydown.space.prevent="targetPlayer"
   >
     <SeatIdentity
       class="strip-identity"
@@ -141,9 +148,14 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  // Whether this opponent is a valid target as a player, as for a Four: the whole strip picks them
+  validPlayerTarget: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-defineEmits([ 'target-point-card', 'target-face-card' ]);
+const emit = defineEmits([ 'target-point-card', 'target-face-card', 'target-player' ]);
 
 const { t } = useI18n();
 const gameStore = useGameStore();
@@ -152,6 +164,12 @@ const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
 const isPhone = computed(() => props.size === 'phone');
 const isTheirTurn = computed(() => gameStore.whoseTurn === props.opponent.pNum);
 const kings = computed(() => kingCount(props.opponent));
+
+function targetPlayer() {
+  if (props.validPlayerTarget) {
+    emit('target-player', props.opponent.pNum);
+  }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -179,6 +197,23 @@ const kings = computed(() => kingCount(props.opponent));
     border-radius: 12px;
     border-left-width: 4px;
     overflow-x: hidden;
+  }
+}
+
+// A Four can hit this player: the whole strip takes the valid-target green the board's cards use,
+// since the target is the player rather than a card. Drawn inside the strip, where the board column's
+// overflow can't clip it, as a ring and a tint that deepens on hover or focus
+.opponent-strip.valid-player-target {
+  cursor: pointer;
+  background: rgba(var(--v-theme-accent-lighten1), 0.22);
+  box-shadow:
+    inset 0 0 0 3px rgb(var(--v-theme-accent-lighten1)),
+    inset 0 0 24px rgba(var(--v-theme-accent-lighten1), 0.5);
+
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    background: rgba(var(--v-theme-accent-lighten1), 0.38);
   }
 }
 

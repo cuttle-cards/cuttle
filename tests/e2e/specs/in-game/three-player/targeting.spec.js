@@ -187,12 +187,4 @@ describe('Targeting opponents on the three-player board', () => {
       });
     });
   });
-
-  it('Disables Fours until three-player Fours are supported', () => {
-    cy.loadGameFixture(0, fixture);
-    cy.get(`[data-player-hand-card=${cardSelector(Card.FOUR_OF_SPADES)}]`).click();
-    cy.get('[data-move-choice=oneOff]')
-      .should('have.class', 'v-card--disabled')
-      .and('contain', 'Fours can\'t be played in three-player games yet');
-  });
 });

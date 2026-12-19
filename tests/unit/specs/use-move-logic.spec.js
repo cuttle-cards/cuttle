@@ -260,6 +260,84 @@ describe('useMoveLogic', () => {
       expect(store.requestPlayOneOffSeven).toHaveBeenLastCalledWith({ cardId: 90, index: 0, targetPNum: undefined });
     });
 
+    describe('Targeting a player with a Four', () => {
+      it('Offers every opponent, whatever their Queens or hand, and no cards', () => {
+        store.updateGame(game({
+          hand: [ card(1, 4, 3) ],
+          boards: { 1: { faceCards: [ card(11, 12, 0), card(12, 12, 1) ] }, 2: { points: [ card(20, 5, 0) ] } },
+        }));
+        moveLogic = useMoveLogic();
+        select(1);
+        expect(moveLogic.validTargetPNums.value).toEqual([]);
+
+        moveLogic.beginTargetingPlayer();
+        expect(moveLogic.targetingPlayer.value).toBe(true);
+        expect(moveLogic.validTargetPNums.value).toEqual([ 1, 2 ]);
+        expect(moveLogic.validTargetIds.value).toEqual([]);
+      });
+
+      it('Plays the Four at the player picked, then clears the selection', async () => {
+        store.updateGame(game({ hand: [ card(1, 4, 3) ] }));
+        moveLogic = useMoveLogic();
+        select(1);
+        moveLogic.beginTargetingPlayer();
+        await moveLogic.targetPlayer(2);
+
+        expect(store.requestPlayOneOff).toHaveBeenCalledWith(1, 2);
+        expect(moveLogic.targeting.value).toBe(false);
+        expect(moveLogic.selectedCard.value).toBeNull();
+      });
+
+      it('Plays a Seven\'s Four at the player picked', async () => {
+        store.updateGame(game({ phase: GamePhase.RESOLVING_SEVEN, deck: [ card(90, 4, 1), card(91, 1, 1) ] }));
+        moveLogic = useMoveLogic();
+        moveLogic.selectTopCard();
+        moveLogic.beginTargetingPlayer();
+        await moveLogic.targetPlayer(1);
+
+        expect(store.requestPlayOneOffSeven).toHaveBeenCalledWith({ cardId: 90, index: 0, targetPNum: 1 });
+      });
+
+      it('Picks no one when not targeting a player, and never yourself', async () => {
+        store.updateGame(game({ hand: [ card(1, 4, 3) ] }));
+        moveLogic = useMoveLogic();
+        select(1);
+        await moveLogic.targetPlayer(1);
+
+        moveLogic.beginTargetingPlayer();
+        await moveLogic.targetPlayer(0);
+        expect(store.requestPlayOneOff).not.toHaveBeenCalled();
+      });
+
+      it('Ignores clicks on the cards in a strip, so a Four never scuttles while picking', async () => {
+        store.updateGame(game({
+          hand: [ card(1, 4, 3) ],
+          boards: { 1: { points: [ card(10, 3, 0) ], faceCards: [ card(11, 13, 0) ] } },
+        }));
+        moveLogic = useMoveLogic();
+        select(1);
+        moveLogic.beginTargetingPlayer();
+        await moveLogic.targetPointCard(10);
+        await moveLogic.targetFaceCard(11);
+
+        expect(store.requestScuttle).not.toHaveBeenCalled();
+        expect(store.requestPlayTargetedOneOff).not.toHaveBeenCalled();
+        expect(moveLogic.targetingPlayer.value).toBe(true);
+      });
+
+      it('Sends nothing when cancelled', () => {
+        store.updateGame(game({ hand: [ card(1, 4, 3) ] }));
+        moveLogic = useMoveLogic();
+        select(1);
+        moveLogic.beginTargetingPlayer();
+        moveLogic.clearSelection();
+
+        expect(moveLogic.targetingPlayer.value).toBe(false);
+        expect(moveLogic.validTargetPNums.value).toEqual([]);
+        expect(store.requestPlayOneOff).not.toHaveBeenCalled();
+      });
+    });
+
     it('Shows a rejected move as a snackbar and clears the selection', async () => {
       store.updateGame(game({ hand: [ card(1, 10, 3) ], boards: { 1: { points: [ card(10, 4, 0) ] } } }));
       store.requestScuttle.mockRejectedValue('game.snackbar.scuttle.mustBeHigher');
