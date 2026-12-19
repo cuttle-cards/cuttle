@@ -547,8 +547,10 @@
       "rules": "The rules are the same as above with the following changes:",
       "rule1": "The win condition is reduced. Players need 14 points to win by default, 9 points with one King in play, 5 points with two Kings in play, and having 3 Kings in play immediately wins (goal becomes zero).",
       "rule2": "To start play, deal each player 5 cards and the player to the left of the dealer goes first. Which player is the dealer rotates clockwise each game.",
-      "rule3": "Shuffle two Jokers into the deck. Jokers count as Royals with the effect \"Steal target Royal\".",
-      "rule4": "The hand limit is reduced to 7 (from 8)."
+      "rule3": "Shuffle two Jokers into the deck. Jokers are Royals with the effect \"Steal target Royal\": play one on an opponent's King, Queen, Glasses Eight, or the top Jack or Joker of a stack to take control of it. A Joker played on a Jack or another Joker steals the whole stack, including the card underneath, so a Joker on a Jack that stole your points wins those points back.",
+      "rule4": "The hand limit is reduced to 7 (from 8).",
+      "rule5": "Glasses Eights are private: they show you every other player's hand, but nobody else sees those cards through your Glasses.",
+      "rule6": "When the deck runs out, hands stay hidden. Unlike 2-player Cuttle, cards in hand are not revealed. If all three players pass in a row, the game ends in a stalemate."
     },
     "4Players": {
       "title": "4 Player Cuttle: 2v2",

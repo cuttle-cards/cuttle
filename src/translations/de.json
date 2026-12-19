@@ -546,8 +546,10 @@
       "rules": "Die Regeln sind dieselben wie oben mit folgenden Änderungen:",
       "rule1": "Die Siegbedingung ist reduziert. Spieler benötigen standardmäßig 14 Punkte zum Gewinnen, 9 Punkte mit einem König im Spiel, 5 Punkte mit zwei Königen im Spiel, und drei Könige im Spiel führen sofort zum Sieg (Ziel wird Null).",
       "rule2": "Zu Beginn erhält jeder Spieler 5 Karten, und der Spieler links vom Geber beginnt. Der Geber rotiert im Uhrzeigersinn jedes Spiel.",
-      "rule3": "Mische zwei Joker in das Deck. Joker zählen als Royals mit dem Effekt 'Stehle eine Royal-Karte'.",
-      "rule4": "Das Handkartenlimit ist auf 7 (statt 8) reduziert."
+      "rule3": "Mische zwei Joker in das Deck. Joker sind Royals mit dem Effekt 'Stehle eine Royal-Karte': Spiele einen Joker auf den König, die Dame oder die Brillen-Acht eines Gegners oder auf den obersten Buben oder Joker eines Stapels, um die Kontrolle darüber zu übernehmen. Ein Joker, der auf einen Buben oder einen anderen Joker gespielt wird, stiehlt den ganzen Stapel samt der Karte darunter. Ein Joker auf einem Buben, der deine Punkte gestohlen hat, holt dir diese Punkte also zurück.",
+      "rule4": "Das Handkartenlimit ist auf 7 (statt 8) reduziert.",
+      "rule5": "Brillen-Achten sind privat: Sie zeigen dir die Hand jedes anderen Spielers, aber niemand sonst sieht diese Karten durch deine Brille.",
+      "rule6": "Wenn das Deck leer ist, bleiben die Hände verdeckt. Anders als beim 2-Spieler-Cuttle werden die Handkarten nicht aufgedeckt. Wenn alle drei Spieler nacheinander passen, endet das Spiel in einem Patt."
     },
     "4Players": {
       "title": "4-Spieler-Cuttle: 2v2",
