@@ -7,6 +7,23 @@ describe('Countering One-Offs', () => {
     cy.setupGameAsP1();
   });
 
+  it('Marks previously revealed twos when choosing a counter', () => {
+    cy.loadGameFixture(1, {
+      p0Hand: [ Card.ACE_OF_CLUBS ],
+      p0Points: [],
+      p0FaceCards: [],
+      p1Hand: [ Card.TWO_OF_SPADES, Card.TWO_OF_HEARTS ],
+      p1Points: [],
+      p1FaceCards: [],
+      revealedCards: [ Card.TWO_OF_SPADES ],
+    });
+    cy.playOneOffOpponent(Card.ACE_OF_CLUBS);
+    cy.get('[data-cy=counter]').click();
+    cy.get('#choose-two-dialog').should('be.visible');
+    cy.get('[data-counter-dialog-card=2-3] [data-revealed-icon]').should('exist');
+    cy.get('[data-counter-dialog-card=2-2] [data-revealed-icon]').should('not.exist');
+  });
+
   it('Displays the cannot counter modal and resolves stack when opponent plays a one-off if player has no twos', () => {
     cy.loadGameFixture(1, {
       // Opponent is P0
