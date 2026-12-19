@@ -7,7 +7,7 @@
     :twos-played="twosPlayed"
     :target="target"
     :three-player="threePlayer"
-    :declines="declines"
+    :last-in-line="lastInLine"
     @choose-to-counter="choseToCounter = true"
     @resolve="resolve"
   />
@@ -59,9 +59,9 @@ export default {
       type: Boolean,
       default: false,
     },
-    declines: {
+    lastInLine: {
       type: Boolean,
-      default: false,
+      default: true,
     },
   },
   emits: [ 'counter', 'resolve' ],

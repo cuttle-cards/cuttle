@@ -7,7 +7,7 @@
       :twos-in-hand="twosInHand"
       :twos-played="twosPlayed"
       :three-player="threePlayer"
-      :declines="declinesCounter"
+      :last-in-line="gameStore.lastInLineToCounter"
       @resolve="resolve"
       @counter="counter($event)"
     />
@@ -19,7 +19,7 @@
       :target="gameStore.oneOffTarget"
       :three-player="threePlayer"
       :stack-top-username="stackTopUsername"
-      :declines="declinesCounter"
+      :last-in-line="gameStore.lastInLineToCounter"
       @resolve="resolve"
     />
 
@@ -117,11 +117,6 @@ export default {
     threePlayer() {
       return this.gameStore.seatCount > 2;
     },
-    // Someone after you may still counter, so passing declines to them; the last in line resolves.
-    // At two players the one opponent is always last in line
-    declinesCounter() {
-      return this.threePlayer && !this.gameStore.lastInLineToCounter;
-    },
     stackTopUsername() {
       return this.gameStore.playerAt(this.gameStore.stackTopPNum)?.username ?? '';
     },
@@ -200,11 +195,12 @@ export default {
     handleError() {
       this.$emit('handle-error');
     },
-    // Passing on a counter: only the last in line may resolve, and anyone before them declines (3c)
+    // Passing on a counter: only the last in line may resolve, and anyone before them declines (3c).
+    // At two players the one opponent is always last in line
     resolve() {
-      const request = this.declinesCounter
-        ? this.gameStore.requestDeclineCounter()
-        : this.gameStore.requestResolve();
+      const request = this.gameStore.lastInLineToCounter
+        ? this.gameStore.requestResolve()
+        : this.gameStore.requestDeclineCounter();
       request.then(this.clearSelection)
         .catch(this.handleError);
     },

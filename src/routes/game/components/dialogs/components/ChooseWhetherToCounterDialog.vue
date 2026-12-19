@@ -62,7 +62,7 @@
         class="ml-4"
         @click="resolve"
       >
-        {{ declines ? t('game.dialogs.counterDialogs.decline') : t('game.resolve') }}
+        {{ lastInLine ? t('game.resolve') : t('game.dialogs.counterDialogs.decline') }}
       </v-btn>
     </template>
   </BaseDialog>
@@ -105,10 +105,11 @@ export default {
       type: Boolean,
       default: false,
     },
-    // Someone after you may still counter, so passing declines to them rather than resolving
-    declines: {
+    // Whether you are the last who may counter, so passing resolves the one-off. Otherwise passing
+    // declines to the next in line. Always true at two players
+    lastInLine: {
       type: Boolean,
-      default: false,
+      default: true,
     },
   },
   emits: [ 'choose-to-counter', 'resolve' ],
