@@ -193,3 +193,25 @@ $to-deck-offsets: (
     transform: $offset;
   }
 }
+
+// Seat-aware moves on the three-player board: each card enters from and leaves toward the seat or
+// pile at the other end of its move. The board sets --seat-dx and --seat-dy on the card as it enters
+// or leaves -- see useSeatTransitions.
+.seat-move-enter-active,
+.seat-move-leave-active {
+  transition: opacity var(--duration-slow), transform var(--duration-slow);
+}
+
+.seat-move-leave-active {
+  position: absolute;
+}
+
+.seat-move-move {
+  transition: transform var(--duration-slow);
+}
+
+.seat-move-enter-from,
+.seat-move-leave-to {
+  opacity: 0;
+  transform: translate(var(--seat-dx, 0), var(--seat-dy, 0));
+}

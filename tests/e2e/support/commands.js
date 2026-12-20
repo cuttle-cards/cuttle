@@ -216,16 +216,16 @@ Cypress.Commands.add('setupGameAsSpectator', (isRanked = false, gameIdAlias = 'g
  * in seat order. The test's socket ends setup logged in as playerTwo: before an opponent moves, log
  * it in as them with cy.recoverSessionOpponent()
  * @param pNum: 0 | 1 | 2 - the seat the page plays in
+ * @param opponents: userFixture[] - optionally, the two opponents to seat instead
  */
-Cypress.Commands.add('setupThreePlayerGame', (pNum) => {
+Cypress.Commands.add('setupThreePlayerGame', (pNum, opponents = [ playerOne, playerTwo ]) => {
   cy.wipeDatabase();
   cy.visit('/');
   cy.signupPlayer(myUser);
-  cy.signupOpponent(playerOne);
-  cy.signupOpponent(playerTwo);
+  opponents.forEach((opponent) => cy.signupOpponent(opponent));
   cy.createGameOpponent('Test Game', false, 3).then(({ gameId }) => {
     cy.wrap(gameId).as('gameId');
-    threePlayerSeats(pNum).forEach((user, seat) => {
+    threePlayerSeats(pNum, opponents).forEach((user, seat) => {
       if (seat === pNum) {
         cy.window()
           .its('cuttle.gameStore')

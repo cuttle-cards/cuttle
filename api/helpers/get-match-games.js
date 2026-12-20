@@ -1,13 +1,14 @@
 const GameStatus = require('../../utils/GameStatus.json');
 
 // Summarize a game record down to what a spectator needs to navigate between
-// games, normalizing p0/p1 to ids whether or not they're populated
+// games, normalizing each seat to an id whether or not it's populated
 const summarizeGame = (game) => ({
   id: game.id,
   status: game.status,
   winner: game.winner?.id ?? game.winner ?? null,
   p0: game.p0?.id ?? game.p0 ?? null,
   p1: game.p1?.id ?? game.p1 ?? null,
+  p2: game.p2?.id ?? game.p2 ?? null,
   createdAt: game.createdAt,
 });
 

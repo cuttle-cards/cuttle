@@ -369,4 +369,54 @@ describe('Game store seats', () => {
       expect(store.allPlayersReady).toBe(true);
     });
   });
+
+  describe('Rematch', () => {
+    it('Reads every seat\'s answer from the payload', () => {
+      store.updateGame(threePlayerGame({ p0Rematch: true, p1Rematch: null, p2Rematch: false }));
+
+      expect([ 0, 1, 2 ].map((pNum) => store.rematchOf(pNum))).toEqual([ true, null, false ]);
+    });
+
+    it('Rematches only once every seat accepts', () => {
+      store.updateGame(threePlayerGame({ p0Rematch: true, p1Rematch: true }));
+      expect(store.everyoneWantsRematch).toBe(false);
+
+      store.setRematch({ pNum: 2, rematch: true });
+      expect(store.everyoneWantsRematch).toBe(true);
+      expect(store.someoneDeclinedRematch).toBe(false);
+    });
+
+    it('Tells you when the third seat declines, even with the second seat accepting', () => {
+      store.updateGame(threePlayerGame({ p0Rematch: true, p1Rematch: true }));
+      store.setRematch({ pNum: 2, rematch: false });
+
+      expect(store.iWantRematch).toBe(true);
+      expect(store.otherPlayerDeclinedRematch).toBe(true);
+      expect(store.someoneDeclinedRematch).toBe(true);
+    });
+
+    it('Does not count your own decline as another player\'s', () => {
+      auth.username = 'p2';
+      store.updateGame(threePlayerGame({ p2Rematch: false }));
+
+      expect(store.iWantRematch).toBe(false);
+      expect(store.otherPlayerDeclinedRematch).toBe(false);
+      expect(store.someoneDeclinedRematch).toBe(true);
+    });
+
+    it('Sets and clears every seat at once', () => {
+      store.updateGame(threePlayerGame());
+      store.setEveryRematch(true);
+      expect(store.everyoneWantsRematch).toBe(true);
+
+      store.setEveryRematch(null);
+      expect([ store.p0Rematch, store.p1Rematch, store.p2Rematch ]).toEqual([ null, null, null ]);
+    });
+
+    it('Needs only both seats at two players', () => {
+      store.updateGame({ ...twoPlayerGame(), p0Rematch: true, p1Rematch: true });
+
+      expect(store.everyoneWantsRematch).toBe(true);
+    });
+  });
 });

@@ -35,16 +35,23 @@
     </SeatIdentity>
     <div v-if="!isPhone" class="strip-divider" />
 
-    <!-- Hand: card backs, and revealed cards face up. handKey keeps a card on the same node when revealed -->
+    <!-- Hand: card backs, and revealed cards face up. handKey keeps a card on the same node when revealed.
+         Draws come up from the deck below; discards head down to the scrap -->
     <div class="strip-section strip-hand">
       <span v-if="!isPhone" class="strip-label">{{ t('game.board.hand') }}</span>
-      <TransitionGroup tag="div" :name="Transitions.SLIDE_UP" class="card-row">
+      <TransitionGroup
+        tag="div"
+        :name="Transitions.SEAT_MOVE"
+        class="card-row"
+        v-bind="handHooks"
+      >
         <GameCard
           v-for="card in opponent.hand"
           :key="card.handKey"
           :suit="card.suit ?? undefined"
           :rank="card.rank ?? undefined"
           :is-revealed="card.isRevealed"
+          :data-card-id="card.id"
           :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
           class="hand-card"
           animate-flip
@@ -63,18 +70,34 @@
     <div class="strip-field">
       <div class="strip-section strip-points">
         <span v-if="!isPhone" class="strip-label">{{ t('game.score.points') }}</span>
-        <TransitionGroup tag="div" :name="Transitions.SLIDE_UP_DOWN" class="card-row">
-          <div v-for="card in opponent.points" :key="card.id" class="point-slot">
+        <TransitionGroup
+          tag="div"
+          :name="Transitions.SEAT_MOVE"
+          class="card-row"
+          v-bind="fieldHooks"
+        >
+          <div
+            v-for="card in opponent.points"
+            :key="card.id"
+            class="point-slot"
+            :data-card-id="card.id"
+          >
             <GameCard
               :suit="faceDownWhenTopdecked(card).suit"
               :rank="faceDownWhenTopdecked(card).rank"
               :is-valid-target="validTargetIds.includes(card.id)"
               :data-opponent-point-card="`${card.rank}-${card.suit}`"
               controlled-by="opponent"
+              :scuttled-from="scuttledFrom(card, opponent.pNum)"
               :scuttled-by="card.scuttledBy"
               @click="$emit('target-point-card', card.id)"
             />
-            <div class="jacks-container">
+            <TransitionGroup
+              tag="div"
+              :name="Transitions.SEAT_MOVE"
+              class="jacks-container"
+              v-bind="fieldHooks"
+            >
               <GameCard
                 v-for="jack in card.attachments"
                 :key="jack.id"
@@ -82,17 +105,23 @@
                 :rank="faceDownWhenTopdecked(jack).rank"
                 :is-jack="true"
                 :is-valid-target="validTargetIds.includes(jack.id)"
+                :data-card-id="jack.id"
                 :data-opponent-face-card="`${jack.rank}-${jack.suit}`"
                 @click="$emit('target-face-card', jack.id)"
               />
-            </div>
+            </TransitionGroup>
           </div>
         </TransitionGroup>
       </div>
       <div class="strip-divider" />
       <div class="strip-section strip-royals">
         <span v-if="!isPhone" class="strip-label">{{ t('game.board.royals') }}</span>
-        <TransitionGroup tag="div" :name="Transitions.SLIDE_UP_DOWN" class="card-row">
+        <TransitionGroup
+          tag="div"
+          :name="Transitions.SEAT_MOVE"
+          class="card-row"
+          v-bind="fieldHooks"
+        >
           <GameCard
             v-for="card in opponent.faceCards"
             :key="card.id"
@@ -100,6 +129,7 @@
             :rank="faceDownWhenTopdecked(card).rank"
             :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
             :is-valid-target="validTargetIds.includes(card.id)"
+            :data-card-id="card.id"
             :data-opponent-face-card="`${card.rank}-${card.suit}`"
             class="field-card"
             @click="$emit('target-face-card', card.id)"
@@ -119,7 +149,13 @@ import GameCard from '@/routes/game/components/GameCard.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
 import { kingCount } from '@/routes/game/three-player/seats';
+import { Pile } from '@/routes/game/three-player/seatMoves';
 import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
+import {
+  Direction,
+  useScuttledFrom,
+  useSeatTransitionHooks,
+} from '@/routes/game/three-player/composables/useSeatTransitions';
 
 /**
  * One opponent's seat: who they are and their score, then their hand, points and Royals. Cards
@@ -160,6 +196,16 @@ const emit = defineEmits([ 'target-point-card', 'target-face-card', 'target-play
 const { t } = useI18n();
 const gameStore = useGameStore();
 const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
+const scuttledFrom = useScuttledFrom();
+// A card with no move to another seat or pile: a draw comes up from the deck below and a played card
+// leaves upward, as at two players; a field card comes in from the hand and leaves downward.
+// Every draw comes straight up, a revealed one included: the deck sits below the hand, and to its
+// right on desktop, so the deck's offset left of the scrap would point the wrong way
+const handHooks = useSeatTransitionHooks(
+  { enter: Direction.DOWN, leave: Direction.UP },
+  { ignoreFrom: [ Pile.DECK ] },
+);
+const fieldHooks = useSeatTransitionHooks({ enter: Direction.UP, leave: Direction.DOWN });
 
 const isPhone = computed(() => props.size === 'phone');
 const isTheirTurn = computed(() => gameStore.whoseTurn === props.opponent.pNum);

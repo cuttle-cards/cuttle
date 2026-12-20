@@ -225,6 +225,7 @@
         "draw": "empate",
         "p1Wins": "P1 Gana",
         "p2Wins": "P2 Gana",
+        "p3Wins": "P3 Gana",
         "match": "el Partida",
         "matchAgainst": "Partida contra",
         "yourGameAgainst": "tu partida contra",
