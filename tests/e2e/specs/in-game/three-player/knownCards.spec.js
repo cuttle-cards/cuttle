@@ -68,6 +68,9 @@ describe('Who knows each card on the three-player board', () => {
       cy.playFaceCardOpponent(Card.EIGHT_OF_DIAMONDS);
 
       assertKnownBy(handCard(Card.FOUR_OF_SPADES), 1, NEXT_COLOR);
+      // The disc names who knows the card
+      cy.get(`${handCard(Card.FOUR_OF_SPADES)} [data-known-by]`).trigger('mouseenter');
+      cy.contains('.v-tooltip', `${playerOne.username} has seen this card`).should('be.visible');
       // The eye says more than one player knowing it
       assertRevealed(handCard(Card.SEVEN_OF_HEARTS));
       cy.get('[data-cy=glasses-watchers] [data-glasses-watcher]')

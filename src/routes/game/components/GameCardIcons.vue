@@ -8,7 +8,10 @@
     aria-hidden="false"
     role="img"
   />
-  <Transition name="revealed-icon">
+  <!-- Who knows the card: the eye when everyone does, or else a disc in the seat colour of the one
+       player who privately does, with their initial. The eye takes precedence, since everyone knowing
+       it says more. Either fades in, and the one it replaces leaves at once, so they never overlap -->
+  <Transition name="card-icon">
     <v-icon
       v-if="isRevealed"
       class="game-card-icon revealed-icon mr-1 mt-1"
@@ -19,27 +22,23 @@
       role="img"
       data-revealed-icon
     />
+    <span
+      v-else-if="knownBy"
+      class="game-card-icon known-by-icon mr-1 mt-1"
+      :style="{ background: knownBy.color }"
+      :aria-label="knownByLabel"
+      role="img"
+      tabindex="0"
+      :data-known-by="knownBy.pNum"
+    >
+      <v-tooltip
+        activator="parent"
+        location="top"
+        open-on-click
+        :text="knownByLabel"
+      />{{ knownBy.initial }}
+    </span>
   </Transition>
-  <!-- A card only some players know: a disc in their seat colour with their initial, where the eye
-       would be. The eye takes precedence, since everyone knowing it says more -->
-  <v-tooltip
-    v-if="knownBy && !isRevealed"
-    location="top"
-    open-on-click
-    :text="knownByLabel"
-  >
-    <template #activator="{ props: tooltipProps }">
-      <span
-        v-bind="tooltipProps"
-        class="game-card-icon known-by-icon mr-1 mt-1"
-        :style="{ background: knownBy.color }"
-        :aria-label="knownByLabel"
-        role="img"
-        tabindex="0"
-        :data-known-by="knownBy.pNum"
-      >{{ knownBy.initial }}</span>
-    </template>
-  </v-tooltip>
 </template>
 
 <script setup>
@@ -85,12 +84,16 @@ const knownByLabel = computed(() => (props.knownBy ? t('game.knownByIcon', { nam
 .revealed-icon {
   background: rgb(var(--v-theme-base-light));
   border-radius: 50%;
+}
+// The eye and the disc fade in, and leave at once, so the one replacing the other never overlaps it
+.revealed-icon,
+.known-by-icon {
   transition: opacity var(--duration-fast) ease;
 }
-.revealed-icon-enter-from {
+.card-icon-enter-from {
   opacity: 0;
 }
-.revealed-icon-leave-active {
+.card-icon-leave-active {
   opacity: 0;
   transition: none;
 }
