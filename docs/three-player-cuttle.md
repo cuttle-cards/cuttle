@@ -2078,8 +2078,8 @@ has neither: no move choice and no targeting. A joker targets a Royal base or th
 any stack on an opponent's board, under the graded Queen rule, so its valid targets come from the
 same per-seat lookup as the Jack's (4a-3). Depends on 4a-3 for that targeting.
 
-As built, the art is `public/img/cards/joker-red.png` (`XR`, gold) and `joker-black.png` (`XB`,
-blue), drawn by `GameCard` for rank 14. On the three-player board each Royal sits in a `royal-slot`
+As built, the art is `public/img/cards/card-4-14.svg` (`XR`, gold) and `card-5-14.svg` (`XB`, blue),
+named like every other card by suit and rank, so `GameCard` draws them with no joker case. On the three-player board each Royal sits in a `royal-slot`
 like a point card's `point-slot`, with its stealers stacked half-size on its corner, so a joker on a
 King, Queen or Glasses reads as a jack on points does; the two-player board is unchanged, since jokers
 are never dealt there. The client restates the targeting rules in `seats.js` (`topStealerIds`,

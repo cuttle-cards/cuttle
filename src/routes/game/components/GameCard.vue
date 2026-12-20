@@ -42,12 +42,6 @@
           alt="card back"
         >
         <img
-          v-else-if="isJoker"
-          :src="`/img/cards/joker-${suitName.toLowerCase()}.png`"
-          :alt="cardName"
-          class="face-card"
-        >
-        <img
           v-else
           :src="`/img/cards/card-${suit}-${rank}.svg`"
           :alt="cardName"

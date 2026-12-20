@@ -70,10 +70,10 @@ describe('Jokers on the three-player board', () => {
     });
 
     cy.get(`[data-player-hand-card=${cardSelector(Card.RED_JOKER)}] img`)
-      .should('have.attr', 'src', '/img/cards/joker-red.png')
+      .should('have.attr', 'src', '/img/cards/card-4-14.svg')
       .and('have.attr', 'alt', 'Red Joker');
     cy.get(`[data-opponent-seat=1] .royal-slot [data-opponent-face-card=${cardSelector(Card.BLACK_JOKER)}] img`)
-      .should('have.attr', 'src', '/img/cards/joker-black.png');
+      .should('have.attr', 'src', '/img/cards/card-5-14.svg');
   });
 
   it('Steals an opponent\'s King, which moves to your Royals with the joker on it', () => {
