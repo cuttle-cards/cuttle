@@ -273,12 +273,20 @@ export default {
     height: calc(20vh / 1.45);
   }
 
+  // The card's containment makes it a stacking context, so raise it above the sibling jacks while its
+  // scuttling card is shown; otherwise the scuttled card paints beneath the jacks
+  &:has(.scuttled-by-card) {
+    z-index: 1;
+  }
+
   & .scuttled-by-card {
     height: 95%;
     left: 16px;
     transition: opacity var(--duration-slow) ease, transform var(--duration-slow) ease;
     position: absolute;
     z-index: 1;
+    // Let clicks through to the target's jacks now that the scuttling card paints over them
+    pointer-events: none;
     &.scuttled-by-opponent {
       top: -42px;
     }
