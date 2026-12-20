@@ -1282,9 +1282,8 @@ Takes over 4b's scope. The two-player dialog and its `data-cy` contract stay as 
   Players" text instead of "Opponent left" and "Waiting for Opponent".
 - **Match-over is two-player only.** Three-player games can't be ranked (2a), so match-over,
   `MatchWonOrLostIndicator` and `wonMatch` never show at three seats and stay as they are.
-- **`MatchGameSelector.resolvePNum`** finds the viewed player in p2's seat too. The spectator's
-  board can't show seat 2 until 4h widens the `pNum` checks, so until then it falls back to seat 0
-  (see [4h](#4h-spectate-from-any-seat)).
+- **`MatchGameSelector.resolvePNum`** finds the viewed player in p2's seat too, and since 4h widened
+  the `pNum` checks the spectator's board shows them there (see [4h](#4h-spectate-from-any-seat)).
 
 **Acceptance criteria:** three players accept and all move to a game with the seats rotated by one,
 each seeing only their own hand; two accepting does not start it; any player declining shows the
@@ -2117,6 +2116,15 @@ three-player match stays on that player when moving to a game of the match in wh
 including after reloading that game's URL.
 
 **Depends on:** 4a-3.
+
+**Built.** The store's `isValidSeat(pNum)` checks a seat against the game's seat count, and both
+`myPNum` and `setupSpectate` use it; the router now checks `pNum` after the game loads, since the
+seat count comes with it. Changing `?pNum` switches seats in place, without reloading the game.
+**Seats are chosen by URL only (decided):** there is no seat-switch control, at two or three
+players; one can follow if spectators ask for it. Covered by the spectator cases in
+`tests/unit/specs/game-store-seats.spec.js`, the spectating cases in
+`tests/e2e/specs/in-game/three-player/board.spec.js`, and the match-following case in
+`tests/e2e/specs/in-game/three-player/rematch.spec.js`.
 
 ---
 

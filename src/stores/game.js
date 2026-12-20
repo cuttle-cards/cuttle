@@ -186,13 +186,18 @@ export const useGameStore = defineStore('game', () => {
     return pointsToWin(kingCount(playerAt(pNum)));
   }
 
+  // Whether pNum names one of this game's seats, filled or not. Spectators pick their seat with it
+  function isValidSeat(pNum) {
+    return Number.isInteger(pNum) && pNum >= 0 && pNum < seatCount.value;
+  }
+
   const myPNum = computed(() => {
     const userPNum = players.value.find(({ username }) => username === authStore.username)?.pNum ?? -1;
 
     if (gameHistoryStore.isSpectating) {
       const queryPNum = Number(route.query.pNum);
-      // If valid pNum, return
-      if (queryPNum === 0 || queryPNum === 1) {
+      // A spectator watches from the seat the URL names, if the game has it
+      if (isValidSeat(queryPNum)) {
         return queryPNum;
       }
 
@@ -1136,6 +1141,7 @@ export const useGameStore = defineStore('game', () => {
     playerQueenCount,
     playerUsername,
     seatCount,
+    isValidSeat,
     playerAt,
     pointTotalOf,
     queenCountOf,
