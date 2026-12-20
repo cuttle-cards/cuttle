@@ -208,4 +208,38 @@ describe('Spectating a three-player rematch', () => {
         .should('eq', `${playerOne.username} VS ${playerTwo.username} VS ${playerThree.username} 1-0-0-0`);
     });
   });
+
+  it('Follows one player into a game of the match where they sit in p2, including after a reload', () => {
+    cy.loadGameFixture(0, p0AboutToWin);
+    cy.recoverSessionOpponent(playerOne);
+    cy.playPointsOpponent(Card.FOUR_OF_CLUBS);
+    cy.get('#game-over-dialog').should('be.visible');
+
+    rematchAs(playerOne);
+    rematchAs(playerTwo);
+    rematchAs(playerThree);
+    [ 0, 1, 2 ].forEach((pNum) => assertRematchIndicator(pNum, true));
+
+    const assertWatching = (username) =>
+      cy.get('#player-panel [data-cy=player-username]').should('have.text', username);
+
+    cy.get('@gameId').then((gameId) => {
+      // Game 1 seats playerOne in p0, and the rematch rotates them to p2
+      cy.visit(`/spectate/${gameId}?pNum=0`);
+      assertWatching(playerOne.username);
+
+      cy.get('[data-cy=match-game-selector]').should('be.visible')
+        .click();
+      cy.get('[role=listbox]').contains('Game 2')
+        .click();
+
+      cy.url().should('not.match', new RegExp(`/spectate/${gameId}(\\?|$)`))
+        .and('match', /[?&]pNum=2(&|$)/);
+      assertWatching(playerOne.username);
+
+      cy.reload();
+      cy.url().should('match', /[?&]pNum=2(&|$)/);
+      assertWatching(playerOne.username);
+    });
+  });
 });

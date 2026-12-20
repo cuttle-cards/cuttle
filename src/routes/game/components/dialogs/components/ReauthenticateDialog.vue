@@ -51,6 +51,7 @@
 
 <script>
 import { mapStores } from 'pinia';
+import { spectateQueryDefaults } from '@/router';
 import { useAuthStore } from '@/stores/auth';
 import { useGameStore } from '@/stores/game';
 import { useGameHistoryStore } from '@/stores/gameHistory';
@@ -108,6 +109,11 @@ export default {
             this.gameStore.id,
             this.gameHistoryStore.currentGameStateIndex,
           );
+          // setupSpectate couldn't fill in the link's missing state or seat before the game loaded
+          const updatedQuery = spectateQueryDefaults(this.$route.query);
+          if (updatedQuery) {
+            await this.$router.replace({ query: updatedQuery });
+          }
         } else {
           await this.gameStore.requestGameState(this.gameStore.id);
         }

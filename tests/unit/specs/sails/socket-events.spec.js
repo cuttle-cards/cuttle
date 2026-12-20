@@ -44,6 +44,30 @@ describe('Socket events for N players', () => {
       expect(Object.keys(twoPlayerEvents).sort()).to.deep.eq([ 'p0State', 'p1State', 'spectatorState' ]);
     });
 
+    it('Never puts a player\'s private fields in any perspective', async () => {
+      // A populated user record carries these. Spreading one copies its raw properties, so
+      // customToJSON does not run and they have to be omitted explicitly -- asserting on
+      // JSON.stringify here would pass even when the payload leaks them
+      const game = {
+        ...points.game,
+        p0: { ...points.game.p0, email: 'p0@example.com', promotional: true },
+        p1: { ...points.game.p1, email: 'p1@example.com', promotional: false },
+      };
+
+      const socketEvents = await createSocketEvents(game, points.gameState);
+
+      for (const perspective of [ 'p0State', 'p1State', 'spectatorState' ]) {
+        for (const player of socketEvents[perspective].game.players) {
+          expect(player).not.to.have.property('email');
+          expect(player).not.to.have.property('promotional');
+          expect(player).not.to.have.property('encryptedPassword');
+        }
+        // The usernames players legitimately see are still there
+        expect(socketEvents[perspective].game.players.map(({ username }) => username))
+          .to.deep.eq([ points.game.p0.username, points.game.p1.username ]);
+      }
+    });
+
     it('Shows a card only to the player who has seen it privately', async () => {
       // p0 has seen p1's ace of hearts
       const state = threePlayerState({ seenCards: [ [ Card.ACE_OF_HEARTS ], [], [] ] });

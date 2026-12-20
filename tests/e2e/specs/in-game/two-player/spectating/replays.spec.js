@@ -315,6 +315,25 @@ describe('Rewatching finished games', () => {
       cy.visit('/');
     });
 
+    it('Opens a finished game at its start from your seat after logging in, when the link names neither', () => {
+      cy.get('@replayGameId').then((gameId) => {
+        cy.visit(`/spectate/${gameId}`);
+      });
+
+      cy.get('#reauthenticate-dialog').should('be.visible');
+      cy.get('[data-cy=username]').click()
+        .type(playerTwo.username);
+      cy.get('[data-cy=password]').click()
+        .type(playerTwo.password);
+      cy.get('[data-cy=login]').click();
+
+      // The same defaults as a link opened while logged in: the first state, and the seat you played
+      cy.get('#reauthenticate-dialog').should('not.exist');
+      cy.url().should('match', /[?&]gameStateIndex=0(&|$)/)
+        .and('match', /[?&]pNum=1(&|$)/);
+      cy.get('#player-username-container').should('contain', playerTwo.username);
+    });
+
     it('Navigates directly to a particular state of a finished game', () => {
       cy.get('@replayGameId').then((gameId) => {
         cy.visit(`/spectate/${gameId}?gameStateIndex=2`);

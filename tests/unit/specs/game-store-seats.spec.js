@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import STANDARD_RULES from '../../../utils/variants/standard.json';
 import CUTTHROAT_RULES from '../../../utils/variants/cutthroat.json';
 import GamePhase from '../../../utils/GamePhase.json';
+import GameStatus from '../../../utils/GameStatus.json';
 
 const auth = vi.hoisted(() => ({ username: 'p0' }));
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }));
@@ -426,5 +427,42 @@ describe('Game store seats', () => {
 
       expect(store.everyoneWantsRematch).toBe(true);
     });
+  });
+});
+
+describe('Spectating from a seat', () => {
+  // The mocked route isn't reactive, so each case reads the seat from a fresh store
+  function spectatedSeat(game, pNum, { username = 'spectator', status = GameStatus.STARTED } = {}) {
+    auth.username = username;
+    gameHistory.isSpectating = true;
+    route.query = pNum === undefined ? {} : { pNum };
+    setActivePinia(createPinia());
+    const store = useGameStore();
+    store.updateGame({ ...game, status });
+    return store.myPNum;
+  }
+
+  afterEach(() => {
+    gameHistory.isSpectating = false;
+    route.query = {};
+  });
+
+  it('Watches from any of the three seats', () => {
+    [ 0, 1, 2 ].forEach((pNum) => {
+      expect(spectatedSeat(threePlayerGame(), String(pNum))).toBe(pNum);
+    });
+  });
+
+  it('Falls back to the first seat for a seat the game does not have', () => {
+    [ '3', '-1', '1.5', 'abc', undefined ].forEach((pNum) => {
+      expect(spectatedSeat(threePlayerGame(), pNum)).toBe(0);
+    });
+    expect(spectatedSeat(twoPlayerGame(), '2')).toBe(0);
+  });
+
+  it('Shows a player rewatching their own finished game from their seat', () => {
+    const rewatch = { username: 'p2', status: GameStatus.FINISHED };
+    expect(spectatedSeat(threePlayerGame(), undefined, rewatch)).toBe(2);
+    expect(spectatedSeat(threePlayerGame(), '3', rewatch)).toBe(2);
   });
 });
