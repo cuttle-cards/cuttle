@@ -33,6 +33,22 @@ describe('Seat moves', () => {
         6: Pile.DECK,
       });
     });
+
+    it('places jokers at the seat whose Royal they sit on, so a stolen King and its jokers move together', () => {
+      const before = cardLocations([
+        seat(0, { faceCards: [ { id: 'KH', attachments: [] } ] }),
+        seat(1, { hand: [ { id: 'XR' } ] }),
+        seat(2),
+      ]);
+      const after = cardLocations([
+        seat(0),
+        seat(1, { faceCards: [ { id: 'KH', attachments: [ { id: 'XR' } ] } ] }),
+        seat(2),
+      ]);
+      expect(Object.fromEntries(after)).toEqual({ KH: 1, XR: 1 });
+      // The joker stays with its seat, from hand to field; only the King changes seats
+      expect(Object.fromEntries(diffMoves(before, after))).toEqual({ KH: { from: 0, to: 1 } });
+    });
   });
 
   describe('diffMoves', () => {

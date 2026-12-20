@@ -140,6 +140,7 @@
       @face-card="$emit('face-card')"
       @scuttle="handleTargeting"
       @jack="handleTargeting"
+      @joker="handleTargeting"
       @one-off="$emit('one-off')"
       @targeted-one-off="handleTargeting"
       @cancel="$emit('clear-selection')"
@@ -210,13 +211,10 @@ export default {
       }
       return mayCounter;
     },
-    // The seven's player must discard their jacks when none of their opponents has a point card to take
+    // The seven's player must discard a jack or joker when neither revealed card has anything to steal
     showWaitingForOpponentToDiscardJackFromDeck() {
       return (
-        this.gameStore.waitingForOpponentToPlayFromDeck &&
-        this.gameStore.topCard.rank === 11 &&
-        (!this.gameStore.secondCard || this.gameStore.secondCard.rank === 11) &&
-        !this.gameStore.hasJackTargets(this.gameStore.whoseTurn)
+        this.gameStore.waitingForOpponentToPlayFromDeck && this.gameStore.mustDiscardFromSeven(this.gameStore.whoseTurn)
       );
     },
     showWaitingForOpponentToPlayFromDeck() {

@@ -80,3 +80,54 @@ export function hasGlasses(player, topdeckedCardId = null) {
 export function kingCount(player) {
   return player?.faceCards?.filter((card) => card.rank === 13).length ?? 0;
 }
+
+/**
+ * Stacks: a base (a point card or a Royal) with its stealers (jacks and jokers) attached bottom to top.
+ * These mirror the server's rules in utils/game-utils.js, which is CommonJS and so can't be imported
+ * here; keep the two in step
+ */
+
+const fieldOf = (player) => [ ...(player?.points ?? []), ...(player?.faceCards ?? []) ];
+
+// The top stealer of each stack on a player's field, points and Royals
+const topStealers = (player) =>
+  fieldOf(player)
+    .filter((card) => card.attachments?.length > 0)
+    .map((card) => card.attachments.at(-1));
+
+/**
+ * @param {{ points?: Array, faceCards?: Array } | null} player
+ * @returns {string[]} the id of the top stealer of each stack on the player's field, points and Royals
+ */
+export function topStealerIds(player) {
+  return topStealers(player).map(({ id }) => id);
+}
+
+/**
+ * Whether a card on a player's field can be targeted: only the top stealer of a stack can be, and
+ * Queens protect their controller's field -- with one, only she can be targeted; with more, nothing
+ * @param {{ points?: Array, faceCards?: Array } | null} player the player whose field holds the card
+ * @param {{ id: string, rank: number }} card a base on the field, or a stealer in a stack
+ * @returns {boolean}
+ */
+export function isTargetable(player, card) {
+  const stack = fieldOf(player).find((base) => base.attachments?.some(({ id }) => id === card.id));
+  if (stack && stack.attachments.at(-1).id !== card.id) {
+    return false;
+  }
+  const queens = player?.faceCards?.filter(({ rank }) => rank === 12).length ?? 0;
+  return queens === 0 || (queens === 1 && card.rank === 12);
+}
+
+/**
+ * The cards on a player's field a stealer can be played on. A jack steals a point card; a joker steals
+ * a Royal, which is a Royal base (a face card) or the top stealer of any stack
+ * @param {{ points?: Array, faceCards?: Array } | null} player the player whose field to search
+ * @param {{ rank: number }} stealer a jack or a joker
+ * @returns {string[]} ids of the cards it can target
+ */
+export function stealTargetIds(player, stealer) {
+  const candidates =
+    stealer.rank === 11 ? (player?.points ?? []) : [ ...(player?.faceCards ?? []), ...topStealers(player) ];
+  return candidates.filter((card) => isTargetable(player, card)).map(({ id }) => id);
+}

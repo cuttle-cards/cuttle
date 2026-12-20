@@ -120,7 +120,7 @@
       "isChoosingFourDiscards": "{opponentUsername} Is Choosing Two Cards For You To Discard",
       "choosingFromScrap": "{opponentUsername} Is Choosing A Card From The Scrap Pile",
       "playingFromDeck": "{opponentUsername} Is Playing From The Deck",
-      "mustDiscardJack": "{opponentUsername} Must Discard A Jack",
+      "mustDiscardJack": "{opponentUsername} Must Discard A Jack Or Joker",
       "consideringStalemate": "{opponentUsername} Is Considering A Stalemate Request",
       "gameUnavailable": {
         "title": "Oops!",
@@ -212,7 +212,7 @@
       },
       "sevenDoubleJacksDialog": {
         "title": "Select a card",
-        "cannotMove": "Oops! It seems like you can't play. Select a Jack to scrap.",
+        "cannotMove": "Oops! It seems like you can't play. Select a Jack or Joker to scrap.",
         "resolve": "Resolve"
       },
       "gameOverDialog": {
@@ -288,6 +288,10 @@
       "jack": {
         "description": "Steal an opponent's point card",
         "disabled": "You cannot jack your opponent's points while they have a queen"
+      },
+      "joker": {
+        "description": "Steal an opponent's Royal, or the top Jack or Joker of a stack",
+        "disabled": "No opponent has a Royal you can steal"
       },
       "glasses": {
         "displayName": "Glasses",

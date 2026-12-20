@@ -28,7 +28,7 @@ const PILE_COLUMN = {
 };
 
 /**
- * @param {Array} players the store's players, each with hand, points (and their jacks) and faceCards
+ * @param {Array} players the store's players, each with hand, points and faceCards (and the stealers on them)
  * @param {Array} scrap the scrap pile
  * @param {Array} deck the deck, whose cards have ids only once revealed
  * @returns {Map<string, number | string>} each card id that can be seen, to the seat (pNum) holding
@@ -49,10 +49,10 @@ export function cardLocations(players = [], scrap = [], deck = []) {
       return;
     }
     player.hand?.forEach((card) => place(card, player.pNum));
-    player.faceCards?.forEach((card) => place(card, player.pNum));
-    player.points?.forEach((card) => {
+    // Field cards and the stealers (jacks and jokers) stacked on them
+    [ ...(player.points ?? []), ...(player.faceCards ?? []) ].forEach((card) => {
       place(card, player.pNum);
-      card.attachments?.forEach((jack) => place(jack, player.pNum));
+      card.attachments?.forEach((stealer) => place(stealer, player.pNum));
     });
   });
   return locations;

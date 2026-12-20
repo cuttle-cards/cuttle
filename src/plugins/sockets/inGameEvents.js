@@ -79,6 +79,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
     case SocketEvent.FACE_CARD:
     case SocketEvent.LOAD_FIXTURE:
     case SocketEvent.JACK:
+    case SocketEvent.JOKER:
     case SocketEvent.DELETE_DECK:
     case SocketEvent.CONCEDE:
     case SocketEvent.RE_LOGIN:
@@ -89,6 +90,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
     case SocketEvent.SEVEN_POINTS:
     case SocketEvent.SEVEN_FACE_CARD:
     case SocketEvent.SEVEN_JACK:
+    case SocketEvent.SEVEN_JOKER:
     case SocketEvent.SEVEN_DISCARD:
     case SocketEvent.SEVEN_ONE_OFF:
     case SocketEvent.SEVEN_TARGETED_ONE_OFF:

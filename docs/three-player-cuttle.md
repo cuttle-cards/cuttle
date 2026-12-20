@@ -2078,6 +2078,20 @@ has neither: no move choice and no targeting. A joker targets a Royal base or th
 any stack on an opponent's board, under the graded Queen rule, so its valid targets come from the
 same per-seat lookup as the Jack's (4a-3). Depends on 4a-3 for that targeting.
 
+As built, the art is `public/img/cards/joker-red.png` (`XR`, gold) and `joker-black.png` (`XB`,
+blue), drawn by `GameCard` for rank 14. On the three-player board each Royal sits in a `royal-slot`
+like a point card's `point-slot`, with its stealers stacked half-size on its corner, so a joker on a
+King, Queen or Glasses reads as a jack on points does; the two-player board is unchanged, since jokers
+are never dealt there. The client restates the targeting rules in `seats.js` (`topStealerIds`,
+`isTargetable`, `stealTargetIds`), because `utils/game-utils.js` is CommonJS and Vite won't serve
+it to the client; keep the two in step. `useMoveLogic` uses them for the Jack's and Joker's targets and
+for Twos and Nines on stacks over Royals, and clicking any stealer in a stack hits its top. The
+store's `hasStealTargets` replaces `hasJackTargets`, and `mustDiscardFromSeven` drives the Seven's
+discard dialog and its waiting overlay with the server's "neither revealed card can be played" rule.
+`SocketEvent` gains `joker` and `sevenJoker`, without which no client would update after a joker. The
+Seven discard dialog keeps its jack-named component, ids and keys (renaming them is left for a
+separate change); only its text now says "Jack or Joker".
+
 #### 4f. Rules page lines
 
 All in the `3Players` section, across all five locale files:

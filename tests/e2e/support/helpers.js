@@ -35,6 +35,10 @@ export function printCard(card) {
   if (card.isHidden) {
     return 'Hidden Card';
   }
+  // Jokers: XR (suit 4) and XB (suit 5), dealt only in cutthroat
+  if (card.rank === 14 && [ 4, 5 ].includes(card.suit)) {
+    return card.suit === 4 ? 'Red Joker' : 'Black Joker';
+  }
 
   if (!hasValidSuitAndRank(card)) {
     throw new Error('Cannot print object not shaped like card');
@@ -284,14 +288,30 @@ function assertThreePlayerDomMatchesFixture(pNum, fixture, spectating) {
             .invoke('text')
             .should('match', new RegExp(`(^|\\D)${goal}(\\D|$)`));
 
+          // Each stealer (jack or joker) the fixture lists sits in its base's slot, in stack order. A
+          // card listed without stealers is not checked, as fixtures have long left a jack's stack out
+          const assertStack = (slotSelector, card) => {
+            const stealers = card.attachments ?? [];
+            if (stealers.length === 0) {
+              return;
+            }
+            cy.get(slotSelector)
+              .find('.jacks-container [data-card-id]')
+              .should('have.length', stealers.length)
+              .each(($stealer, index) => {
+                expect($stealer.attr('data-card-id')).to.eq(stealers[index].id);
+              });
+          };
           points.forEach((card) => {
             cy.get(`[data-${role}-point-card=${card.rank}-${card.suit}]`);
+            assertStack(`.point-slot[data-card-id=${card.id}]`, card);
           });
           faceCards.forEach((card) => {
             cy.get(`[data-${role}-face-card=${card.rank}-${card.suit}]`).as('card');
             if (card.rank === 8) {
               cy.get('@card').should('have.class', 'glasses');
             }
+            assertStack(`.royal-slot[data-card-id=${card.id}]`, card);
           });
 
           if (isPlayer) {

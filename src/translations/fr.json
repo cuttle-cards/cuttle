@@ -120,7 +120,7 @@
       "isChoosingFourDiscards": "{opponentUsername} Choisit Deux Cartes Que Vous Devez Défausser",
       "choosingFromScrap": "{opponentUsername} Choisit une Carte de la Pile de Défausse",
       "playingFromDeck": "{opponentUsername} Joue Depuis le Paquet",
-      "mustDiscardJack": "{opponentUsername} Doit Défausser un Valet",
+      "mustDiscardJack": "{opponentUsername} Doit Défausser un Valet ou un Joker",
       "consideringStalemate": "{opponentUsername} Envisage une Demande de Match Nul",
       "gameUnavailable": {
         "title": "Oops!",
@@ -212,7 +212,7 @@
       },
       "sevenDoubleJacksDialog": {
         "title": "Sélectionnez une carte",
-        "cannotMove": "On dirait bien que vous ne pouvez pas jouer. Sélectionnez un valet à défausser.",
+        "cannotMove": "On dirait bien que vous ne pouvez pas jouer. Sélectionnez un valet ou un joker à défausser.",
         "resolve": "Continuer"
       },
       "gameOverDialog": {
@@ -288,6 +288,10 @@
       "jack": {
         "description": "Vole une carte à points de votre adversaire",
         "disabled": "Impossible de voler une carte à points quand elle est protégée par une Reine"
+      },
+      "joker": {
+        "description": "Vole une Figure adverse, ou le Valet ou le joker du dessus d'une pile",
+        "disabled": "Aucun adversaire n'a de Figure que vous pouvez voler"
       },
       "glasses": {
         "displayName": "Lunettes",

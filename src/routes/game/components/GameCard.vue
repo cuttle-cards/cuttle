@@ -42,6 +42,12 @@
           alt="card back"
         >
         <img
+          v-else-if="isJoker"
+          :src="`/img/cards/joker-${suitName.toLowerCase()}.png`"
+          :alt="cardName"
+          class="face-card"
+        >
+        <img
           v-else
           :src="`/img/cards/card-${suit}-${rank}.svg`"
           :alt="cardName"
@@ -144,9 +150,17 @@ export default {
           return 'Hearts';
         case 3:
           return 'Spades';
+        // Jokers: XR and XB
+        case 4:
+          return 'Red';
+        case 5:
+          return 'Black';
         default:
           return 'Invalid Suit Error';
       }
+    },
+    isJoker() {
+      return this.rank === 14;
     },
     rankName() {
       switch (this.rank) {
@@ -181,6 +195,9 @@ export default {
       }
     },
     cardName() {
+      if (this.isJoker) {
+        return `${this.suitName} Joker`;
+      }
       return `${this.rankName} of ${this.suitName}`;
     },
     elevation() {

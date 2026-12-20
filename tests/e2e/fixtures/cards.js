@@ -55,6 +55,9 @@ const Card = {
   JACK_OF_SPADES: { rank: 11, suit: 3, id: 'JS', attachments: [] },
   QUEEN_OF_SPADES: { rank: 12, suit: 3, id: 'QS', attachments: [] },
   KING_OF_SPADES: { rank: 13, suit: 3, id: 'KS', attachments: [] },
+  // Jokers, dealt only in cutthroat
+  RED_JOKER: { rank: 14, suit: 4, id: 'XR', attachments: [] },
+  BLACK_JOKER: { rank: 14, suit: 5, id: 'XB', attachments: [] },
 };
 
 export { Card };

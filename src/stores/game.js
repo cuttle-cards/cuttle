@@ -12,6 +12,7 @@ import STANDARD_RULES from '../../utils/variants/standard.json';
 import { sleep } from '../util/sleep';
 import { handleInGameEvents } from '@/plugins/sockets/inGameEvents';
 import { ROUTE_NAME_VS_AI } from '@/router';
+import { stealTargetIds } from '@/routes/game/three-player/seats';
 
 /**
  * @returns number of queens a given player has
@@ -280,11 +281,28 @@ export const useGameStore = defineStore('game', () => {
    * has countered. Their Queens decide whether a counter is allowed, as the server checks
    */
   const stackTopPNum = computed(() => twos.value.at(-1)?.owner ?? whoseTurn.value);
-  // Whether the player in seat pNum could play a jack: some other seat has a point card and no Queen
-  function hasJackTargets(pNum) {
+  /**
+   * Whether the player in seat pNum could play a stealer: some other seat has a card it may target.
+   * A jack needs a point card on a board with no Queen; a joker needs a Royal or the top stealer of a
+   * stack, under the graded Queen rule
+   * @param {number} pNum the seat that would play it
+   * @param {{ rank: number }} stealer the jack or joker; a jack when omitted
+   */
+  function hasStealTargets(pNum, stealer = { rank: 11 }) {
     return players.value.some(
-      (seatedPlayer) =>
-        seatedPlayer.pNum !== pNum && seatedPlayer.points?.length > 0 && queenCount(seatedPlayer) === 0,
+      (seatedPlayer) => seatedPlayer.pNum !== pNum && stealTargetIds(seatedPlayer, stealer).length > 0,
+    );
+  }
+  /**
+   * Whether the player in seat pNum, resolving a Seven, can play neither revealed card, and so must
+   * scrap one. Every other card can at least be played for points or as a Royal, so only stealers
+   * (jacks and jokers) can be unplayable, as the server's seven-discard checks
+   */
+  function mustDiscardFromSeven(pNum) {
+    const revealed = [ topCard.value, secondCard.value ].filter(Boolean);
+    return (
+      revealed.length > 0 &&
+      revealed.every((card) => [ 11, 14 ].includes(card.rank) && !hasStealTargets(pNum, card))
     );
   }
   const hasGlassesEight = computed(() => {
@@ -572,7 +590,9 @@ export const useGameStore = defineStore('game', () => {
       if (fieldPlayer.points?.some(({ id }) => id === cardId)) {
         return `${side}Points`;
       }
-      if (fieldPlayer.points?.some(({ attachments }) => attachments?.some(({ id }) => id === cardId))) {
+      // A stealer (jack or joker) in a stack, on a point card or a Royal
+      const stacks = [ ...(fieldPlayer.points ?? []), ...(fieldPlayer.faceCards ?? []) ];
+      if (stacks.some(({ attachments }) => attachments?.some(({ id }) => id === cardId))) {
         return `${side}Jacks`;
       }
     }
@@ -580,8 +600,8 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /**
-   * Removes a card from either player's points or face cards, including jacks attached to a
-   * point card. Lets a card play its exit before the server state is applied.
+   * Removes a card from any player's points or face cards, including stealers (jacks and jokers)
+   * attached to either. Lets a card play its exit before the server state is applied.
    */
   function removeCardFromField(cardId) {
     players.value.forEach((fieldPlayer) => {
@@ -591,6 +611,7 @@ export const useGameStore = defineStore('game', () => {
       const faceCardIndex = fieldPlayer.faceCards?.findIndex(({ id }) => id === cardId) ?? -1;
       if (faceCardIndex > -1) {
         fieldPlayer.faceCards.splice(faceCardIndex, 1);
+        return;
       }
 
       const pointIndex = fieldPlayer.points?.findIndex(({ id }) => id === cardId) ?? -1;
@@ -599,10 +620,10 @@ export const useGameStore = defineStore('game', () => {
         return;
       }
 
-      fieldPlayer.points?.forEach((pointCard) => {
-        const jackIndex = pointCard.attachments?.findIndex(({ id }) => id === cardId) ?? -1;
-        if (jackIndex > -1) {
-          pointCard.attachments.splice(jackIndex, 1);
+      [ ...(fieldPlayer.points ?? []), ...(fieldPlayer.faceCards ?? []) ].forEach((base) => {
+        const stealerIndex = base.attachments?.findIndex(({ id }) => id === cardId) ?? -1;
+        if (stealerIndex > -1) {
+          base.attachments.splice(stealerIndex, 1);
         }
       });
     });
@@ -784,6 +805,7 @@ export const useGameStore = defineStore('game', () => {
       case 'untargetedOneOff':
       case 'targetedOneOff':
       case 'jack':
+      case 'joker':
       case 'counter':
       case 'declineCounter':
       case 'resolve':
@@ -797,6 +819,7 @@ export const useGameStore = defineStore('game', () => {
       case 'seven/scuttle':
       case 'seven/faceCard':
       case 'seven/jack':
+      case 'seven/joker':
       case 'seven/untargetedOneOff':
       case 'seven/targetedOneOff':
       case 'pass':
@@ -986,6 +1009,9 @@ export const useGameStore = defineStore('game', () => {
     const moveType = MoveType.JACK;
     await makeSocketRequest('jack', { moveType, cardId, targetId });
   }
+  async function requestPlayJoker({ cardId, targetId }) {
+    await makeSocketRequest('joker', { moveType: MoveType.JOKER, cardId, targetId });
+  }
   // Legacy: only reachable from the four-discard dialog, which only appears when replaying a
   // pre-3.0.0 game. The server no longer accepts the move and answers 400.
   async function requestDiscard({ cardId1, cardId2 }) {
@@ -1040,6 +1066,9 @@ export const useGameStore = defineStore('game', () => {
   }
   async function requestPlayJackSeven({ cardId, index, targetId }) {
     await makeSocketRequest('seven/jack', { moveType: MoveType.SEVEN_JACK, cardId, index, targetId });
+  }
+  async function requestPlayJokerSeven({ cardId, index, targetId }) {
+    await makeSocketRequest('seven/joker', { moveType: MoveType.SEVEN_JOKER, cardId, index, targetId });
   }
   async function requestResolveSevenDoubleJacks({ cardId, index }) {
     await makeSocketRequest('seven/jack', { moveType: MoveType.SEVEN_DISCARD, cardId, index });
@@ -1165,7 +1194,8 @@ export const useGameStore = defineStore('game', () => {
     turnPlayer,
     oneOffTargetPlayer,
     stackTopPNum,
-    hasJackTargets,
+    hasStealTargets,
+    mustDiscardFromSeven,
     hasGlassesEight,
     iWantRematch,
     otherPlayerDeclinedRematch,
@@ -1224,6 +1254,7 @@ export const useGameStore = defineStore('game', () => {
     requestPlayOneOff,
     requestPlayTargetedOneOff,
     requestPlayJack,
+    requestPlayJoker,
     requestDiscard,
     requestRevealFour,
     requestDiscardFour,
@@ -1236,6 +1267,7 @@ export const useGameStore = defineStore('game', () => {
     requestPlayPointsSeven,
     requestScuttleSeven,
     requestPlayJackSeven,
+    requestPlayJokerSeven,
     requestResolveSevenDoubleJacks,
     requestPlayFaceCardSeven,
     requestPlayOneOffSeven,

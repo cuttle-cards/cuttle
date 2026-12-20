@@ -47,6 +47,7 @@ const game = ({ ruleSet = CUTTHROAT_RULES, hand = [], boards = {}, ...overrides 
 
 const scuttleMove = { eventName: 'scuttle', displayName: 'Scuttle' };
 const jackMove = { eventName: 'jack', displayName: 'Royal' };
+const jokerMove = { eventName: 'joker', displayName: 'Royal' };
 const oneOffMove = { eventName: 'targetedOneOff', displayName: 'One-Off' };
 
 describe('useMoveLogic', () => {
@@ -110,6 +111,40 @@ describe('useMoveLogic', () => {
       expect(moveLogic.validTargetIds.value).toEqual([ 11, 21, 25, 20 ]);
     });
 
+    it('Lets a joker steal a Royal or the top stealer of any stack, but never an unstolen point card', () => {
+      store.updateGame(game({
+        hand: [ card('XR', 14, 4) ],
+        boards: {
+          // No Queens: both Kings, the top jack on the Six and the joker on the stolen King
+          1: {
+            points: [ card(10, 5, 0), card(11, 6, 0, [ card(12, 11, 0), card(13, 11, 1) ]) ],
+            faceCards: [ card(14, 13, 0), card(15, 13, 1, [ card('XB', 14, 5) ]) ],
+          },
+          // One Queen: only she can be stolen, not her King nor the jack on her points
+          2: { points: [ card(20, 6, 1, [ card(21, 11, 2) ]) ], faceCards: [ card(22, 12, 0), card(23, 13, 2) ] },
+        },
+      }));
+      moveLogic = useMoveLogic();
+      select('XR');
+      moveLogic.beginTargeting(jokerMove);
+
+      expect(moveLogic.targetingMoveDisplayName.value).toBe('Joker');
+      expect(moveLogic.validTargetIdsOn(1)).toEqual([ 14, 15, 13, 'XB' ]);
+      expect(moveLogic.validTargetIdsOn(2)).toEqual([ 22 ]);
+    });
+
+    it('Lets a Two or Nine hit the top joker on a Royal', () => {
+      store.updateGame(game({
+        hand: [ card(1, 2, 3) ],
+        boards: { 1: { faceCards: [ card(10, 13, 0, [ card('XB', 14, 5), card('XR', 14, 4) ]) ] } },
+      }));
+      moveLogic = useMoveLogic();
+      select(1);
+      moveLogic.beginTargeting(oneOffMove);
+
+      expect(moveLogic.validTargetIds.value).toEqual([ 10, 'XR' ]);
+    });
+
     it('Has no Royal or jack targets on a board with two Queens', () => {
       store.updateGame(game({
         ruleSet: STANDARD_RULES,
@@ -157,10 +192,12 @@ describe('useMoveLogic', () => {
       [
         'requestScuttle',
         'requestPlayJack',
+        'requestPlayJoker',
         'requestPlayTargetedOneOff',
         'requestPlayOneOff',
         'requestScuttleSeven',
         'requestPlayOneOffSeven',
+        'requestPlayJokerSeven',
       ].forEach((request) => vi.spyOn(store, request).mockResolvedValue());
     });
 
@@ -211,7 +248,39 @@ describe('useMoveLogic', () => {
       expect(store.requestPlayTargetedOneOff).toHaveBeenCalledWith({ cardId: 1, targetId: 25 });
     });
 
-    it('Only targets a Royal with a Two or a Nine', async () => {
+    it('Steals the clicked Royal with a joker, or the top of a stack when any of its stealers is clicked', async () => {
+      store.updateGame(game({
+        hand: [ card('XR', 14, 4) ],
+        boards: {
+          1: { faceCards: [ card(10, 13, 0) ] },
+          // A jack stole this Six, and a joker stole the jack
+          2: { points: [ card(20, 6, 1, [ card(21, 11, 0), card('XB', 14, 5) ]) ] },
+        },
+      }));
+      moveLogic = useMoveLogic();
+      select('XR');
+      await moveLogic.targetFaceCard(10);
+      expect(store.requestPlayJoker).toHaveBeenCalledWith({ cardId: 'XR', targetId: 10 });
+
+      select('XR');
+      await moveLogic.targetFaceCard(21);
+      expect(store.requestPlayJoker).toHaveBeenLastCalledWith({ cardId: 'XR', targetId: 'XB' });
+    });
+
+    it('Plays a Seven\'s joker with its index in the deck', async () => {
+      store.updateGame(game({
+        phase: GamePhase.RESOLVING_SEVEN,
+        boards: { 1: { faceCards: [ card(10, 13, 0) ] } },
+        deck: [ card(90, 13, 1), card('XB', 14, 5) ],
+      }));
+      moveLogic = useMoveLogic();
+      moveLogic.selectSecondCard();
+      await moveLogic.targetFaceCard(10);
+
+      expect(store.requestPlayJokerSeven).toHaveBeenCalledWith({ cardId: 'XB', targetId: 10, index: 1 });
+    });
+
+    it('Only targets a Royal with a Two, a Nine or a Joker', async () => {
       store.updateGame(game({ hand: [ card(1, 10, 3) ], boards: { 1: { faceCards: [ card(11, 13, 0) ] } } }));
       moveLogic = useMoveLogic();
       select(1);
