@@ -9,27 +9,7 @@
     }"
     :elevation="elevation"
   >
-    <v-icon
-      v-if="isFrozen"
-      class="player-card-icon mr-1 mt-1"
-      color="frozen"
-      icon="mdi-snowflake"
-      :aria-label="$t('game.frozenIcon')"
-      aria-hidden="false"
-      role="img"
-    />
-    <Transition name="revealed-icon">
-      <v-icon
-        v-if="isRevealed"
-        class="player-card-icon revealed-icon mr-1 mt-1"
-        color="base-dark"
-        icon="mdi-eye"
-        :aria-label="$t('game.revealedIcon')"
-        aria-hidden="false"
-        role="img"
-        data-revealed-icon
-      />
-    </Transition>
+    <GameCardIcons :is-frozen="isFrozen" :is-revealed="isRevealed" :known-by="knownBy" />
     <v-overlay
       :model-value="isValidTarget"
       contained
@@ -74,9 +54,11 @@
 
 <script>
 import Transitions from '_/utils/Transitions.json';
+import GameCardIcons from '@/routes/game/components/GameCardIcons.vue';
 
 export default {
   name: 'GameCard',
+  components: { GameCardIcons },
   props: {
     suit: {
       type: Number,
@@ -117,6 +99,11 @@ export default {
     isRevealed: {
       type: Boolean,
       default: false,
+    },
+    // The one player who privately knows this card, as { pNum, initial, color, name }
+    knownBy: {
+      type: Object,
+      default: null,
     },
     scuttledBy: {
       type: Object,
@@ -289,26 +276,9 @@ export default {
     }
   }
 }
-.player-card-icon {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1;
-}
-/* Sits top right, clear of the rank. The disc matches the card face exactly, so it only shows on a
-   card that is frozen as well as revealed -- one a nine bounced back to hand -- where it masks the
-   frozen tint behind the glyph. 50% keeps that mask a circle instead of a cream square */
-.revealed-icon {
-  background: rgb(var(--v-theme-base-light));
-  border-radius: 50%;
-  transition: opacity var(--duration-fast) ease;
-}
-.revealed-icon-enter-from {
-  opacity: 0;
-}
-// Wait for both halves of this card's flip before fading in its eye.
-.player-card:has(.opponent-card-flip-leave-active, .opponent-card-flip-enter-active) .revealed-icon,
-.revealed-icon-leave-active {
+// Wait for both halves of this card's flip before fading in its eye. The eye is GameCardIcons', but
+// the flip is this card's, so the rule lives here
+.player-card:has(.opponent-card-flip-leave-active, .opponent-card-flip-enter-active) :deep(.revealed-icon) {
   opacity: 0;
   transition: none;
 }

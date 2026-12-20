@@ -17,6 +17,7 @@
           :suit="card.suit"
           :rank="card.rank"
           :is-revealed="card.isRevealed"
+          :known-by="markFor(card)"
           :data-discard-card="`${card.rank}-${card.suit}`"
           :class="{ 'is-selected': isSelected(card.id) }"
           @click="selectCard(card.id)"
@@ -45,8 +46,10 @@ import { storeToRefs } from 'pinia';
 import { useGameStore } from '@/stores/game.js';
 import { useI18n } from 'vue-i18n';
 import { useSelectCards } from '@/composables/useSelectCards';
+import { useKnownByMark } from '@/routes/game/composables/useKnownByMark';
 
 const { t }  = useI18n();
+const { markFor } = useKnownByMark();
 const gameStore = useGameStore();
 const { player } = storeToRefs(gameStore);
 

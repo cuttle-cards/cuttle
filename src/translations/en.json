@@ -103,6 +103,7 @@
     "handSize": "Hand: {handSize} of {handLimit} cards",
     "revealedIcon": "Eye icon signifies the card is revealed",
     "frozenIcon": "Snowflake icon signifies the card is frozen",
+    "knownByIcon": "{name} has seen this card",
     "resolve": "Resolve",
     "scrap": "Scrap",
     "view": "View",
@@ -337,7 +338,11 @@
       "noneYet": "None yet",
       "ofGoal": "/ {goal} points",
       "showHistory": "Show game history",
-      "fourTarget": "Play your Four on {username}"
+      "fourTarget": "Play your Four on {username}",
+      "glassesSeeYourHand": "{name}'s Glasses see your hand",
+      "glassesSeeTheirHand": "{name}'s Glasses see {owner}'s hand",
+      "seesYourHand": "sees your hand | see your hand",
+      "seesTheirHand": "sees this hand | see this hand"
     },
     "playbackControls": {
       "play": "Play",

@@ -296,6 +296,14 @@ describe('Game store seats', () => {
       expect(store.isReady(2)).toBe(true);
       expect(store.oneOffTargetPNum).toBe(2);
     });
+
+    it('Keeps who privately knows each card in your hand', () => {
+      const game = threePlayerGame();
+      game.players[0].hand = [ { ...card(1, 5, 2), knownBy: [ 2 ] }, card(2, 7, 0) ];
+      store.updateGame(game);
+      const knownBy = Object.fromEntries(store.player.hand.map(({ id, knownBy }) => [ id, knownBy ]));
+      expect(knownBy).toEqual({ 1: [ 2 ], 2: undefined });
+    });
   });
 
   describe('Scuttling', () => {
