@@ -218,6 +218,72 @@ export const useAuthStore = defineStore('auth', {
       this.promotional = data.promotional;
       return true;
     },
+    // Asks for a reset code. Always resolves: the server answers the same way whether or not the
+    // address has an account, so the client can't be used to probe for one either
+    async requestPasswordReset(email) {
+      const response = await fetch('/api/user/password/forgot', {
+        method: 'POST',
+        headers: new Headers({
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify({ email }),
+        credentials: 'include',
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message ?? 'forgotPassword.error.sendFailed');
+      }
+      // Seconds until another code can be requested
+      return { retryAfter: data.retryAfter };
+    },
+    // Returns the token that authorizes the reset. Short lived, single use, and only ever held
+    // in the dialog's local state
+    async verifyPasswordResetCode(email, code) {
+      const response = await fetch('/api/user/password/verify-code', {
+        method: 'POST',
+        headers: new Headers({
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify({ email, code }),
+        credentials: 'include',
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message ?? 'forgotPassword.error.invalidCode');
+      }
+      return data.resetToken;
+    },
+    async resetPassword({ email, resetToken, password }) {
+      const response = await fetch('/api/user/password/reset', {
+        method: 'POST',
+        headers: new Headers({
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify({ email, resetToken, password }),
+        credentials: 'include',
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message ?? 'forgotPassword.error.resetFailed');
+      }
+      // Past this point the password is already changed, the token is spent and the server has
+      // signed the user in. None of that can be undone, so a socket or status failure must not
+      // be reported as a failed reset -- it is logged and the reset still resolves
+      this.setIsReturningUser();
+      try {
+        await reconnectSockets();
+      } catch (err) {
+        console.warn('Socket reconnect after password reset failed:', err);
+      }
+      try {
+        // The reset is keyed on an email rather than a username, so the account's identity comes
+        // from the status call rather than from the form
+        await this.requestStatus(true);
+      } catch (err) {
+        console.warn('Loading status after password reset failed:', err);
+      }
+      return data;
+    },
     async oAuth(provider) {
       const url = `${import.meta.env.VITE_API_URL}/api/user/${provider}/redirect`;
       window.location.href = url;

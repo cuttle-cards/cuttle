@@ -42,6 +42,11 @@ module.exports.policies = {
   'user-email/request-code': [ 'isLoggedIn', 'hasValidEmail' ],
   'user-email/verify': [ 'isLoggedIn' ],
 
+  // Deliberately no isLoggedIn: a user resetting a password cannot log in
+  'password-reset/request-code': [ 'hasValidEmail' ],
+  'password-reset/verify-code': [ 'hasValidEmail' ],
+  'password-reset/reset': [ 'hasValidEmail', 'hasValidPassword' ],
+
   'game/create': [ 'isLoggedIn', 'hasGameName', 'hasNoProfanity' ],
   'game/ai/create-vs-ai': [ 'isLoggedIn', 'isSocket' ],
   'game/ai/ai-move': [ 'isLoggedIn', 'isSocket' ],

@@ -33,6 +33,7 @@
     }
   },
   "login": {
+    "forgotPassword": "Mot de passe oublié ?",
     "noAccount": "Vous n'avez pas de compte?",
     "haveAccount": "Vous avez déjà un compte?",
     "confirmPassword": "Confirmer le mot de passe",
@@ -713,6 +714,34 @@
       "invalidCode": "Ce code est incorrect",
       "codeExpired": "Ce code a expiré. Veuillez en demander un nouveau.",
       "noPendingEmail": "Veuillez demander un nouveau code"
+    }
+  },
+  "forgotPassword": {
+    "title": "Réinitialiser votre mot de passe",
+    "explanation": "Saisissez l'e-mail de votre compte et nous vous enverrons un code à 6 chiffres.",
+    "emailLabel": "E-mail",
+    "sendCode": "Envoyer le code",
+    "sendCodeIn": "Envoyer le code dans {time}",
+    "codeSent": "Si un compte utilise {email}, nous lui avons envoyé un code à 6 chiffres. Saisissez-le ci-dessous.",
+    "verify": "Vérifier",
+    "resend": "Renvoyer le code",
+    "resendIn": "Renvoyer dans {time}",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "choosePassword": "Choisissez un nouveau mot de passe pour votre compte.",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le nouveau mot de passe",
+    "resetPassword": "Réinitialiser le mot de passe",
+    "success": "Votre mot de passe a été réinitialisé",
+    "error": {
+      "invalidEmail": "Veuillez saisir un e-mail valide",
+      "invalidCode": "Ce code est incorrect ou a expiré",
+      "invalidToken": "Cette demande a expiré. Veuillez recommencer.",
+      "sendFailed": "Nous n'avons pas pu envoyer votre code. Veuillez réessayer plus tard.",
+      "sendingPaused": "Nous ne pouvons pas envoyer d'e-mails pour le moment. Veuillez réessayer plus tard.",
+      "resetFailed": "Nous n'avons pas pu réinitialiser votre mot de passe. Veuillez réessayer.",
+      "passwordTooShort": "Le mot de passe doit contenir au moins huit caractères",
+      "passwordsMustMatch": "Les mots de passe doivent correspondre"
     }
   }
 }

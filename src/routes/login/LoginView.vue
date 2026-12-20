@@ -90,6 +90,20 @@
                 @click:append-inner="showPass = !showPass"
               />
 
+              <div v-if="isLoggingIn" class="d-flex justify-end mb-4">
+                <v-btn
+                  class="px-0"
+                  color="black"
+                  variant="text"
+                  size="small"
+                  type="button"
+                  data-cy="forgot-password"
+                  @click="showForgotPassword = true"
+                >
+                  {{ t('login.forgotPassword') }}
+                </v-btn>
+              </div>
+
               <template v-if="!isLoggingIn">
                 <label for="confirm-password" class="text-body-1 font-weight-bold">
                   {{ t('login.confirmPassword') }}
@@ -155,6 +169,9 @@
                 <span class="oauthButton"> {{ t('login.loginGoogle') }} </span>
               </v-btn>
             </v-form>
+
+            <ForgotPasswordDialog v-model="showForgotPassword" @reset="handleLogin" />
+
             <div class="d-flex align-center flex-column m-10">
               <p class="text-h6">
                 {{ t('login.socials') }}
@@ -244,11 +261,13 @@ import { useHead } from '@unhead/vue';
 import MarkdownContent from '@/components/MarkdownContent.vue';
 import BaseVideo from '@/components/BaseVideo.vue';
 import TheLanguageSelector from '@/components/TheLanguageSelector.vue';
+import ForgotPasswordDialog from './components/ForgotPasswordDialog.vue';
 
 export default {
   name: 'LoginView',
   components: {
     BaseVideo,
+    ForgotPasswordDialog,
     MarkdownContent,
     TheLanguageSelector,
   },
@@ -279,6 +298,7 @@ export default {
       confirmPw: '',
       loading: false,
       showPass: false,
+      showForgotPassword: false,
       isFormValid: false,
       usernameRules: [ this.isAlphaNumeric ],
       passwordRules: [ this.has8OrMoreCharacters ],
