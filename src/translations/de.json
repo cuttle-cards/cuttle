@@ -257,8 +257,7 @@
         "emptyDeck": "Kann nicht mit leerem Deck gespielt werden",
         "multipleQueens": "Du kannst keine {rank} spielen, während dein Gegner zwei oder mehr Damen hat",
         "noRoyals": "Es gibt keine Könige oder Damen als Ziel",
-        "noRoyalsOrPoints": "Es gibt keine Punktkarten oder Könige als Ziel",
-        "fourThreePlayer": "Vieren können in Spielen zu dritt noch nicht gespielt werden"
+        "noRoyalsOrPoints": "Es gibt keine Punktkarten oder Könige als Ziel"
       },
       "points": {
         "displayName": "Punkte",
@@ -335,7 +334,8 @@
       "royals": "Royals",
       "noneYet": "Noch keine",
       "ofGoal": "/ {goal} Punkte",
-      "showHistory": "Spielverlauf anzeigen"
+      "showHistory": "Spielverlauf anzeigen",
+      "fourTarget": "Deine Vier gegen {username} spielen"
     },
     "playbackControls": {
       "play": "Abspielen",

@@ -2,6 +2,7 @@ import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import STANDARD_RULES from '../../../utils/variants/standard.json';
 import CUTTHROAT_RULES from '../../../utils/variants/cutthroat.json';
+import GamePhase from '../../../utils/GamePhase.json';
 import GameStatus from '../../../utils/GameStatus.json';
 
 const auth = vi.hoisted(() => ({ username: 'p0' }));
@@ -171,6 +172,48 @@ describe('Game store seats', () => {
       game.players[2].points = [ card(13, 5, 0) ];
       store.updateGame(game);
       expect(store.hasJackTargets(0)).toBe(true);
+    });
+  });
+
+  describe('A Four\'s reveal', () => {
+    // p0 Foured p1, whose hand was big enough to reveal from. The server makes the victim active
+    const revealing = (overrides = {}) => threePlayerGame({
+      turn: 0,
+      phase: GamePhase.RESOLVING_FOUR_REVEAL,
+      activePlayerPNum: 1,
+      oneOff: card(40, 4, 0),
+      oneOffTargetPNum: 1,
+      ...overrides,
+    });
+
+    it('Asks only the victim to reveal, and has the caster and the bystander wait', () => {
+      const expected = {
+        p0: { revealing: false, waiting: true },
+        p1: { revealing: true, waiting: false },
+        // The bystander's turn it isn't either, but the Four never touched their hand
+        p2: { revealing: false, waiting: true },
+      };
+      Object.entries(expected).forEach(([ username, { revealing: isRevealing, waiting } ]) => {
+        auth.username = username;
+        setActivePinia(createPinia());
+        store = useGameStore();
+        store.updateGame(revealing());
+        expect(store.revealingForFour, username).toBe(isRevealing);
+        expect(store.waitingForOpponentToRevealForFour, username).toBe(waiting);
+      });
+    });
+
+    it('Asks the one opponent at two players, as before', () => {
+      auth.username = 'p1';
+      store.updateGame({ ...twoPlayerGame(), phase: GamePhase.RESOLVING_FOUR_REVEAL, activePlayerPNum: 1 });
+      expect(store.revealingForFour).toBe(true);
+      expect(store.waitingForOpponentToRevealForFour).toBe(false);
+    });
+
+    it('Asks no one while no one may act', () => {
+      store.updateGame(revealing({ activePlayerPNum: null }));
+      expect(store.revealingForFour).toBe(false);
+      expect(store.waitingForOpponentToRevealForFour).toBe(false);
     });
   });
 
