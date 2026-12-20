@@ -9,8 +9,8 @@
     :tabindex="validPlayerTarget ? 0 : null"
     :aria-label="validPlayerTarget ? t('game.board.fourTarget', { username: opponent.username }) : null"
     @click="targetPlayer"
-    @keydown.enter.prevent="targetPlayer"
-    @keydown.space.prevent="targetPlayer"
+    @keydown.enter.self.prevent="targetPlayer"
+    @keydown.space.self.prevent="targetPlayer"
   >
     <SeatIdentity
       class="strip-identity"
@@ -165,10 +165,20 @@ const isPhone = computed(() => props.size === 'phone');
 const isTheirTurn = computed(() => gameStore.whoseTurn === props.opponent.pNum);
 const kings = computed(() => kingCount(props.opponent));
 
-function targetPlayer() {
-  if (props.validPlayerTarget) {
-    emit('target-player', props.opponent.pNum);
+/**
+ * A click or key press on the strip picks this player, wherever on the strip it lands, cards
+ * included. Controls inside the strip, such as the scoring-help button, keep their own clicks: a
+ * click that starts inside a button between the target and the strip picks no one
+ */
+function targetPlayer(event) {
+  if (!props.validPlayerTarget) {
+    return;
   }
+  const control = event.target.closest('button');
+  if (control && event.currentTarget.contains(control)) {
+    return;
+  }
+  emit('target-player', props.opponent.pNum);
 }
 </script>
 

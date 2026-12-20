@@ -325,12 +325,20 @@ export const useGameStore = defineStore('game', () => {
         return false;
     }
   });
-  // A four's victim reveals three cards on the four player's turn...
+  // A four's victim reveals three cards on the four player's turn. The server makes the victim the
+  // active player, so everyone else waits: the four's player and, at three players, the bystander,
+  // whose turn it isn't either but whose hand the four never touched...
   const revealingForFour = computed(
-    () => phase.value === GamePhase.RESOLVING_FOUR_REVEAL && !isPlayersTurn.value,
+    () =>
+      phase.value === GamePhase.RESOLVING_FOUR_REVEAL &&
+      activePlayerPNum.value !== null &&
+      activePlayerPNum.value === myPNum.value,
   );
   const waitingForOpponentToRevealForFour = computed(
-    () => phase.value === GamePhase.RESOLVING_FOUR_REVEAL && isPlayersTurn.value,
+    () =>
+      phase.value === GamePhase.RESOLVING_FOUR_REVEAL &&
+      activePlayerPNum.value !== null &&
+      activePlayerPNum.value !== myPNum.value,
   );
   // ...then the four's player chooses two of them for the victim to discard
   const choosingFourDiscards = computed(
