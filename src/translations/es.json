@@ -257,8 +257,7 @@
         "emptyDeck": "No se puede jugar con el mazo vacío",
         "multipleQueens": "No puedes jugar un {rank} mientras tu rival tenga 2 o más Reinas",
         "noRoyals": "No hay Figuras para tomar como objetivo",
-        "noRoyalsOrPoints": "No hay cartas de puntos ni Figuras para tomar como objetivo",
-        "fourThreePlayer": "Aún no se pueden jugar Cuatros en partidas de tres jugadores"
+        "noRoyalsOrPoints": "No hay cartas de puntos ni Figuras para tomar como objetivo"
       },
       "points": {
         "displayName": "Puntos",
@@ -335,7 +334,8 @@
       "royals": "Figuras",
       "noneYet": "Ninguna aún",
       "ofGoal": "/ {goal} puntos",
-      "showHistory": "Mostrar historial de la partida"
+      "showHistory": "Mostrar historial de la partida",
+      "fourTarget": "Jugar tu Cuatro contra {username}"
     },
     "playbackControls": {
       "play": "Reproducir",

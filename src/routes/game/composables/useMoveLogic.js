@@ -10,9 +10,13 @@ import { useSnackbarStore } from '@/stores/snackbar';
  *
  * Valid targets are worked out per opponent seat, each against that seat's own Queens, and every
  * target handler takes the id of the card clicked, so nothing here assumes a single opponent.
- * The one move that targets a player, the Four, takes its victim from the board as an argument to
- * playOneOff, since the board decides it, through a picker at three players.
+ * The one move that targets a player, the Four, takes its victim as an argument to playOneOff. The
+ * two-player board passes its sole opponent; at three players playing a Four as a one-off targets a
+ * player (beginTargetingPlayer), whose strip the board offers as a target, and targetPlayer plays it.
  */
+// The move being targeted while a Four picks its victim: a player rather than a card
+const FOUR_TARGET_MOVE = 'fourOneOff';
+
 export function useMoveLogic() {
   const { t } = useI18n();
   const gameStore = useGameStore();
@@ -94,6 +98,17 @@ export function useMoveLogic() {
     targetingMoveDisplayName.value = move.eventName === 'jack' ? 'Jack' : move.displayName;
   }
 
+  // Whether a Four is picking its victim, so the targets are players rather than cards
+  const targetingPlayer = computed(() => targeting.value && targetingMoveName.value === FOUR_TARGET_MOVE);
+
+  /**
+   * Starts picking a player for the one-off about to be played, which is a Four, the one move whose
+   * target is a player. Named as a one-off in the targeting prompt, as the Two and the Nine are
+   */
+  function beginTargetingPlayer() {
+    beginTargeting({ eventName: FOUR_TARGET_MOVE, displayName: 'One-Off' });
+  }
+
   ///////////////////
   // Valid targets //
   ///////////////////
@@ -153,6 +168,17 @@ export function useMoveLogic() {
 
   // Valid targets on every opponent's board
   const validTargetIds = computed(() => gameStore.opponents.flatMap(({ pNum }) => validTargetIdsOn(pNum)));
+
+  /**
+   * The opponents a Four being targeted can hit: every one of them, since a Four discards from a hand,
+   * which no Queen protects, and an empty hand just discards nothing. Empty unless a Four is targeting
+   */
+  const validTargetPNums = computed(() => {
+    if (!targetingPlayer.value || !gameStore.isPlayersTurn || cardToPlay.value?.rank !== 4) {
+      return [];
+    }
+    return gameStore.opponents.map(({ pNum }) => pNum);
+  });
 
   //////////////////
   // Player moves //
@@ -236,6 +262,14 @@ export function useMoveLogic() {
     return request.then(clearSelection).catch(handleError);
   }
 
+  // An opponent's strip was clicked while a Four picks its victim: play the Four at them
+  function targetPlayer(pNum) {
+    if (!validTargetPNums.value.includes(pNum)) {
+      return;
+    }
+    return playOneOff(pNum);
+  }
+
   function scuttle(targetId) {
     const request = gameStore.resolvingSeven
       ? gameStore.requestScuttleSeven({ cardId: cardSelectedFromDeck.value.id, targetId, index: deckIndex.value })
@@ -271,7 +305,8 @@ export function useMoveLogic() {
    */
   function targetPointCard(targetId) {
     const card = cardToPlay.value;
-    if (!card) {
+    // While a Four picks its victim a click anywhere on a strip picks that player, not the card
+    if (!card || targetingPlayer.value) {
       return;
     }
     switch (card.rank) {
@@ -311,7 +346,7 @@ export function useMoveLogic() {
   // A Royal or a jack on an opponent's board was clicked: only a Two or Nine targets those
   function targetFaceCard(cardId) {
     const card = cardToPlay.value;
-    if (!card || ![ 2, 9 ].includes(card.rank)) {
+    if (!card || ![ 2, 9 ].includes(card.rank) || targetingPlayer.value) {
       return;
     }
     return playTargetedOneOff(faceCardTargetId(cardId));
@@ -332,9 +367,12 @@ export function useMoveLogic() {
     selectTopCard,
     selectSecondCard,
     beginTargeting,
+    targetingPlayer,
+    beginTargetingPlayer,
     // Valid targets
     validTargetIdsOn,
     validTargetIds,
+    validTargetPNums,
     // Moves
     handleError,
     drawCard,
@@ -343,5 +381,6 @@ export function useMoveLogic() {
     playOneOff,
     targetPointCard,
     targetFaceCard,
+    targetPlayer,
   };
 }

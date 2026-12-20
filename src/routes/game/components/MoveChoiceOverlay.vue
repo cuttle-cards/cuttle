@@ -86,11 +86,6 @@ export default {
       type: Object,
       default: null,
     },
-    // The three-player board has no way to choose a Four's victim yet (Cutthroat 4a-4)
-    disableFour: {
-      type: Boolean,
-      default: false,
-    },
   },
   emits: [ 'points', 'faceCard', 'scuttle', 'jack', 'oneOff', 'targetedOneOff', 'cancel' ],
   setup() {
@@ -152,12 +147,6 @@ export default {
       const noSecondCard = !this.gameStore.secondCard;
 
       switch (this.selectedCard.rank) {
-        case 4:
-          if (this.disableFour && !this.allMovesAreDisabled) {
-            oneOffDisabled = true;
-            oneOffDisabledExplanation = this.t('game.moves.disabledMove.fourThreePlayer');
-          }
-          break;
         case 5:
           if (noTopCard) {
             oneOffDisabled = true;
