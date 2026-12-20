@@ -272,11 +272,11 @@ Cypress.Commands.add('createGameOpponent', (name, isRanked = false, playerCount 
   });
 });
 
-Cypress.Commands.add('createGamePlayer', ({ gameName, isRanked }) => {
+Cypress.Commands.add('createGamePlayer', ({ gameName, isRanked, playerCount = 2 }) => {
   return cy
     .window()
     .its('cuttle.gameListStore')
-    .then((store) => store.requestCreateGame({ gameName, isRanked }));
+    .then((store) => store.requestCreateGame({ gameName, isRanked, playerCount }));
 });
 
 Cypress.Commands.add('subscribeOpponent', (gameId) => {

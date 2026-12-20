@@ -4,7 +4,7 @@
     <template #activator="{ props: tooltipProps }">
       <v-chip
         v-bind="tooltipProps"
-        color="base-dark"
+        :color="color"
         variant="outlined"
         size="small"
         prepend-icon="mdi-account-group"
@@ -43,6 +43,11 @@ defineProps({
   dataCy: {
     type: String,
     default: 'cutthroat-chip',
+  },
+  // The chip's theme color; pass a light one on a dark background
+  color: {
+    type: String,
+    default: 'base-dark',
   },
 });
 

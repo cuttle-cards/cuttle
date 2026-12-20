@@ -1,0 +1,113 @@
+import { myUser, playerOne, playerTwo } from '../../../fixtures/userFixtures';
+
+// The page user creates a three-player game from the create game dialog
+function createThreePlayerGameFromDialog() {
+  cy.wipeDatabase();
+  cy.visit('/');
+  cy.signupPlayer(myUser);
+  cy.signupOpponent(playerOne);
+  cy.signupOpponent(playerTwo);
+  cy.vueRoute('/');
+  cy.get('[data-cy=create-game-btn]').click();
+  cy.get('[data-cy=game-name-input]').type('Cutthroat Lobby');
+  cy.get('[data-cy=player-count-3] input').click({ force: true });
+  cy.get('[data-cy=submit-create-game]').click();
+  cy.location('pathname').should('contain', '/lobby');
+  cy.window()
+    .its('cuttle.gameStore.id')
+    .as('gameId');
+}
+
+function opponentJoins(user, gameId) {
+  cy.recoverSessionOpponent(user);
+  cy.subscribeOpponent(gameId);
+}
+
+function assertSeatReady(selector, ready) {
+  cy.get(`[data-cy=${selector}]`)
+    .find('[data-cy="lobby-card-container"]')
+    .should(ready ? 'have.class' : 'not.have.class', 'ready');
+}
+
+describe('Three-player lobby', () => {
+  beforeEach(createThreePlayerGameFromDialog);
+
+  it('Shows every seat, its rules, and no ranked option', function () {
+    cy.get('[data-cy=lobby-cutthroat]').should('be.visible')
+      .and('contain', 'Cutthroat');
+    cy.get('[data-cy=edit-game-ranked-switch] input').should('be.disabled')
+      .and('not.be.checked');
+    cy.get('[data-cy=my-indicator]').should('contain', myUser.username);
+    cy.contains('[data-cy=opponent-indicator-0]', 'Invite');
+    cy.contains('[data-cy=opponent-indicator-1]', 'Invite');
+    cy.get('[data-cy=opponent-indicator]').should('not.exist');
+
+    // Seats fill clockwise from me, and an emptied seat shows Invite again
+    opponentJoins(playerOne, this.gameId);
+    cy.contains('[data-cy=opponent-indicator-0]', playerOne.username);
+    cy.contains('[data-cy=opponent-indicator-1]', 'Invite');
+
+    opponentJoins(playerTwo, this.gameId);
+    cy.contains('[data-cy=opponent-indicator-0]', playerOne.username);
+    cy.contains('[data-cy=opponent-indicator-1]', playerTwo.username);
+
+    cy.leaveLobbyOpponent(this.gameId);
+    cy.contains('[data-cy=opponent-indicator-0]', playerOne.username);
+    cy.contains('[data-cy=opponent-indicator-1]', 'Invite');
+  });
+
+  it('Shows each seat readying, and starts once all three are ready', function () {
+    opponentJoins(playerOne, this.gameId);
+    opponentJoins(playerTwo, this.gameId);
+
+    cy.readyOpponent(this.gameId);
+    assertSeatReady('opponent-indicator-1', true);
+    assertSeatReady('opponent-indicator-0', false);
+
+    cy.recoverSessionOpponent(playerOne);
+    cy.readyOpponent(this.gameId);
+    assertSeatReady('opponent-indicator-0', true);
+
+    // Two of three ready is not enough to start
+    cy.location('pathname').should('contain', '/lobby');
+
+    cy.get('[data-cy=ready-button]').click();
+    cy.get('[data-cy=three-player-game-view]').should('exist');
+    cy.get('[data-player-hand-card]').should('have.length', 5);
+  });
+});
+
+describe('Joining a three-player game from the home page', () => {
+  it('Joins at 2 / 3 as the third seat, and the game starts once everyone is ready', () => {
+    cy.wipeDatabase();
+    cy.visit('/');
+    cy.signupPlayer(myUser);
+    cy.signupOpponent(playerOne);
+    cy.signupOpponent(playerTwo);
+    cy.createGameOpponent('Cutthroat Lobby', false, 3).then(({ gameId }) => {
+      cy.recoverSessionOpponent(playerOne);
+      cy.subscribeOpponent(gameId);
+      cy.readyOpponent(gameId);
+
+      cy.vueRoute('/');
+      cy.get('[data-cy=game-list-item]').should('include.text', '1 / 3 players');
+      cy.recoverSessionOpponent(playerTwo);
+      cy.subscribeOpponent(gameId);
+      // Still joinable with one seat left
+      cy.get('[data-cy=game-list-item]').should('include.text', '2 / 3 players');
+      cy.get(`[data-cy-join-game=${gameId}]`).should('not.be.disabled');
+
+      cy.get(`[data-cy-join-game=${gameId}]`).click();
+      cy.location('pathname').should('contain', '/lobby');
+      cy.get('[data-cy=lobby-cutthroat]').should('be.visible');
+      cy.contains('[data-cy=opponent-indicator-0]', playerOne.username);
+      cy.contains('[data-cy=opponent-indicator-1]', playerTwo.username);
+
+      cy.readyOpponent(gameId);
+      assertSeatReady('opponent-indicator-0', true);
+      assertSeatReady('opponent-indicator-1', true);
+      cy.get('[data-cy=ready-button]').click();
+      cy.get('[data-cy=three-player-game-view]').should('exist');
+    });
+  });
+});
