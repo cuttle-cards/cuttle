@@ -127,6 +127,13 @@ export default {
       default: '',
       validator: (val) => [ '', 'player', 'opponent' ].includes(val),
     },
+    // Which side a scuttling card slides in from, when the board knows the scuttler's seat. Takes
+    // precedence over controlledBy, which assumes one opponent above and the player below
+    scuttledFrom: {
+      type: String,
+      default: '',
+      validator: (val) => [ '', 'above', 'below' ].includes(val),
+    },
     highElevation: {
       type: Boolean,
       default: false,
@@ -204,21 +211,38 @@ export default {
     isBack() {
       return !this.suit && !this.rank;
     },
-    scuttledByTransition() {
+    /**
+     * Which side the scuttling card comes from: scuttledFrom when the board names it, and otherwise
+     * the two-player board's other half, opposite whoever controls this card
+     */
+    scuttledFromSide() {
+      if (this.scuttledFrom) {
+        return this.scuttledFrom;
+      }
       switch (this.controlledBy) {
         case 'player':
-          return Transitions.SLIDE_UP;
+          return 'above';
         case 'opponent':
+          return 'below';
+        default:
+          return '';
+      }
+    },
+    scuttledByTransition() {
+      switch (this.scuttledFromSide) {
+        case 'above':
+          return Transitions.SLIDE_UP;
+        case 'below':
           return Transitions.SLIDE_DOWN;
         default:
           return '';
       }
     },
     scuttledByClass() {
-      switch (this.controlledBy) {
-        case 'player':
+      switch (this.scuttledFromSide) {
+        case 'above':
           return 'scuttled-by-card scuttled-by-opponent';
-        case 'opponent':
+        case 'below':
           return 'scuttled-by-card scuttled-by-player';
         default:
           return '';

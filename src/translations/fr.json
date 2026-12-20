@@ -182,11 +182,22 @@
         "target": "ciblant ",
         "toCounter": "contrer",
         "counter": "contrer",
+        "decline": "Refuser",
         "playTwo": "Voulez-vous jouer un deux pour contrer?",
         "cannotCounter": "Vous ne pouvez pas contrer, parce que",
         "reasons": {
           "opponentWithQueen": "votre adversaire a une reine.",
           "noTwoPresent": "vous n'avez pas de deux."
+        },
+        "threePlayer": {
+          "oneOff": "{player} a joué le {card} comme un éphémère",
+          "oneOffTargetingYou": "{player} a joué le {card} comme un éphémère, ciblant votre {target}",
+          "oneOffTargetingPlayer": "{player} a joué le {card} comme un éphémère, ciblant le {target} de {owner}",
+          "oneOffAgainstYou": "{player} a joué le {card} comme un éphémère contre vous",
+          "oneOffAgainstPlayer": "{player} a joué le {card} comme un éphémère contre {owner}",
+          "counterYours": "{player} a joué le {card} pour contrer votre {target}",
+          "counterPlayers": "{player} a joué le {card} pour contrer le {target} de {owner}",
+          "playerWithQueen": "{player} a une reine"
         }
       },
       "threeDialog": {
@@ -215,6 +226,7 @@
         "draw": "Match nul",
         "p1Wins": "P1 Gagne",
         "p2Wins": "P2 Gagne le Match",
+        "p3Wins": "P3 Gagne",
         "match": "Match",
         "matchAgainst": "Match contre",
         "yourGameAgainst": "ton match contre",
@@ -313,6 +325,18 @@
     },
     "history": {
       "title": "Historique"
+    },
+    "board": {
+      "you": "Vous",
+      "next": "suivant",
+      "prev": "précédent",
+      "theirTurn": "Son tour",
+      "hand": "Main",
+      "royals": "Figures",
+      "noneYet": "Aucune",
+      "ofGoal": "/ {goal} points",
+      "showHistory": "Afficher l'historique de la partie",
+      "fourTarget": "Jouer votre Quatre contre {username}"
     },
     "playbackControls": {
       "play": "Lecture",
@@ -535,8 +559,10 @@
       "rules": "Les règles sont les mêmes que ci-dessus mais avec les modifications suivantes:",
       "rule1": "La condition de victoire est réduite. Les joueurs ont besoin de 14 points pour gagner par défaut, de 9 points avec un roi en jeu ou de 5 points avec deux rois. 3 rois en jeu vous fait gagner immédiatement (l'objectif étant de zéro point).",
       "rule2": "Un joueur distribue 5 cartes à chacun et le joueur à sa gauche commence. Les joueurs distribue à tour de rôle et dans le sens horaire.",
-      "rule3": "Se joue avec un paquet de 54 cartes comprenant les deux jokers qui ont la capacité de voler une carte Figure active à un adversaire.",
-      "rule4": "Votre main est limitée à 7 cartes (au lien de 8)."
+      "rule3": "Se joue avec un paquet de 54 cartes comprenant les deux jokers. Les jokers sont des Figures dont l'effet est de voler une Figure ciblée : jouez-en un sur le Roi, la Reine ou le Huit en Lunettes d'un adversaire, ou sur le Valet ou le joker du dessus d'une pile, pour en prendre le contrôle. Un joker joué sur un Valet ou un autre joker vole toute la pile, y compris la carte en dessous : un joker sur un Valet qui vous a volé des points vous rend donc ces points.",
+      "rule4": "Votre main est limitée à 7 cartes (au lien de 8).",
+      "rule5": "Les Huit en Lunettes sont privés : ils vous montrent la main de chaque autre joueur, mais personne d'autre ne voit ces cartes grâce à vos Lunettes.",
+      "rule6": "Lorsque la pioche est épuisée, les mains restent cachées. Contrairement au Cuttle à 2 joueurs, les cartes en main ne sont pas révélées. Si les trois joueurs passent à la suite, la partie se termine par un pat."
     },
     "4Players": {
       "title": "Cuttle à 4 joueurs: 2v2",

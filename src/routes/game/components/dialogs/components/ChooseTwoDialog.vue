@@ -16,6 +16,7 @@
           :key="two.id"
           :suit="two.suit"
           :rank="two.rank"
+          :is-revealed="two.isRevealed"
           :data-counter-dialog-card="`${two.rank}-${two.suit}`"
           @click="counter(two)"
         />

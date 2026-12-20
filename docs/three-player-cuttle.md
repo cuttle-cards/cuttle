@@ -22,8 +22,8 @@ Variant rules as written live in `src/translations/en.json` under `rules.3Player
 
 Each line is a GitHub issue, labelled `three-player`, and links both to the issue and to its
 detailed section below. Phase 1 changes
-nothing for two-player games. The first user-facing release needs everything below except 2d,
-4a-7 and 4h.
+nothing for two-player games. The first user-facing release needs everything below except 4a-7
+and 4h.
 
 ### Phase 1 issues
 
@@ -51,7 +51,8 @@ nothing for two-player games. The first user-facing release needs everything bel
 - [**2c** — the remaining seat lists](#2c-the-remaining-seat-lists) ([#1502](https://github.com/cuttle-cards/cuttle/issues/1502)): add the third seat everywhere else seats are
   listed.
 - [**2d** — rematch under seat rotation](#2d-rematch-under-seat-rotation) ([#1503](https://github.com/cuttle-cards/cuttle/issues/1503)): rematch by rotating seats, with unanimous
-  agreement. Lands after the first release.
+  agreement, and a game-over dialog for every seat. Lands as two PRs: the server, then the client.
+  Replaced 4b, so it ships in the first release.
 
 ### Phase 3 issues
 
@@ -77,14 +78,16 @@ nothing for two-player games. The first user-facing release needs everything bel
     targeting on either one. Lands as four PRs: a scaffold, the game view shell, a shared
     move logic composable, then the board.
   - [**4a-4** — Four target picker and counter flow](#4a-4-four-target-picker-and-counter-flow) ([#1542](https://github.com/cuttle-cards/cuttle/issues/1542)): choose who a
-    Four hits, and decline a counter when someone after you can still counter.
+    Four hits, and decline a counter when someone after you can still counter. Lands as two PRs:
+    the counter flow, then the Four picker.
   - [**4a-5** — who knows each card](#4a-5-who-knows-each-card) ([#1543](https://github.com/cuttle-cards/cuttle/issues/1543)): mark cards in your hand that only some
     players know, through Glasses, and name whose Glasses see your hand.
   - [**4a-6** — seat-aware animations](#4a-6-seat-aware-animations) ([#1561](https://github.com/cuttle-cards/cuttle/issues/1561)): cards on the
     three-player board animate from the seat they leave to the seat they reach.
   - [**4a-7** — jack ownership](#4a-7-jack-ownership) ([#1562](https://github.com/cuttle-cards/cuttle/issues/1562)): show who owns each
     jack in a stack. Deferred, and not yet designed.
-- [**4b** — simplified game-over dialog](#4b-simplified-game-over-dialog) ([#1509](https://github.com/cuttle-cards/cuttle/issues/1509)): game over offers Go Home only, with no rematch.
+- [**4b** — simplified game-over dialog](#4b-simplified-game-over-dialog) ([#1509](https://github.com/cuttle-cards/cuttle/issues/1509)): dropped; 2d
+  generalizes the game-over dialog and rematch instead.
 - [**4c** — Go Home in the game menu](#4c-go-home-in-the-game-menu) ([#1510](https://github.com/cuttle-cards/cuttle/issues/1510)): replace concede and stalemate with Go Home.
 - [**4d** — three-player games in the current-games list](#4d-three-player-games-in-the-current-games-list) ([#1511](https://github.com/cuttle-cards/cuttle/issues/1511)): show three-player games on
   the home page, so players can get back to them.
@@ -1213,12 +1216,23 @@ staged. `ready.js`, `leave-lobby.js` and `lock-game.js` moved to 2a with the res
 
 #### 2d. Rematch under seat rotation
 
+**In the first release (decided).** 2d was first planned for after it, with 4b hiding rematch from
+three-player games in the meantime. 4b is dropped and 2d ships instead: a three-player game needs a
+working game-over dialog either way, and the two-player one it falls back to is broken at three
+seats. `rematch.js` refused p2 with a 403, and once p0 and p1 accepted it created a two-player game
+without p2, since it never copied `playerCount`. 2d takes over 4b's client scope, generalizing the
+game-over dialog rather than stripping it down.
+
+**Delivered as two PRs:** the server, then the client. Every existing two-player rematch test passes
+unchanged in both.
+
+##### Server
+
 `rematch.js` generalizes rather than forks, but has three
 reconciliation sites plus one hazard:
 
 1. **Agreement gate** (line 36) — `p0Rematch && p1Rematch` becomes **unanimous** across all N
-   players (decided). Note the whole rematch flow is deferred past the first user-facing release
-   (see Phase 4); this section is documented now so the issue is ready, not to sequence it early.
+   players (decided). Players are found through 2b's `seatOf`, so p2 records their own answer.
 2. **Series score** (lines 58-67) — currently normalizes back to the first game's seating to keep
    the tally stable across the swap. Tally by **user id** rather than by seat and the
    reconciliation disappears; order the display by first-game seating.
@@ -1234,6 +1248,50 @@ reconciliation sites plus one hazard:
    3-cycle has a plausible wrong direction, and reversing it places players in another player's
    perspective room. That is an information leak, not a glitch. Cover it with an explicit test:
    after a rematch, every user's socket room matches their new seat.
+
+**Built.** The new game copies `playerCount` and `ruleVariants` and readies every seat. One
+`newSeatOf(oldSeat)` drives both the room remap and which seat's perspective each old room is sent,
+so the two can't disagree. `get-rematch-games.js` and `get-match-games.js` carry p2 in their game
+summaries, and the socket payload carries `p2Rematch`. Covered by
+`tests/unit/specs/sails/rematch.spec.js`, which fails if the rotation is reversed.
+
+##### Client
+
+Takes over 4b's scope. The two-player dialog and its `data-cy` contract stay as they are.
+
+- **Store.** `p2Rematch` joins `p0Rematch`/`p1Rematch`, and setting, updating and clearing them loop
+  over the seats. `rematchOf(pNum)` reads one seat; `iWantRematch` reads `myPNum`'s;
+  `someoneDeclinedRematch` is any seat declining and `everyoneWantsRematch` every seat accepting.
+  `opponentWantsRematch`/`opponentDeclinedRematch` leave the store: the dialog reads each seat
+  through `rematchOf`, and `otherPlayerDeclinedRematch` (any seat but yours declining) replaces the
+  latter. `inGameEvents.js` sets and clears every seat's flag on `newGameForRematch` through
+  `setEveryRematch`, and a spectator's Continue waits on `everyoneWantsRematch`.
+- **The dialog's players.** `playerData.js`'s `WhichPlayer` enum gives way to
+  `useGameOverPlayers()`: `seriesPlayers` in the first game's seating, and `dialogPlayers` left to
+  right (you, then your opponents clockwise; a spectator sees the series order). At two players
+  this is the same left and right as before.
+- **Rematch indicators.** One `PlayerReadyIndicator` per player. Two-player keeps
+  `my-`/`opponent-rematch-indicator`; three-player ones are `p<pNum>-rematch-indicator`.
+- **Score counter (decided).** W–L–D can't say which opponent won at three players, so a
+  three-player series shows each player's wins, in first-game seating order, then draws, the same
+  order as the series name: "You" and each opponent's username for a player, P1–P3 for a spectator
+  (`match-score-counter-player-<index>`). Two-player keeps W–L–D (P1–P2–D when spectating).
+- **Headings and banner.** The spectator heading picks `p<n>Wins` from the winner's first-game
+  seat, so it gains one key, `p3Wins`, in all five locales; two-player headings are unchanged. At
+  three seats a player's banner reuses the spectator's existing "Player left" and "Waiting for
+  Players" text instead of "Opponent left" and "Waiting for Opponent".
+- **Match-over is two-player only.** Three-player games can't be ranked (2a), so match-over,
+  `MatchWonOrLostIndicator` and `wonMatch` never show at three seats and stay as they are.
+- **`MatchGameSelector.resolvePNum`** finds the viewed player in p2's seat too, and since 4h widened
+  the `pNum` checks the spectator's board shows them there (see [4h](#4h-spectate-from-any-seat)).
+
+**Acceptance criteria:** three players accept and all move to a game with the seats rotated by one,
+each seeing only their own hand; two accepting does not start it; any player declining shows the
+others that a player left; a spectator follows the rematch; the three-player score counter shows
+each player's wins in first-game order, then draws; two-player rematch is unchanged.
+
+**Built.** Covered by `tests/e2e/specs/in-game/three-player/rematch.spec.js` and the rematch cases
+in `tests/unit/specs/game-store-seats.spec.js`.
 
 ### Phase 3 — three-player rules
 
@@ -1377,8 +1435,8 @@ stealer beneath the joker, or of the base when there is none, which pack always 
 
 ### Phase 4 — client
 
-The first user-facing release is deliberately scoped down (decided). 4a–4g together make up its
-client work; 4h follows it.
+The first user-facing release is deliberately scoped down (decided). 4a and 4c–4g, with 2d's client
+half, make up its client work; 4h follows it.
 
 #### 4a. Seat-based board and target picker
 
@@ -1428,8 +1486,8 @@ two-player games onto it is a separate decision, for later.
   has already resolved it.
 - **`oneOffTargetPNum`.** Unpack computes it but `create-socket-events.js` does not copy it onto
   `game`. The counter and Four dialogs (4a-4) need it to name the victim.
-- **`p2Ready`.** The payload carries `p0Ready`/`p1Ready` only. Rematch flags stay two-seat, since
-  rematch is deferred (2d).
+- **`p2Ready`.** The payload carries `p0Ready`/`p1Ready` only. Rematch flags stay two-seat
+  until 2d.
 
 **The rule set goes wherever a game does.** Not just the in-game payload: every response and
 event that hands the client a game carries its resolved rule set, so the client never has to work
@@ -1495,9 +1553,9 @@ Seven player's own points and Queens rather than their opponent's. Outside the g
 - The two-player lobby (`LobbyView.vue:12-30`) reads its one other seat locally until 4g gives it
   every seat.
 - The game-over dialog (`gameOver/composables/playerData.js`, `GameOverDialog.vue`,
-  `MatchStatusBanner.vue`) is two-player only until 4b, and reads its opponent locally too.
+  `MatchStatusBanner.vue`) is two-player only until 2d, and reads its opponent locally too.
 - The rematch getters (`iWantRematch`, `opponentWantsRematch`, `opponentDeclinedRematch`) stay as
-  they are: rematch is deferred (2d) and two-player only.
+  they are, two-player only, until 2d.
 
 Four e2e files read these getters off `window.cuttle.gameStore` and change to read the player by
 seat: `support/helpers.js:728`, `one-offs/0_countering.spec.js` (five reads of `opponentUsername`),
@@ -1567,8 +1625,8 @@ Add `setupThreePlayerGame(pNum)` and `threePlayerSeats(pNum)`; teach `loadGameFi
 fields; loop `assertStoreMatchesFixture` over every seat by `pNum`, and export it; add
 `declineCounterOpponent`; and let `withFourTarget` take the victim, as an optional `targetPNum` on
 `playOneOffOpponent` and `playOneOffFromSevenOpponent`. The DOM half of `assertGameState` needs the
-board's seat-scoped selectors, a role per seat and the rule set's win table, so it lands with the
-board in 4a-3. Until then it throws for a fixture with p2 fields rather than check only two seats.
+board's seat-scoped selectors, a role per seat and the rule set's win table, so it landed with the
+board in 4a-3. Until then it threw for a fixture with p2 fields rather than check only two seats.
 
 **Acceptance criteria:** the existing suite passes unchanged; a spec sets up a three-player game as
 each seat, loads a fixture with three hands, has each opponent move in turn after
@@ -1581,15 +1639,15 @@ one opponent decline to counter before the last in line resolves.
 
 The board component, chosen for three-player games.
 
-**Layout (decided): stacked strips.** The design is in
-[`docs/designs/cutthroat-board-layouts/project/`](designs/cutthroat-board-layouts/project/). Its
+**Layout (decided): stacked strips.** The design was in
+[`docs/designs/cutthroat-board-layouts/project/`](https://github.com/cuttle-cards/cuttle/tree/058cf39e0afc9e271b59964759061083a24f879c/docs/designs/cutthroat-board-layouts/project),
+which the board PR deleted; the link is to the last commit that has it. Its
 Final page has two boards: `StackedDesktopOrange.dc.html` (desktop, 1440×900) and
 `PhoneStackedOrange.dc.html` (phone, 390×844). `canvas.json` holds the design notes behind each
 choice, including notes on the explorations that led to it (split top, flanking, angled seats,
-seat tabs and others), whose boards are not kept here. The files are the design tool's source. They need its
+seat tabs and others), whose boards were not kept. The files are the design tool's source. They need its
 runtime (`support.js`) and its hosted card art to render, so read them as reference for structure,
-sizes and colours. They are only here to guide the implementation: the board PR deletes
-`docs/designs/cutthroat-board-layouts/`, and this section stays as the record of the design.
+sizes and colours. This section stays as the record of the design.
 
 Each opponent is one full-width strip, and both are always visible, so one design carries from
 desktop to phone. Phone needs no separate arrangement: two readable opponent fields side by side
@@ -1617,10 +1675,43 @@ don't fit at 390px, but two stacked strips do.
   of 46px cards with `n in hand`, and a field row of 60px point cards (30px Jacks), a divider,
   then 60px Royals. Deck (100px) and scrap (68px) share a row. Your panel docks to the bottom edge
   at full width with rounded top corners: your points (50px) and a Royals slot, your identity
-  line, then your hand at 50px. The strips fill 844px with little to spare, so a long field
+  line, then your hand at 50px. **Built (decided):** your identity line comes first and carries
+  your hand size (the `n/limit` badge) beside your score, then your points and Royals, then your
+  hand, so it reads like the opponents' header rows. The strips fill 844px with little to spare, so a long field
   scrolls sideways within its strip.
-- **Tablet (decided)** matches the desktop layout, History rail included, with card sizes stepped
-  down to fit.
+- **Opponents' hand sizes (decided).** Each opponent strip shows its hand size with the same
+  `n/limit` badge as your panel, not `HAND · n` or `n in hand`, in a light variant (base-light
+  background, base-dark text) that stands out on the strip's darker panel, and a little slimmer
+  (20px tall). On desktop and tablet it sits below the hand cards, in the room the taller field
+  cards leave, so a strip with field cards grows no taller; the hand section keeps its `HAND`
+  label. Below the score in the identity column was tried first, but with the `Their turn` chip
+  that column grew a fourth row and the board overflowed at 1280×720 and 1024×768. On phone it
+  sits beside the score in the header row, as yours does.
+- **Your field's alignment (decided).** On desktop and tablet your points and Royals are centred on
+  your panel, over your centred hand, as on phone; an empty track on the right as wide as your
+  identity and its divider balances them. Packed against your identity, the field shared neither an
+  edge nor a centre with the hand. Starting the field where the hand starts was tried too, but the
+  hand's left edge moves with its size, so the field slid sideways with every draw and play.
+- **Tablet (decided)** matches the desktop layout, with card sizes stepped down to fit. The board
+  uses the phone layout below 600px (Vuetify's `xs`) and the desktop layout from 600px up. The
+  History rail needs 1280px (`lg`) and up; below that the top bar's History button opens History
+  as a drawer, as on phone. So between 600 and 1279px the board is the desktop layout with tablet
+  card sizes and a History drawer.
+- **Card sizes (decided): shrink to fit.** A full hand (7) and an eight-card field don't fit one
+  strip at fixed sizes, so each card size is a CSS variable on the board's root,
+  `min(design size, (100dvh - chrome) × k)`: the design's size where the screen is tall enough
+  (844px on phone), smaller on shorter screens, with `chrome` the height the fixed parts take, so
+  the board fits phones down to 360×640. On desktop and tablet, cards in a crowded strip or hand
+  also shrink sideways to a floor, past which the strip scrolls sideways; on phone a long field
+  keeps its size and scrolls sideways. A screen too short even for that (a tablet under about
+  640px tall) scrolls the board column rather than the page. The deck and scrap piles read their sizes from the same variables
+  (`--deck-height`, `--scrap-height` and the rest), falling back to the two-player board's sizes,
+  and the scrap drops its View button when the pile is too short to hold it, since the whole pile
+  opens the scrap.
+- **Spectators (decided).** Your panel shows the seat a spectator watches from: its username in
+  place of `You`, and `Their turn` in place of `Your turn` while it is that seat's turn.
+- **No title (decided).** The phone design's `Cutthroat` title in the top bar is left out, leaving
+  the History button, spectator count and settings.
 - **Your turn.** Your panel takes today's 1v1 turn treatment (the `.my-turn` orange gradient and
   green border and glow) while it is your turn, with a dark green `Your turn` chip. The design
   shows your turn; at other times the panel is plain like the opponents'.
@@ -1684,7 +1775,13 @@ only. Each passes the existing suite unchanged:
   regression test; `tests/unit/specs/use-move-logic.spec.js` covers the valid targets and
   the requests over two- and three-player store states.
 - **Board.** Replaces the placeholder with the seat-based board below, on the composable. It uses
-  simple default transitions: the direction-aware ones are 4a-6.
+  simple default transitions: the direction-aware ones are 4a-6. Its pieces are
+  `three-player/components/` `OpponentStrip`, `PlayerPanel`, `SeatIdentity` (dot, username,
+  chips and score, shared by both) and `HistoryLog`, with the seat roles and colours in
+  `three-player/seats.js`. The deck moves out of `TwoPlayerGameView` into a shared `DeckPile`,
+  which both boards use. With the board's selectors in place, `setupThreePlayerGame` and
+  `loadGameFixture` wait on the page's hand cards again, the harness spec makes the page's moves
+  by clicking the board, and the DOM half of `assertGameState` checks all three seats.
 
 **Components are shared by default (decided).** The two boards reuse most of their components,
 and at minimum `GameCard`, `GameDialogs` and `GameOverlays` (with the `MoveChoiceOverlay` and
@@ -1741,7 +1838,7 @@ knows it when it calls `playOneOff`. `TwoPlayerGameView` binds `@one-off="playOn
 its sole opponent, as before. The three-player board calls `playOneOff()`.
 **Until 4a-4, the three-player board disables the Four (decided).** Its move choice is shown
 disabled, with an explanation, rather than sending a target the player didn't choose; 4a-4
-replaces that with the picker.
+replaced that with the picker, and removed `disableFour` and its explanation.
 
 **Attribution.** Cards carry `owner` (1a). Each seat shows its own score against its own goal,
 from the rule set. `GameCard`'s `controlledBy` (`'player' | 'opponent'`) sets which way a
@@ -1749,7 +1846,8 @@ scuttled card's scuttler slides in, so it gives way to the owner with the animat
 marking whose each jack is waits for 4a-7.
 
 **Text.** The board's new strings (the `next`/`prev` and `Their turn` chips, `HAND`, "None yet",
-`n in hand`, the History button and the disabled Four's explanation) ship in all five locales.
+the History button and the disabled Four's explanation) ship in all five locales.
+One "None yet" string serves the empty Royals slot at every size.
 
 **Acceptance criteria:** the existing suite passes unchanged; three-player e2e specs jack, scuttle,
 Two and Nine a card on each opponent's board, including one protected by a Queen; a Four is
@@ -1765,12 +1863,19 @@ is decided (above).
 
 ##### 4a-4. Four target picker and counter flow
 
-**Four picker.** The two-player board passes its sole opponent to `playOneOff` (4a-3), and the
-server requires `targetPNum` on every Four (3b). At three players a Four, cast directly or from a
-Seven, opens a picker of the opponents before the request is sent: the board's `one-off` handler
-opens it when the selected card is a Four and calls `playOneOff(pickedPNum)` once a seat is
-picked, while any other one-off goes straight to `playOneOff()`. Cancelling the picker sends
-nothing. The picker's state lives in the board, beside its other overlays.
+**Delivered as two PRs (decided): the counter flow, then the Four picker.** Declining applies to
+every one-off, not only the Four, and the two halves touch different code, so they land
+separately. The counter flow goes first: until it lands, the first player asked at three players
+cannot pass on any one-off, since the dialogs send `resolve` and the server rejects it from anyone
+but the last in line (3c).
+
+**Four picker (decided): pick the opponent's strip, as you pick a card.** The two-player board
+passes its sole opponent to `playOneOff` (4a-3), and the server requires `targetPNum` on every
+Four (3b). At three players a Four, cast directly or from a Seven, enters the same targeting mode
+as a Jack, a Nine or a scuttle rather than opening a separate picker: each opponent's strip is a
+valid target, with the green ring, and clicking one calls `playOneOff(pNum)`. Any other one-off
+goes straight to `playOneOff()`. Cancelling works as for any other target, from the targeting
+prompt in your panel, which clears the selection and sends nothing.
 
 **Decline or resolve.** Only the last player in line may `resolve`, and anyone before them must
 `declineCounter` (3c). The store has no request for it and `transformGameUrl` no slug. The client
@@ -1783,6 +1888,28 @@ and treat `twos[last - 1]` as yours, which holds only while Twos alternate betwe
 They name the caster (`turnPlayer`) and the victim (`oneOffTargetPlayer`), and read each Two's
 player from its `owner`. They already check the Queens of whoever played the top of the stack, and
 `FourRevealDialog` and `FourDiscardDialog` already name the caster and the victim (4a-1).
+**The named wording is three-player only (decided).** Two-player games keep "your opponent", so
+the two-player suite is unchanged; using the named wording at both counts is a follow-up
+([#1571](https://github.com/cuttle-cards/cuttle/issues/1571)).
+
+As built (counter flow), the store's `lastInLineToCounter` mirrors `counterPriority`, and
+`GameDialogs.resolve` sends `requestDeclineCounter` before the last in line and `requestResolve` at
+it, so the dialogs keep their buttons and selectors; the button reads Decline when it declines.
+One component, `CounterStackSummary`, writes both dialogs' three-player line: who played the top
+of the stack, and whose card or hand it acts on, "your" when it is yours. The cannot-counter reason
+names whose Queen blocks the counter, and no longer appends a hard-coded English "and".
+
+As built (Four picker), `useMoveLogic` gains a player-target mode alongside its card targets:
+`beginTargetingPlayer` starts it, `validTargetPNums` lists every opponent (a Four discards from a
+hand, which no Queen protects, and an empty hand just discards nothing), and `targetPlayer(pNum)`
+calls `playOneOff(pNum)`. While it is on, card clicks inside a strip are ignored, so a click
+anywhere on a strip picks that player and a Four never scuttles by accident. The board's `one-off`
+handler starts it for a Four and plays any other one-off straight away. `OpponentStrip` takes
+`validPlayerTarget`: the whole strip takes the valid-target green, as a ring and tint drawn inside
+it (outside, the board column's overflow clipped it), is keyboard-focusable, and is named for
+screen readers ("Play your Four on Ben") in all five locales. Its selector is
+`[data-opponent-seat="<pNum>"][data-valid-player-target]`. The targeting prompt names the move
+"One-Off", as for the Two and the Nine.
 
 **Acceptance criteria:** a three-player e2e spec Fours each opponent; the end-of-round case (p0
 casts, p1 and p2 decline, it resolves) and the re-open case (p2 counters, then p0 and p1 are asked
@@ -1828,6 +1955,28 @@ from the seats involved rather than from "player" or "opponent":
 
 Two-player animations stay as they are.
 
+**Built (decided):** each card gets its own direction, not each list: a Six can send point cards both
+ways between the two opponents in one render, which no single direction per list can show.
+`three-player/seatMoves.js` diffs where every visible card sits before and after each change, and
+`useSeatTransitions` sets the card's `--seat-dx`/`--seat-dy` as it enters or leaves the `seat-move`
+transition. The offsets follow the board's top-to-bottom order (next seat, previous seat, deck and
+scrap, you), which phone and desktop share. A card whose move stays with one seat, or can't be seen
+(a hidden hand card), keeps its list's default direction.
+
+- **Draws (decided)** come up from the deck below into an opponent's hand, and down from above into
+  yours, straight on, whether or not the drawn card was revealed on the deck. The deck sits left of
+  the scrap, but the piles are centred, so it is below and to the right of an opponent's hand on
+  desktop: a slide in from the left would point the wrong way. Hands ignore moves from the deck.
+- **The scuttler (decided)** slides a short 12px from the scuttling seat's side, rather than the full
+  32px, which would clip it at the edge of the sideways-scrolling field.
+- **Discards.** The Four's and Five's discards leave the hand toward the scrap. At three players the
+  Four's reveal plays only on the caster's screen (as at two), so it shows once 4a-4 lets the board
+  cast a Four.
+- **The Three (decided)** keeps `ScrapPile`'s two-player transitions: the chosen card heads down
+  toward you, or up toward an opponent. Both opponents' strips sit above the scrap, so the direction
+  is the same for either, and a longer slide toward the top strip was dropped: the card fades as it
+  goes, so the extra distance didn't read.
+
 **Acceptance criteria:** stealing from one opponent animates the card from that opponent's strip
 to the thief's, whichever seats they are; a scuttle's scuttler slides in from the scuttling seat;
 a Nine's topdeck leaves toward the deck from every seat; two-player animations are unchanged.
@@ -1847,6 +1996,10 @@ first release ships without it.
 
 #### 4b. Simplified game-over dialog
 
+**Dropped (decided):** [2d](#2d-rematch-under-seat-rotation) ships rematch in the first release
+and takes over this item's client scope, generalizing the dialog instead of stripping it down. The
+original plan follows for the record.
+
 No rematch, Go Home only. This deliberately sidesteps the
 most two-player-coupled client code: `GameOverDialog.vue:195-219` reconciles against
 `currentMatch?.games[0].p0` to pick `p1-wins-heading`/`p2-wins-heading`,
@@ -1863,6 +2016,12 @@ Concede/Stalemate `v-else`. Cutthroat allows neither, so the condition becomes
 translation work. The handler needs a player variant: `stopSpectate()` calls
 `gameStore.requestSpectateLeave()` first, which a player must not; theirs is a plain
 `$router.push('/')`.
+
+**Built.** `canConcede` and `canRequestStalemate` read the game's rule set
+(`disallowedMoveTypes`), not its seat count, so each menu item follows its own rule. The spectator's
+item keeps `data-cy="stop-spectating"`; a player's is `data-cy="go-home"`. One `goHome()` handler
+releases the spectator slot only when spectating. Covered by
+`tests/e2e/specs/in-game/three-player/gameMenu.spec.js`.
 
 #### 4d. Three-player games in the current-games list
 
@@ -1935,17 +2094,37 @@ responses.
 #### 4h. Spectate from any seat
 
 Found while planning 4a. Spectating picks a perspective with `?pNum`, and both the router
-(`router.js:114-115`) and the store's `myPNum` (`src/stores/game.js:163`) accept only 0 or 1. Allow
-any seat of the game, and let a spectator switch between seats. The spectator payload already holds
-every player (1f), so this is client-only.
+(`setupSpectate`, `router.js:114-115`) and the store's `myPNum` (`src/stores/game.js`, the
+`queryPNum` check) accept only 0 or 1. Allow any seat of the game, checked against its seat count,
+and let a spectator switch between seats. The spectator payload already holds every player (1f), so
+this is client-only.
+
+**Following a player across a match.** Found in review of 2d. When a spectator moves between the
+games of a match, `MatchGameSelector.resolvePNum` keeps the same player in view by finding the seat
+they hold in the target game, and since 2d that can be p2: rematch rotates every player through
+each seat. The selector writes `pNum=2`, but both checks above reject it, so the board falls back to
+seat 0 and shows someone else, and reloading that URL is rewritten the same way. Before 2d the
+selector couldn't find p2's player at all and kept the old pNum, which was just as wrong, so this
+is not a regression. 4h fixes it with the two checks, and covers it with a test.
 
 **Not needed for the first release:** a spectator can already watch a three-player game from p0's
-or p1's seat once 4a-3 ships. Lands after it, like 2d.
+or p1's seat once 4a-3 ships. Lands after it.
 
 **Acceptance criteria:** a spectator can watch a three-player game from each of the three seats,
-and an out-of-range `pNum` falls back as it does today.
+and an out-of-range `pNum` falls back as it does today; a spectator watching one player in a
+three-player match stays on that player when moving to a game of the match in which they sit in p2,
+including after reloading that game's URL.
 
 **Depends on:** 4a-3.
+
+**Built.** The store's `isValidSeat(pNum)` checks a seat against the game's seat count, and both
+`myPNum` and `setupSpectate` use it; the router now checks `pNum` after the game loads, since the
+seat count comes with it. Changing `?pNum` switches seats in place, without reloading the game.
+**Seats are chosen by URL only (decided):** there is no seat-switch control, at two or three
+players; one can follow if spectators ask for it. Covered by the spectator cases in
+`tests/unit/specs/game-store-seats.spec.js`, the spectating cases in
+`tests/e2e/specs/in-game/three-player/board.spec.js`, and the match-following case in
+`tests/e2e/specs/in-game/three-player/rematch.spec.js`.
 
 ---
 
@@ -2027,7 +2206,7 @@ Run before implementing 1a/1c so no further instances surface mid-change. Two pa
    `update-revealed-cards.js`) and *seat enumeration* (listing `p0, p1` as the seats that exist). So
    every file in `api/` and `src/` that names `p0` or `p1` was checked against this document.
    **Every such file is now classified below**; `src/plugins/sockets/inGameEvents.js` holds only
-   rematch flags and is deferred with rematch.
+   rematch flags and is covered by 2d.
 
 ### Benign — no action beyond 1e
 
@@ -2100,8 +2279,10 @@ visibility: `get-game.js:22-26`, `spectate/join.js:26` — see 2b. Fails closed 
 silently wrong: `move.js:36-44`, `ready.js:13-31`, `leave-lobby.js:16-22`, `lock-game.js:46-47`,
 `find-open-games.js:19-35`, `get-history.js:15-47`, `StatsController.js:13-14`,
 `set-is-ranked.js:8`, `load-fixture-gamestate.js`, `broadcast-game-event.js:27-29` (1f),
-`check-game-state-for-win.js:66-69` (Phase 3), `validate-gamestate.js:74-75` (done in 1e). Deferred with
-rematch: `get-casual-match.js:20-21`, `get-match-games.js:9-10`, `get-rematch-games.js:6-8`.
+`check-game-state-for-win.js:66-69` (Phase 3), `validate-gamestate.js:74-75` (done in 1e). Done in
+2d, with rematch: `get-match-games.js:9-10`, `get-rematch-games.js:6-8`. `get-casual-match.js:20-21`
+needs no change: its `player1`/`player2` mirror the two-player Match model and nothing reads them,
+while its `games` carry p2 through `get-rematch-games`.
 
 `validate-gamestate.js` was found later, in review. The per-file pass counted a file as covered
 whenever this document mentioned it, and it did — but only for the ownership invariant, never for

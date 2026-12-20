@@ -167,6 +167,7 @@ module.exports = {
         p2Ready: game.p2Ready,
         p0Rematch: game.p0Rematch,
         p1Rematch: game.p1Rematch,
+        p2Rematch: game.p2Rematch,
         lock: game.lock,
         lockedAt: game.lockedAt,
         rematchGame: game.rematchGame,

@@ -54,13 +54,16 @@ const specatingHeader = computed(() => {
   return t(`${prefix}.continueSpectating`);
 });
 
+// With more than one opponent, "opponent" wouldn't say who
+const hasOneOpponent = computed(() => gameStore.seatCount === 2);
+
 const playingHeader = computed(() => {
-  if (gameStore.opponentDeclinedRematch) {
-    return t(`${prefix}.opponentLeft`);
+  if (gameStore.otherPlayerDeclinedRematch) {
+    return t(`${prefix}.${hasOneOpponent.value ? 'opponentLeft' : 'playerLeft'}`);
   }
 
   if (gameStore.iWantRematch) {
-    return t(`${prefix}.waitingForOpponent`);
+    return t(`${prefix}.${hasOneOpponent.value ? 'waitingForOpponent' : 'waitingForPlayers'}`);
   }
 
   if (!isRanked.value) {

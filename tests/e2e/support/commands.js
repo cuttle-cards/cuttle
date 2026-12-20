@@ -216,16 +216,16 @@ Cypress.Commands.add('setupGameAsSpectator', (isRanked = false, gameIdAlias = 'g
  * in seat order. The test's socket ends setup logged in as playerTwo: before an opponent moves, log
  * it in as them with cy.recoverSessionOpponent()
  * @param pNum: 0 | 1 | 2 - the seat the page plays in
+ * @param opponents: userFixture[] - optionally, the two opponents to seat instead
  */
-Cypress.Commands.add('setupThreePlayerGame', (pNum) => {
+Cypress.Commands.add('setupThreePlayerGame', (pNum, opponents = [ playerOne, playerTwo ]) => {
   cy.wipeDatabase();
   cy.visit('/');
   cy.signupPlayer(myUser);
-  cy.signupOpponent(playerOne);
-  cy.signupOpponent(playerTwo);
+  opponents.forEach((opponent) => cy.signupOpponent(opponent));
   cy.createGameOpponent('Test Game', false, 3).then(({ gameId }) => {
     cy.wrap(gameId).as('gameId');
-    threePlayerSeats(pNum).forEach((user, seat) => {
+    threePlayerSeats(pNum, opponents).forEach((user, seat) => {
       if (seat === pNum) {
         cy.window()
           .its('cuttle.gameStore')
@@ -238,12 +238,9 @@ Cypress.Commands.add('setupThreePlayerGame', (pNum) => {
       cy.readyOpponent(gameId);
     });
     cy.get('[data-cy=ready-button]').click();
-    // Read the deal from the store rather than a board, so setup holds whichever board is showing.
     // Every seat is dealt 5 in a three-player game
     cy.get('[data-cy=three-player-game-view]').should('exist');
-    cy.window()
-      .its('cuttle.gameStore.player.hand')
-      .should('have.length', 5);
+    cy.get('[data-player-hand-card]').should('have.length', 5);
   });
   cy.log(`Finished setting up three-player game as p${pNum}`);
 });
@@ -860,16 +857,6 @@ Cypress.Commands.add('loadGameFixture', (pNum, fixture, gameId = null) => {
     .then(async (gameIdFromStore) => {
       await cy.makeSocketRequest(`game/${gameIdFromStore}`, 'game-state',  fixture );
       const playerHandLength = fixture[`p${pNum}Hand`].length;
-      // A three-player fixture waits on the store, since the three-player board is still a
-      // placeholder (4a-3); a two-player one waits for the board to draw the hand
-      if (fixture.p2Hand) {
-        cy.window()
-          .its('cuttle.gameStore')
-          .invoke('playerAt', pNum)
-          .its('hand')
-          .should('have.length', playerHandLength);
-        return;
-      }
       cy.get('[data-player-hand-card]').should('have.length', playerHandLength);
       return;
     });

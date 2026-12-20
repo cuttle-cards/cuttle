@@ -100,6 +100,7 @@ export const useGameStore = defineStore('game', () => {
   const p2Ready = ref(false);
   const p0Rematch = ref(null);
   const p1Rematch = ref(null);
+  const p2Rematch = ref(null);
   const rematchGameId = ref(null);
   const phase = ref(null);
   const passes = ref(0);
@@ -185,13 +186,18 @@ export const useGameStore = defineStore('game', () => {
     return pointsToWin(kingCount(playerAt(pNum)));
   }
 
+  // Whether pNum names one of this game's seats, filled or not. Spectators pick their seat with it
+  function isValidSeat(pNum) {
+    return Number.isInteger(pNum) && pNum >= 0 && pNum < seatCount.value;
+  }
+
   const myPNum = computed(() => {
     const userPNum = players.value.find(({ username }) => username === authStore.username)?.pNum ?? -1;
 
     if (gameHistoryStore.isSpectating) {
       const queryPNum = Number(route.query.pNum);
-      // If valid pNum, return
-      if (queryPNum === 0 || queryPNum === 1) {
+      // A spectator watches from the seat the URL names, if the game has it
+      if (isValidSeat(queryPNum)) {
         return queryPNum;
       }
 
@@ -232,6 +238,21 @@ export const useGameStore = defineStore('game', () => {
   const allPlayersReady = computed(() =>
     Array.from({ length: seatCount.value }, (_, pNum) => pNum).every((pNum) => isReady(pNum)),
   );
+  // Each seat's answer to a rematch, by pNum: true to play again, false to leave, null until they answer
+  const rematchAnswers = [ p0Rematch, p1Rematch, p2Rematch ];
+  function rematchOf(pNum) {
+    return rematchAnswers[pNum]?.value ?? null;
+  }
+  // Sets every seat's rematch answer at once, e.g. when the server starts the rematch
+  function setEveryRematch(rematch) {
+    rematchAnswers.forEach((answer) => {
+      answer.value = rematch;
+    });
+  }
+  const seatPNums = computed(() => Array.from({ length: seatCount.value }, (_, pNum) => pNum));
+  // A rematch starts only once every seat accepts, and is off once any seat declines
+  const everyoneWantsRematch = computed(() => seatPNums.value.every((pNum) => rematchOf(pNum) === true));
+  const someoneDeclinedRematch = computed(() => seatPNums.value.some((pNum) => rematchOf(pNum) === false));
   const playerWins = computed(() => gameIsOver.value && winnerPNum.value === myPNum.value);
   const resolvingSeven = computed(() => phase.value === GamePhase.RESOLVING_SEVEN);
   const showingSevenReveal = ref(false);
@@ -271,19 +292,11 @@ export const useGameStore = defineStore('game', () => {
     if (myPNum.value === null) {
       return false;
     }
-    const key = myPNum.value === 0 ? p0Rematch : p1Rematch;
-    return key.value;
+    return rematchOf(myPNum.value);
   });
-  const opponentWantsRematch = computed(() => {
-    if (myPNum.value === null) {
-      return false;
-    }
-    const key = myPNum.value === 0 ? p1Rematch : p0Rematch;
-    return key.value;
-  });
-  const opponentDeclinedRematch = computed(() => opponentWantsRematch.value === false);
-  const someoneDeclinedRematch = computed(
-    () => iWantRematch.value === false || opponentDeclinedRematch.value,
+  // Whether any other player has left rather than rematch, which ends the rematch for you too
+  const otherPlayerDeclinedRematch = computed(() =>
+    seatPNums.value.some((pNum) => pNum !== myPNum.value && rematchOf(pNum) === false),
   );
   // Counter priority passes clockwise, which the server works out from the stack and the last mover
   const waitingForOpponentToCounter = computed(() => {
@@ -293,6 +306,18 @@ export const useGameStore = defineStore('game', () => {
   const myTurnToCounter = computed(() => {
     const counteringPhase = phase.value === GamePhase.COUNTERING;
     return counteringPhase && activePlayerPNum.value !== null && activePlayerPNum.value === myPNum.value;
+  });
+  /**
+   * Whether whoever may counter now is the last in line, so that passing resolves the one-off rather
+   * than declining it to the next player. Mirrors counterPriority in utils/variants: candidates are
+   * asked clockwise from whoever played the top of the stack, who is never asked, so the holder is
+   * last when the next seat clockwise is that player. Always true at two players
+   */
+  const lastInLineToCounter = computed(() => {
+    if (activePlayerPNum.value === null) {
+      return false;
+    }
+    return (activePlayerPNum.value + 1) % seatCount.value === stackTopPNum.value;
   });
   const waitingForOpponentToPickFromScrap = computed(
     () => phase.value === GamePhase.RESOLVING_THREE && !isPlayersTurn.value,
@@ -313,12 +338,20 @@ export const useGameStore = defineStore('game', () => {
         return false;
     }
   });
-  // A four's victim reveals three cards on the four player's turn...
+  // A four's victim reveals three cards on the four player's turn. The server makes the victim the
+  // active player, so everyone else waits: the four's player and, at three players, the bystander,
+  // whose turn it isn't either but whose hand the four never touched...
   const revealingForFour = computed(
-    () => phase.value === GamePhase.RESOLVING_FOUR_REVEAL && !isPlayersTurn.value,
+    () =>
+      phase.value === GamePhase.RESOLVING_FOUR_REVEAL &&
+      activePlayerPNum.value !== null &&
+      activePlayerPNum.value === myPNum.value,
   );
   const waitingForOpponentToRevealForFour = computed(
-    () => phase.value === GamePhase.RESOLVING_FOUR_REVEAL && isPlayersTurn.value,
+    () =>
+      phase.value === GamePhase.RESOLVING_FOUR_REVEAL &&
+      activePlayerPNum.value !== null &&
+      activePlayerPNum.value !== myPNum.value,
   );
   // ...then the four's player chooses two of them for the victim to discard
   const choosingFourDiscards = computed(
@@ -407,8 +440,9 @@ export const useGameStore = defineStore('game', () => {
   function updateGameMetadata(newGame) {
     log.value = cloneDeep(newGame.log) ?? log.value;
     spectatingUsers.value = newGame.spectatingUsers ?? spectatingUsers.value;
-    p0Rematch.value = newGame.p0Rematch ?? null;
-    p1Rematch.value = newGame.p1Rematch ?? null;
+    rematchAnswers.forEach((answer, pNum) => {
+      answer.value = newGame[`p${pNum}Rematch`] ?? null;
+    });
     rematchGameId.value = newGame.rematchGame ?? null;
     status.value = newGame.status ?? GameStatus.ARCHIVED;
     gameHistoryStore.gameStates = newGame.gameStates ?? [];
@@ -438,8 +472,7 @@ export const useGameStore = defineStore('game', () => {
     p1Ready.value = false;
     p2Ready.value = false;
     gameRuleSet.value = null;
-    p0Rematch.value = null;
-    p1Rematch.value = null;
+    setEveryRematch(null);
     rematchGameId.value = null;
     phase.value = null;
     passes.value = 0;
@@ -491,10 +524,8 @@ export const useGameStore = defineStore('game', () => {
     currentMatch.value = cm;
   }
   function setRematch({ pNum: p, rematch }) {
-    if (p === 0) {
-      p0Rematch.value = rematch;
-    } else {
-      p1Rematch.value = rematch;
+    if (rematchAnswers[p]) {
+      rematchAnswers[p].value = rematch;
     }
   }
   async function processScuttle({ game, playedCard, targetCard, playedBy }) {
@@ -751,6 +782,7 @@ export const useGameStore = defineStore('game', () => {
       case 'targetedOneOff':
       case 'jack':
       case 'counter':
+      case 'declineCounter':
       case 'resolve':
       case 'resolveThree':
       case 'resolveFour':
@@ -992,6 +1024,11 @@ export const useGameStore = defineStore('game', () => {
     const moveType = MoveType.COUNTER;
     await makeSocketRequest('counter', { moveType, cardId: twoId });
   }
+  // Passes the chance to counter to the next in line. Only someone before the last in line may decline
+  async function requestDeclineCounter() {
+    const moveType = MoveType.DECLINE_COUNTER;
+    await makeSocketRequest('declineCounter', { moveType });
+  }
   async function requestPlayPointsSeven({ cardId, index }) {
     await makeSocketRequest('seven/points', { moveType: MoveType.SEVEN_POINTS, cardId, index });
   }
@@ -1064,6 +1101,7 @@ export const useGameStore = defineStore('game', () => {
     p2Ready,
     p0Rematch,
     p1Rematch,
+    p2Rematch,
     rematchGameId,
     phase,
     passes,
@@ -1103,6 +1141,7 @@ export const useGameStore = defineStore('game', () => {
     playerQueenCount,
     playerUsername,
     seatCount,
+    isValidSeat,
     playerAt,
     pointTotalOf,
     queenCountOf,
@@ -1110,6 +1149,8 @@ export const useGameStore = defineStore('game', () => {
     opponents,
     isReady,
     allPlayersReady,
+    rematchOf,
+    everyoneWantsRematch,
     playerWins,
     resolvingSeven,
     showingSevenReveal,
@@ -1124,11 +1165,11 @@ export const useGameStore = defineStore('game', () => {
     hasJackTargets,
     hasGlassesEight,
     iWantRematch,
-    opponentWantsRematch,
-    opponentDeclinedRematch,
+    otherPlayerDeclinedRematch,
     someoneDeclinedRematch,
     waitingForOpponentToCounter,
     myTurnToCounter,
+    lastInLineToCounter,
     waitingForOpponentToPickFromScrap,
     pickingFromScrap,
     showResolveFour,
@@ -1155,6 +1196,7 @@ export const useGameStore = defineStore('game', () => {
     playerLeft,
     setGameOver,
     setRematch,
+    setEveryRematch,
     processScuttle,
     processNines,
     processThrees,
@@ -1187,6 +1229,7 @@ export const useGameStore = defineStore('game', () => {
     requestResolveThree,
     requestResolveFive,
     requestCounter,
+    requestDeclineCounter,
     requestPlayPointsSeven,
     requestScuttleSeven,
     requestPlayJackSeven,

@@ -2,6 +2,8 @@ import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import STANDARD_RULES from '../../../utils/variants/standard.json';
 import CUTTHROAT_RULES from '../../../utils/variants/cutthroat.json';
+import GamePhase from '../../../utils/GamePhase.json';
+import GameStatus from '../../../utils/GameStatus.json';
 
 const auth = vi.hoisted(() => ({ username: 'p0' }));
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }));
@@ -173,6 +175,97 @@ describe('Game store seats', () => {
     });
   });
 
+  describe('A Four\'s reveal', () => {
+    // p0 Foured p1, whose hand was big enough to reveal from. The server makes the victim active
+    const revealing = (overrides = {}) => threePlayerGame({
+      turn: 0,
+      phase: GamePhase.RESOLVING_FOUR_REVEAL,
+      activePlayerPNum: 1,
+      oneOff: card(40, 4, 0),
+      oneOffTargetPNum: 1,
+      ...overrides,
+    });
+
+    it('Asks only the victim to reveal, and has the caster and the bystander wait', () => {
+      const expected = {
+        p0: { revealing: false, waiting: true },
+        p1: { revealing: true, waiting: false },
+        // The bystander's turn it isn't either, but the Four never touched their hand
+        p2: { revealing: false, waiting: true },
+      };
+      Object.entries(expected).forEach(([ username, { revealing: isRevealing, waiting } ]) => {
+        auth.username = username;
+        setActivePinia(createPinia());
+        store = useGameStore();
+        store.updateGame(revealing());
+        expect(store.revealingForFour, username).toBe(isRevealing);
+        expect(store.waitingForOpponentToRevealForFour, username).toBe(waiting);
+      });
+    });
+
+    it('Asks the one opponent at two players, as before', () => {
+      auth.username = 'p1';
+      store.updateGame({ ...twoPlayerGame(), phase: GamePhase.RESOLVING_FOUR_REVEAL, activePlayerPNum: 1 });
+      expect(store.revealingForFour).toBe(true);
+      expect(store.waitingForOpponentToRevealForFour).toBe(false);
+    });
+
+    it('Asks no one while no one may act', () => {
+      store.updateGame(revealing({ activePlayerPNum: null }));
+      expect(store.revealingForFour).toBe(false);
+      expect(store.waitingForOpponentToRevealForFour).toBe(false);
+    });
+  });
+
+  describe('Counter priority', () => {
+    const two = (id, owner) => ({ ...card(id, 2, 0), owner });
+    // A pending one-off cast by p0, with whoever may counter now and the Twos played so far
+    const countering = (activePlayerPNum, twos = []) => threePlayerGame({
+      turn: 0,
+      activePlayerPNum,
+      oneOff: card(90, 9, 0),
+      twos,
+    });
+
+    it('Is last in line only when the next seat clockwise played the top of the stack', () => {
+      // End of round: p0 casts, p1 is asked first, then p2, the last in line
+      store.updateGame(countering(1));
+      expect(store.lastInLineToCounter).toBe(false);
+      store.updateGame(countering(2));
+      expect(store.lastInLineToCounter).toBe(true);
+    });
+
+    it('Starts a new round after each counter, from the seat after the counter\'s player', () => {
+      // Re-open: p2 counters, so p0 is asked first, then p1, the last in line
+      store.updateGame(countering(0, [ two(20, 2) ]));
+      expect(store.lastInLineToCounter).toBe(false);
+      store.updateGame(countering(1, [ two(20, 2) ]));
+      expect(store.lastInLineToCounter).toBe(true);
+    });
+
+    it('Always makes the one opponent the last in line at two players', () => {
+      store.updateGame({ ...twoPlayerGame(), activePlayerPNum: 1, oneOff: card(90, 9, 0), twos: [] });
+      expect(store.lastInLineToCounter).toBe(true);
+      store.updateGame({ ...twoPlayerGame(), activePlayerPNum: 0, oneOff: card(90, 9, 0), twos: [ two(20, 1) ] });
+      expect(store.lastInLineToCounter).toBe(true);
+    });
+
+    it('Is nobody\'s while no one may act', () => {
+      store.updateGame(countering(null));
+      expect(store.lastInLineToCounter).toBe(false);
+    });
+
+    it('Sends a decline as a move', async () => {
+      store.updateGame({ ...countering(1), id: 7 });
+      socket.request.mockImplementationOnce((_request, respond) => respond(null, { statusCode: 200, body: {} }));
+      await store.requestDeclineCounter();
+      expect(socket.request).toHaveBeenLastCalledWith(
+        { method: 'POST', url: '/api/game/7/move', data: { moveType: 'declineCounter' } },
+        expect.any(Function),
+      );
+    });
+  });
+
   describe('Rule set', () => {
     it('Reads the goals and hand limit from the rule set the game carries', () => {
       store.updateGame(threePlayerGame());
@@ -276,5 +369,92 @@ describe('Game store seats', () => {
       store.updateReady(2);
       expect(store.allPlayersReady).toBe(true);
     });
+  });
+
+  describe('Rematch', () => {
+    it('Reads every seat\'s answer from the payload', () => {
+      store.updateGame(threePlayerGame({ p0Rematch: true, p1Rematch: null, p2Rematch: false }));
+
+      expect([ 0, 1, 2 ].map((pNum) => store.rematchOf(pNum))).toEqual([ true, null, false ]);
+    });
+
+    it('Rematches only once every seat accepts', () => {
+      store.updateGame(threePlayerGame({ p0Rematch: true, p1Rematch: true }));
+      expect(store.everyoneWantsRematch).toBe(false);
+
+      store.setRematch({ pNum: 2, rematch: true });
+      expect(store.everyoneWantsRematch).toBe(true);
+      expect(store.someoneDeclinedRematch).toBe(false);
+    });
+
+    it('Tells you when the third seat declines, even with the second seat accepting', () => {
+      store.updateGame(threePlayerGame({ p0Rematch: true, p1Rematch: true }));
+      store.setRematch({ pNum: 2, rematch: false });
+
+      expect(store.iWantRematch).toBe(true);
+      expect(store.otherPlayerDeclinedRematch).toBe(true);
+      expect(store.someoneDeclinedRematch).toBe(true);
+    });
+
+    it('Does not count your own decline as another player\'s', () => {
+      auth.username = 'p2';
+      store.updateGame(threePlayerGame({ p2Rematch: false }));
+
+      expect(store.iWantRematch).toBe(false);
+      expect(store.otherPlayerDeclinedRematch).toBe(false);
+      expect(store.someoneDeclinedRematch).toBe(true);
+    });
+
+    it('Sets and clears every seat at once', () => {
+      store.updateGame(threePlayerGame());
+      store.setEveryRematch(true);
+      expect(store.everyoneWantsRematch).toBe(true);
+
+      store.setEveryRematch(null);
+      expect([ store.p0Rematch, store.p1Rematch, store.p2Rematch ]).toEqual([ null, null, null ]);
+    });
+
+    it('Needs only both seats at two players', () => {
+      store.updateGame({ ...twoPlayerGame(), p0Rematch: true, p1Rematch: true });
+
+      expect(store.everyoneWantsRematch).toBe(true);
+    });
+  });
+});
+
+describe('Spectating from a seat', () => {
+  // The mocked route isn't reactive, so each case reads the seat from a fresh store
+  function spectatedSeat(game, pNum, { username = 'spectator', status = GameStatus.STARTED } = {}) {
+    auth.username = username;
+    gameHistory.isSpectating = true;
+    route.query = pNum === undefined ? {} : { pNum };
+    setActivePinia(createPinia());
+    const store = useGameStore();
+    store.updateGame({ ...game, status });
+    return store.myPNum;
+  }
+
+  afterEach(() => {
+    gameHistory.isSpectating = false;
+    route.query = {};
+  });
+
+  it('Watches from any of the three seats', () => {
+    [ 0, 1, 2 ].forEach((pNum) => {
+      expect(spectatedSeat(threePlayerGame(), String(pNum))).toBe(pNum);
+    });
+  });
+
+  it('Falls back to the first seat for a seat the game does not have', () => {
+    [ '3', '-1', '1.5', 'abc', undefined ].forEach((pNum) => {
+      expect(spectatedSeat(threePlayerGame(), pNum)).toBe(0);
+    });
+    expect(spectatedSeat(twoPlayerGame(), '2')).toBe(0);
+  });
+
+  it('Shows a player rewatching their own finished game from their seat', () => {
+    const rewatch = { username: 'p2', status: GameStatus.FINISHED };
+    expect(spectatedSeat(threePlayerGame(), undefined, rewatch)).toBe(2);
+    expect(spectatedSeat(threePlayerGame(), '3', rewatch)).toBe(2);
   });
 });

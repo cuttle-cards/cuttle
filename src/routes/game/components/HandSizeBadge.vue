@@ -1,7 +1,7 @@
 <template>
   <div
     class="hand-size-badge"
-    :class="{ 'at-limit': isAtLimit }"
+    :class="[ `variant-${variant}`, { 'at-limit': isAtLimit } ]"
     role="status"
     data-cy="hand-size-badge"
     :aria-label="t('game.handSize', { handSize, handLimit })"
@@ -16,10 +16,23 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useGameStore } from '@/stores/game';
 
+const props = defineProps({
+  // Whose hand to count: yours unless given, as on an opponent's strip
+  count: {
+    type: Number,
+    default: null,
+  },
+  // 'dark' for your own hand; 'light' stands out on the darker background of an opponent's strip
+  variant: {
+    type: String,
+    default: 'dark',
+  },
+});
+
 const { t } = useI18n();
 const gameStore = useGameStore();
 
-const handSize = computed(() => gameStore.player.hand.length);
+const handSize = computed(() => props.count ?? gameStore.player.hand.length);
 const handLimit = computed(() => gameStore.handLimit);
 const isAtLimit = computed(() => handSize.value >= handLimit.value);
 </script>
@@ -40,6 +53,12 @@ const isAtLimit = computed(() => handSize.value >= handLimit.value);
   font-weight: bold;
   pointer-events: none;
   z-index: 1;
+
+  &.variant-light {
+    border-color: rgb(var(--v-theme-base-light));
+    background: rgb(var(--v-theme-base-light));
+    color: rgb(var(--v-theme-base-dark));
+  }
 
   &.at-limit {
     background: rgb(var(--v-theme-forfeit));

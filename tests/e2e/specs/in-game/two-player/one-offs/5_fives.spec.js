@@ -9,11 +9,30 @@ describe('FIVES', () => {
     });
 
     describe('Legal FIVES', () => {
+      it('Marks known cards when discarding to the hand limit', () => {
+        cy.loadGameFixture(0, {
+          p0Hand: [ Card.FIVE_OF_CLUBS, Card.FIVE_OF_SPADES, Card.ACE_OF_DIAMONDS, Card.EIGHT_OF_CLUBS,
+            Card.TEN_OF_CLUBS, Card.TWO_OF_CLUBS, Card.THREE_OF_HEARTS, Card.FOUR_OF_HEARTS ],
+          p0Points: [],
+          p0FaceCards: [],
+          p1Hand: [],
+          p1Points: [],
+          p1FaceCards: [],
+          revealedCards: [ Card.ACE_OF_DIAMONDS ],
+        });
+        cy.playOneOffAndResolveAsPlayer(Card.FIVE_OF_CLUBS);
+        cy.get('[data-discard-card=5-3]').click();
+        cy.get('[data-cy=submit-five-dialog]').click();
+        cy.get('#discard-to-hand-limit-dialog').should('be.visible');
+        cy.get('[data-discard-hand-limit-card=1-1] [data-revealed-icon]').should('exist');
+        cy.get('[data-discard-hand-limit-card=8-0] [data-revealed-icon]').should('not.exist');
+      });
       it('Plays a 5 to discard 1 card, and draw 3', () => {
         // Setup
         cy.loadGameFixture(0, {
           // Player is P0
           p0Hand: [ Card.ACE_OF_CLUBS, Card.FIVE_OF_SPADES, Card.FIVE_OF_HEARTS ],
+          revealedCards: [ Card.ACE_OF_CLUBS ],
           p0Points: [ Card.TEN_OF_SPADES, Card.ACE_OF_SPADES ],
           p0FaceCards: [ Card.KING_OF_SPADES ],
           // Opponent is P1
@@ -28,6 +47,8 @@ describe('FIVES', () => {
         cy.playOneOffAndResolveAsPlayer(Card.FIVE_OF_SPADES);
         cy.get('[data-cy=history-log]').should('contain', `The 5♠️ one-off resolves; ${myUser.username} must discard 1 card, and will draw up to 3.`);
         cy.get('[data-cy=five-discard-dialog]').should('be.visible');
+        cy.get('[data-discard-card=1-0] [data-revealed-icon]').should('exist');
+        cy.get('[data-discard-card=5-2] [data-revealed-icon]').should('not.exist');
         cy.get('[data-discard-card=1-0]').click();
         cy.get('[data-cy=submit-five-dialog]').click();
 
