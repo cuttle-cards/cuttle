@@ -166,8 +166,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
       ) {
         return;
       }
-      gameStore.p0Rematch = true;
-      gameStore.p1Rematch = true;
+      gameStore.setEveryRematch(true);
       gameStore.rematchGameId = evData.gameId;
       // stop early if spectating and haven't yet chosen to continue spectating
       if (gameHistoryStore.isSpectating && !gameStore.iWantToContinueSpectating) {
@@ -194,8 +193,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
       router.replace(route);
 
       gameStore.iWantToContinueSpectating = false;
-      gameStore.p0Rematch = null;
-      gameStore.p1Rematch = null;
+      gameStore.setEveryRematch(null);
       break;
     }
     case SocketEvent.SPECTATOR_LEFT:

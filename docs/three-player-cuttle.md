@@ -1262,24 +1262,37 @@ Takes over 4b's scope. The two-player dialog and its `data-cy` contract stay as 
 - **Store.** `p2Rematch` joins `p0Rematch`/`p1Rematch`, and setting, updating and clearing them loop
   over the seats. `rematchOf(pNum)` reads one seat; `iWantRematch` reads `myPNum`'s;
   `someoneDeclinedRematch` is any seat declining and `everyoneWantsRematch` every seat accepting.
-  `opponentWantsRematch`/`opponentDeclinedRematch` leave the store for the two-player dialog, like
-  4a-1's other single-opponent getters. `inGameEvents.js` sets and clears every seat's flag on
-  `newGameForRematch`, and a spectator's Continue waits on `everyoneWantsRematch`.
-- **Rematch indicators.** One `PlayerReadyIndicator` per player at three seats.
+  `opponentWantsRematch`/`opponentDeclinedRematch` leave the store: the dialog reads each seat
+  through `rematchOf`, and `otherPlayerDeclinedRematch` (any seat but yours declining) replaces the
+  latter. `inGameEvents.js` sets and clears every seat's flag on `newGameForRematch` through
+  `setEveryRematch`, and a spectator's Continue waits on `everyoneWantsRematch`.
+- **The dialog's players.** `playerData.js`'s `WhichPlayer` enum gives way to
+  `useGameOverPlayers()`: `seriesPlayers` in the first game's seating, and `dialogPlayers` left to
+  right (you, then your opponents clockwise; a spectator sees the series order). At two players
+  this is the same left and right as before.
+- **Rematch indicators.** One `PlayerReadyIndicator` per player. Two-player keeps
+  `my-`/`opponent-rematch-indicator`; three-player ones are `p<pNum>-rematch-indicator`.
 - **Score counter (decided).** W–L–D can't say which opponent won at three players, so a
   three-player series shows each player's wins, in first-game seating order, then draws, the same
-  order as the series name. Two-player keeps W–L–D (P1–P2–D when spectating).
-- **Headings and banner.** The spectator heading names the winner rather than choosing `p1Wins`/
-  `p2Wins` by first-game p0, and "opponent left" reads "a player left" at three seats. New text
-  ships in all five locales.
+  order as the series name: "You" and each opponent's username for a player, P1–P3 for a spectator
+  (`match-score-counter-player-<index>`). Two-player keeps W–L–D (P1–P2–D when spectating).
+- **Headings and banner.** The spectator heading picks `p<n>Wins` from the winner's first-game
+  seat, so it gains one key, `p3Wins`, in all five locales; two-player headings are unchanged. At
+  three seats a player's banner reuses the spectator's existing "Player left" and "Waiting for
+  Players" text instead of "Opponent left" and "Waiting for Opponent".
 - **Match-over is two-player only.** Three-player games can't be ranked (2a), so match-over,
   `MatchWonOrLostIndicator` and `wonMatch` never show at three seats and stay as they are.
-- **`MatchGameSelector.resolvePNum`** finds the viewed player in p2's seat too.
+- **`MatchGameSelector.resolvePNum`** finds the viewed player in p2's seat too. The spectator's
+  board can't show seat 2 until 4h widens the `pNum` checks, so until then it falls back to seat 0
+  (see [4h](#4h-spectate-from-any-seat)).
 
 **Acceptance criteria:** three players accept and all move to a game with the seats rotated by one,
 each seeing only their own hand; two accepting does not start it; any player declining shows the
 others that a player left; a spectator follows the rematch; the three-player score counter shows
 each player's wins in first-game order, then draws; two-player rematch is unchanged.
+
+**Built.** Covered by `tests/e2e/specs/in-game/three-player/rematch.spec.js` and the rematch cases
+in `tests/unit/specs/game-store-seats.spec.js`.
 
 ### Phase 3 — three-player rules
 
@@ -2048,15 +2061,26 @@ responses.
 #### 4h. Spectate from any seat
 
 Found while planning 4a. Spectating picks a perspective with `?pNum`, and both the router
-(`router.js:114-115`) and the store's `myPNum` (`src/stores/game.js:163`) accept only 0 or 1. Allow
-any seat of the game, and let a spectator switch between seats. The spectator payload already holds
-every player (1f), so this is client-only.
+(`setupSpectate`, `router.js:114-115`) and the store's `myPNum` (`src/stores/game.js`, the
+`queryPNum` check) accept only 0 or 1. Allow any seat of the game, checked against its seat count,
+and let a spectator switch between seats. The spectator payload already holds every player (1f), so
+this is client-only.
+
+**Following a player across a match.** Found in review of 2d. When a spectator moves between the
+games of a match, `MatchGameSelector.resolvePNum` keeps the same player in view by finding the seat
+they hold in the target game, and since 2d that can be p2: rematch rotates every player through
+each seat. The selector writes `pNum=2`, but both checks above reject it, so the board falls back to
+seat 0 and shows someone else, and reloading that URL is rewritten the same way. Before 2d the
+selector couldn't find p2's player at all and kept the old pNum, which was just as wrong, so this
+is not a regression. 4h fixes it with the two checks, and covers it with a test.
 
 **Not needed for the first release:** a spectator can already watch a three-player game from p0's
 or p1's seat once 4a-3 ships. Lands after it.
 
 **Acceptance criteria:** a spectator can watch a three-player game from each of the three seats,
-and an out-of-range `pNum` falls back as it does today.
+and an out-of-range `pNum` falls back as it does today; a spectator watching one player in a
+three-player match stays on that player when moving to a game of the match in which they sit in p2,
+including after reloading that game's URL.
 
 **Depends on:** 4a-3.
 

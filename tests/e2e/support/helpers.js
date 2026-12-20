@@ -743,11 +743,12 @@ export function assertStalemate(score = null) {
  * and playerOne then playerTwo in the other seats, lowest first. To act as an opponent, log the
  * test's socket in as them with cy.recoverSessionOpponent(threePlayerSeats(pNum)[opponentPNum])
  * @param pNum: 0 | 1 | 2 - the seat the page plays in
+ * @param opponents: userFixture[] - the two opponents, in the order they take the other seats
  * @returns userFixture[] indexed by pNum
  */
-export function threePlayerSeats(pNum) {
-  const opponents = [ playerOne, playerTwo ];
-  return [ 0, 1, 2 ].map((seat) => (seat === pNum ? myUser : opponents.shift()));
+export function threePlayerSeats(pNum, opponents = [ playerOne, playerTwo ]) {
+  const remaining = [ ...opponents ];
+  return [ 0, 1, 2 ].map((seat) => (seat === pNum ? myUser : remaining.shift()));
 }
 
 export function setupGameBetweenTwoUnseenPlayers(gameName, isRanked = false) {
