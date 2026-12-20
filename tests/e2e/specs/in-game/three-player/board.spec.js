@@ -177,7 +177,8 @@ describe('Three-player board', () => {
     assertSpectatingFrom(0);
   });
 
-  it('Keeps a link\'s seat when the spectator has to log in first', () => {
+  // Opens a link to a started three-player game while logged out, then logs in as the spectator
+  function spectateAfterLoggingIn(query) {
     cy.wipeDatabase();
     cy.visit('/');
     // The page's user exists but the page is logged out
@@ -191,7 +192,7 @@ describe('Three-player board', () => {
         cy.subscribeOpponent(gameId);
         cy.readyOpponent(gameId);
       });
-      cy.visit(`/spectate/${gameId}?pNum=2`);
+      cy.visit(`/spectate/${gameId}${query}`);
     });
 
     cy.get('#reauthenticate-dialog').should('be.visible');
@@ -202,7 +203,17 @@ describe('Three-player board', () => {
     cy.get('[data-cy=login]').click();
 
     cy.get('[data-cy=three-player-game-view]').should('be.visible');
+  }
+
+  it('Keeps a link\'s seat when the spectator has to log in first', () => {
+    spectateAfterLoggingIn('?pNum=2');
     assertSpectatingFrom(2);
+  });
+
+  it('Opens a game in progress at its latest state after logging in, when the link names no state', () => {
+    spectateAfterLoggingIn('');
+    cy.url().should('match', /[?&]gameStateIndex=-1(&|$)/);
+    assertSpectatingFrom(0);
   });
 
   it('Switches the spectator\'s seat when the url\'s pNum changes', () => {
