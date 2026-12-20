@@ -177,6 +177,34 @@ describe('Three-player board', () => {
     assertSpectatingFrom(0);
   });
 
+  it('Keeps a link\'s seat when the spectator has to log in first', () => {
+    cy.wipeDatabase();
+    cy.visit('/');
+    // The page's user exists but the page is logged out
+    cy.signupOpponent(myUser);
+    cy.signupOpponent(playerOne);
+    cy.createGameOpponent('Test Game', false, 3).then(({ gameId }) => {
+      spectatedSeats.forEach((user, seat) => {
+        if (seat > 0) {
+          cy.signupOpponent(user);
+        }
+        cy.subscribeOpponent(gameId);
+        cy.readyOpponent(gameId);
+      });
+      cy.visit(`/spectate/${gameId}?pNum=2`);
+    });
+
+    cy.get('#reauthenticate-dialog').should('be.visible');
+    cy.get('[data-cy=username]').click()
+      .type(myUser.username);
+    cy.get('[data-cy=password]').click()
+      .type(myUser.password);
+    cy.get('[data-cy=login]').click();
+
+    cy.get('[data-cy=three-player-game-view]').should('be.visible');
+    assertSpectatingFrom(2);
+  });
+
   it('Switches the spectator\'s seat when the url\'s pNum changes', () => {
     spectateThreePlayerGame(0);
     assertSpectatingFrom(0);

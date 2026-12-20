@@ -114,6 +114,12 @@ export const setupSpectate = async (to) => {
   try {
     await gameStore.requestSpectate(gameId, gameStateIndex, to);
 
+    // A 401 leaves the store empty and shows the ReauthenticateDialog, which reloads the game in
+    // place. Correcting the query from the empty store would lose the link's seat and state
+    if (authStore.mustReauthenticate) {
+      return;
+    }
+
     // Checked once the game has loaded, since which seats are valid depends on its seat count
     const isValidPNum = gameStore.isValidSeat(Number(to.query.pNum));
     const updatedQuery = { ...to.query };
