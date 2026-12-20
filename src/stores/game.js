@@ -72,6 +72,9 @@ class GameCard {
     this.owner = card.owner;
     // Both players have seen this card, so it shows face up in a hidden hand or on the deck
     this.isRevealed = card.isRevealed;
+    // The pNums of the players who have privately seen this card, through Glasses. Only sent for your
+    // own hand (every hand for a spectator), and never at two players
+    this.knownBy = card.knownBy;
     this.name = str_rank + str_suit;
     this.attachments = card.attachments?.map((attachment) => createGameCard(attachment));
   }

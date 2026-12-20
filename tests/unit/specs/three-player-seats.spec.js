@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { SeatRole, SEAT_COLORS, seatRole, seatColor, kingCount } from '@/routes/game/three-player/seats';
+import {
+  SeatRole,
+  SEAT_COLORS,
+  seatRole,
+  seatColor,
+  kingCount,
+  initialOf,
+  knownByMark,
+  hasGlasses,
+} from '@/routes/game/three-player/seats';
 
 describe('Three-player seats', () => {
   describe('seatRole', () => {
@@ -33,6 +42,64 @@ describe('Three-player seats', () => {
 
     it('is zero for a missing player', () => {
       expect(kingCount(null)).toBe(0);
+    });
+  });
+
+  describe('initialOf', () => {
+    it('capitalises the first letter of the username', () => {
+      expect(initialOf('ben')).toBe('B');
+      expect(initialOf('Ана')).toBe('А');
+    });
+
+    it('falls back to a question mark without a username', () => {
+      expect(initialOf('')).toBe('?');
+      expect(initialOf(undefined)).toBe('?');
+    });
+  });
+
+  describe('knownByMark', () => {
+    const usernameOf = (pNum) => [ 'ana', 'ben', 'cy' ][pNum];
+
+    it('marks a card with the player who knows it, in their colour from the viewer\'s seat', () => {
+      expect(knownByMark({ knownBy: [ 2 ] }, 0, 3, usernameOf)).toEqual({
+        pNum: 2,
+        initial: 'C',
+        color: SEAT_COLORS[SeatRole.PREV],
+        name: 'cy',
+      });
+      // The same player is the next seat from seat 1
+      expect(knownByMark({ knownBy: [ 2 ] }, 1, 3, usernameOf).color).toBe(SEAT_COLORS[SeatRole.NEXT]);
+    });
+
+    it('colours a mark for the watched seat itself pink, as a spectator sees an opponent\'s card', () => {
+      expect(knownByMark({ knownBy: [ 0 ] }, 0, 3, usernameOf).color).toBe(SEAT_COLORS[SeatRole.YOU]);
+    });
+
+    it('gives no mark to a card nobody privately knows', () => {
+      expect(knownByMark({}, 0, 3, usernameOf)).toBeNull();
+      expect(knownByMark({ knownBy: [] }, 0, 3, usernameOf)).toBeNull();
+      expect(knownByMark(null, 0, 3, usernameOf)).toBeNull();
+    });
+
+    it('leaves a card everyone knows to the eye', () => {
+      expect(knownByMark({ knownBy: [ 1 ], isRevealed: true }, 0, 3, usernameOf)).toBeNull();
+    });
+  });
+
+  describe('hasGlasses', () => {
+    const eight = { id: '8S', rank: 8 };
+
+    it('is true for an Eight among the Royals', () => {
+      expect(hasGlasses({ faceCards: [ { id: 'QH', rank: 12 }, eight ] })).toBe(true);
+    });
+
+    it('is false without an Eight, or for a missing player', () => {
+      expect(hasGlasses({ faceCards: [ { id: 'QH', rank: 12 } ] })).toBe(false);
+      expect(hasGlasses(null)).toBe(false);
+    });
+
+    it('ignores an Eight a Nine is putting on top of the deck', () => {
+      expect(hasGlasses({ faceCards: [ eight ] }, '8S')).toBe(false);
     });
   });
 });

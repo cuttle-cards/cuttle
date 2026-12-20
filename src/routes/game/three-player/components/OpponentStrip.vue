@@ -51,6 +51,7 @@
           :suit="card.suit ?? undefined"
           :rank="card.rank ?? undefined"
           :is-revealed="card.isRevealed"
+          :known-by="markFor(card)"
           :data-card-id="card.id"
           :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
           class="hand-card"
@@ -148,6 +149,7 @@ import { useGameStore } from '@/stores/game';
 import GameCard from '@/routes/game/components/GameCard.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
+import { useKnownByMark } from '@/routes/game/composables/useKnownByMark';
 import { kingCount } from '@/routes/game/three-player/seats';
 import { Pile } from '@/routes/game/three-player/seatMoves';
 import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
@@ -197,6 +199,8 @@ const { t } = useI18n();
 const gameStore = useGameStore();
 const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
 const scuttledFrom = useScuttledFrom();
+// Only a spectator's payload says who knows an opponent's cards, so only a spectator sees marks here
+const { markFor } = useKnownByMark();
 // A card with no move to another seat or pile: a draw comes up from the deck below and a played card
 // leaves upward, as at two players; a field card comes in from the hand and leaves downward.
 // Every draw comes straight up, a revealed one included: the deck sits below the hand, and to its

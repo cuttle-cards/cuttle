@@ -102,6 +102,7 @@
     "handSize": "Mano: {handSize} de {handLimit} cartas",
     "revealedIcon": "El icono de ojo indica que la carta está revelada",
     "frozenIcon": "El icono de copo de nieve indica que la carta está bloqueada",
+    "knownByIcon": "{name} ha visto esta carta",
     "resolve": "Resolver",
     "scrap": "Descartar",
     "view": "Ver",
@@ -335,7 +336,11 @@
       "noneYet": "Ninguna aún",
       "ofGoal": "/ {goal} puntos",
       "showHistory": "Mostrar historial de la partida",
-      "fourTarget": "Jugar tu Cuatro contra {username}"
+      "fourTarget": "Jugar tu Cuatro contra {username}",
+      "glassesSeeYourHand": "Las Gafas de {name} ven tu mano",
+      "glassesSeeTheirHand": "Las Gafas de {name} ven la mano de {owner}",
+      "seesYourHand": "ve tu mano | ven tu mano",
+      "seesTheirHand": "ve esta mano | ven esta mano"
     },
     "playbackControls": {
       "play": "Reproducir",

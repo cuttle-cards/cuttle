@@ -24,6 +24,7 @@
           hide-goal
         />
       </span>
+      <slot v-if="compact" name="after-score" />
     </div>
     <div v-if="!compact" class="seat-score" :data-cy="`${dataCyPrefix}-score`">
       <b data-cy="point-total">{{ pointTotal }}</b>
@@ -35,6 +36,7 @@
         hide-goal
       />
     </div>
+    <slot v-if="!compact" name="after-score" />
   </div>
 </template>
 
@@ -46,7 +48,8 @@ import ScoreGoalToolTip from '@/routes/game/components/ScoreGoalToolTip.vue';
 /**
  * Who sits in a seat: their colour, name, where they sit relative to you, whose turn it is, and their
  * score against their own goal. Compact is the phone's single header row, whose before-score slot
- * sits just before the score
+ * sits just before the score. The after-score slot follows the score: at the end of the row when
+ * compact, and on a line of its own below the score otherwise
  */
 const props = defineProps({
   name: {

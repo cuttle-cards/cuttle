@@ -1931,6 +1931,29 @@ holds Glasses that see your hand: on desktop a disc in their seat colour with th
 opponents' face cards (an Eight played as Glasses, not being topdecked), not from `knownBy`, and
 is absent when no opponent holds Glasses. Its text ships in all five locales.
 
+**Built (decided):**
+
+- **The mark** is `GameCard`'s `knownBy` option: a disc the eye's size, in the eye's place, with the
+  player's initial and a tooltip naming them. The eye wins when a card has both, though at three
+  players a card can't. The store keeps `knownBy` on each card, and `useKnownByMark` turns it into a
+  disc coloured from the seat the board is viewed from (`knownByMark` in `three-player/seats.js`).
+- **Spectators see marks on every hand**, opponents' strips included, since their payload has
+  `knownBy` on every hand and they see every hand face up. A card the watched seat itself knows
+  gets that seat's pink. The Glasses line names the watched seat: "Ben's Glasses see Ana's hand",
+  and "sees this hand" on phone.
+- **The dialogs that show your hand** (the Five's and the hand limit's discard) carry the same marks,
+  so what you know about your hand doesn't change when a dialog opens. The Four's discard dialog
+  shows every card with the eye, since the Four reveals the hand to everyone.
+- **Two holders get one line each.** On desktop each Glasses holder has their own line; on phone
+  their discs sit side by side before one "see your hand". At that point every card in your hand
+  shows the eye, since both other players know it.
+- **The line's place.** On desktop and tablet it sits below your score in your identity column,
+  wrapping within it. On phone it ends your identity row, after your score, and gives way first
+  when the row is crowded: on your turn at 390px the turn chip and hand size leave room for
+  "sees you…", truncated, with the full line as its title. The disc always shows.
+- **A card seen through Glasses since scrapped keeps its mark**, with no line: the mark says who
+  knows the card, and the line says whose Glasses see the hand now.
+
 **Acceptance criteria:** with an opponent holding Glasses, every card in your hand shows that
 opponent's mark and no eye, and your panel names them; a card revealed to everyone shows the eye
 only; two-player games show no new marks, since the server never sets `knownBy` there.

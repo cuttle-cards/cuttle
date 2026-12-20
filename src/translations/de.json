@@ -102,6 +102,7 @@
     "handSize": "Hand: {handSize} von {handLimit} Karten",
     "revealedIcon": "Das Augen-Symbol bedeutet, dass die Karte aufgedeckt ist",
     "frozenIcon": "Das Schneeflocken-Symbol bedeutet, dass die Karte eingefroren ist",
+    "knownByIcon": "{name} hat diese Karte gesehen",
     "resolve": "Lösen",
     "scrap": "Schrotten",
     "view": "Ansehen",
@@ -335,7 +336,11 @@
       "noneYet": "Noch keine",
       "ofGoal": "/ {goal} Punkte",
       "showHistory": "Spielverlauf anzeigen",
-      "fourTarget": "Deine Vier gegen {username} spielen"
+      "fourTarget": "Deine Vier gegen {username} spielen",
+      "glassesSeeYourHand": "Die Brille von {name} sieht deine Hand",
+      "glassesSeeTheirHand": "Die Brille von {name} sieht die Hand von {owner}",
+      "seesYourHand": "sieht deine Hand | sehen deine Hand",
+      "seesTheirHand": "sieht diese Hand | sehen diese Hand"
     },
     "playbackControls": {
       "play": "Abspielen",

@@ -21,6 +21,9 @@
         <template #before-score>
           <HandSizeBadge v-if="!isSpectating" class="panel-hand-size" />
         </template>
+        <template #after-score>
+          <GlassesWatchers :compact="isPhone" :is-spectating="isSpectating" />
+        </template>
       </SeatIdentity>
       <div v-if="!isPhone" class="panel-divider" />
       <div class="panel-field">
@@ -114,6 +117,7 @@
         :is-selected="selectedCard?.id === card.id"
         :is-frozen="card.isFrozen"
         :is-revealed="card.isRevealed"
+        :known-by="markFor(card)"
         :data-player-hand-card="`${card.rank}-${card.suit}`"
         class="hand-card"
         @click="$emit('select-card', index)"
@@ -140,6 +144,8 @@ import GameCard from '@/routes/game/components/GameCard.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOverlay.vue';
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
+import GlassesWatchers from '@/routes/game/three-player/components/GlassesWatchers.vue';
+import { useKnownByMark } from '@/routes/game/composables/useKnownByMark';
 import { kingCount } from '@/routes/game/three-player/seats';
 import { Pile } from '@/routes/game/three-player/seatMoves';
 import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
@@ -192,6 +198,7 @@ const { t } = useI18n();
 const gameStore = useGameStore();
 const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
 const scuttledFrom = useScuttledFrom();
+const { markFor } = useKnownByMark();
 // A card with no move to another seat or pile: a draw comes down from the deck above and a played card
 // leaves upward, as at two players; a field card comes up from the hand and leaves left.
 // Every draw comes straight down, a revealed one included: the deck sits roughly above your centred

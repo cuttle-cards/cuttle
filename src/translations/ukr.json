@@ -102,6 +102,7 @@
     "handSize": "Рука: {handSize} з {handLimit} карт",
     "revealedIcon": "Піктограма ока означає, що карту розкрито",
     "frozenIcon": "Піктограма сніжинки означає, що карту заморожено",
+    "knownByIcon": "{name} знає цю карту",
     "resolve": "Вирішити",
     "scrap": "Скинути",
     "view": "Переглянути",
@@ -335,7 +336,11 @@
       "noneYet": "Ще немає",
       "ofGoal": "/ {goal} балів",
       "showHistory": "Показати історію гри",
-      "fourTarget": "Зіграти вашу четвірку проти {username}"
+      "fourTarget": "Зіграти вашу четвірку проти {username}",
+      "glassesSeeYourHand": "Окуляри гравця {name} бачать вашу руку",
+      "glassesSeeTheirHand": "Окуляри гравця {name} бачать руку гравця {owner}",
+      "seesYourHand": "бачить вашу руку | бачать вашу руку",
+      "seesTheirHand": "бачить цю руку | бачать цю руку"
     },
     "playbackControls": {
       "play": "Відтворити",

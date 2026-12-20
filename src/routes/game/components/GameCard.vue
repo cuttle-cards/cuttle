@@ -30,6 +30,26 @@
         data-revealed-icon
       />
     </Transition>
+    <!-- A card only some players know: a disc in their seat colour with their initial, where the eye
+         would be. The eye takes precedence, since everyone knowing it says more -->
+    <v-tooltip
+      v-if="knownBy && !isRevealed"
+      location="top"
+      open-on-click
+      :text="$t('game.knownByIcon', { name: knownBy.name })"
+    >
+      <template #activator="{ props: tooltipProps }">
+        <span
+          v-bind="tooltipProps"
+          class="player-card-icon known-by-icon mr-1 mt-1"
+          :style="{ background: knownBy.color }"
+          :aria-label="$t('game.knownByIcon', { name: knownBy.name })"
+          role="img"
+          tabindex="0"
+          :data-known-by="knownBy.pNum"
+        >{{ knownBy.initial }}</span>
+      </template>
+    </v-tooltip>
     <v-overlay
       :model-value="isValidTarget"
       contained
@@ -117,6 +137,11 @@ export default {
     isRevealed: {
       type: Boolean,
       default: false,
+    },
+    // The one player who privately knows this card, as { pNum, initial, color, name }
+    knownBy: {
+      type: Object,
+      default: null,
     },
     scuttledBy: {
       type: Object,
@@ -302,6 +327,22 @@ export default {
   background: rgb(var(--v-theme-base-light));
   border-radius: 50%;
   transition: opacity var(--duration-fast) ease;
+}
+// The eye's size (24px), so a known card's disc sits exactly where an everyone-knows eye would
+.known-by-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2a1a10;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: none;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  cursor: default;
 }
 .revealed-icon-enter-from {
   opacity: 0;

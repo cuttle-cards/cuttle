@@ -102,6 +102,7 @@
     "handSize": "Main : {handSize} cartes sur {handLimit}",
     "revealedIcon": "L'icône d'œil indique que la carte est révélée",
     "frozenIcon": "L'icône de flocon de neige indique que la carte est gelée",
+    "knownByIcon": "{name} a vu cette carte",
     "resolve": "Résoudre",
     "scrap": "Écarter",
     "view": "Regarder",
@@ -335,7 +336,11 @@
       "noneYet": "Aucune",
       "ofGoal": "/ {goal} points",
       "showHistory": "Afficher l'historique de la partie",
-      "fourTarget": "Jouer votre Quatre contre {username}"
+      "fourTarget": "Jouer votre Quatre contre {username}",
+      "glassesSeeYourHand": "Les Lunettes de {name} voient votre main",
+      "glassesSeeTheirHand": "Les Lunettes de {name} voient la main de {owner}",
+      "seesYourHand": "voit votre main | voient votre main",
+      "seesTheirHand": "voit cette main | voient cette main"
     },
     "playbackControls": {
       "play": "Lecture",

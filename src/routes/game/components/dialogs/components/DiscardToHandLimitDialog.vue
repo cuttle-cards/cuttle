@@ -17,6 +17,7 @@
           :suit="card.suit"
           :rank="card.rank"
           :is-revealed="card.isRevealed"
+          :known-by="markFor(card)"
           :data-discard-hand-limit-card="`${card.rank}-${card.suit}`"
           :class="{ 'is-selected': isSelected(card.id) }"
           @click="selectCard(card.id)"
@@ -44,6 +45,7 @@ import { useI18n } from 'vue-i18n';
 import BaseDialog from '@/components/BaseDialog.vue';
 import GameCard from '@/routes/game/components/GameCard.vue';
 import { useSelectCards } from '@/composables/useSelectCards';
+import { useKnownByMark } from '@/routes/game/composables/useKnownByMark';
 
 const props = defineProps({
   modelValue: {
@@ -56,6 +58,7 @@ const emit = defineEmits([ 'discard' ]);
 
 const { t } = useI18n();
 const gameStore = useGameStore();
+const { markFor } = useKnownByMark();
 
 const show = computed({
   get: () => props.modelValue,
