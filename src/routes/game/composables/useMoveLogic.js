@@ -2,10 +2,11 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useGameStore } from '@/stores/game';
 import { useSnackbarStore } from '@/stores/snackbar';
+import { stealTargetIds, topStealerIds } from '@/routes/game/three-player/seats';
 
 /**
  * A board's move logic, shared by both boards: the card a player has picked, the targets it can
- * hit, and every move they make with it (draw, points, Royal, one-off, scuttle, Jack), including
+ * hit, and every move they make with it (draw, points, Royal, one-off, scuttle, Jack, Joker), including
  * playing from the deck during a Seven.
  *
  * Valid targets are worked out per opponent seat, each against that seat's own Queens, and every
@@ -94,8 +95,9 @@ export function useMoveLogic() {
   function beginTargeting(move) {
     targeting.value = true;
     targetingMoveName.value = move.eventName;
-    // Change targeting display name for Jack (instead of 'Royal')
-    targetingMoveDisplayName.value = move.eventName === 'jack' ? 'Jack' : move.displayName;
+    // Name a Jack or Joker as itself in the targeting prompt (instead of 'Royal')
+    const stealerNames = { jack: 'Jack', joker: 'Joker' };
+    targetingMoveDisplayName.value = stealerNames[move.eventName] ?? move.displayName;
   }
 
   // Whether a Four is picking its victim, so the targets are players rather than cards
@@ -114,19 +116,12 @@ export function useMoveLogic() {
   ///////////////////
   const opponentAt = (pNum) => gameStore.opponents.find((opponent) => opponent.pNum === pNum);
 
-  // The top jack of each stack, since only the top of a stack can be targeted
-  const topJackIds = (opponent) => {
-    return opponent.points
-      .filter((card) => card.attachments.length > 0)
-      .map((card) => card.attachments[card.attachments.length - 1].id);
-  };
-
-  // Royals and jacks a Two or Nine can hit on a seat: one Queen protects everything but itself,
-  // and two or more protect everything
+  // Royals and stealers a Two or Nine can hit on a seat: only the top stealer of a stack, on points or
+  // Royals. One Queen protects everything but itself, and two or more protect everything
   function faceCardTargetIds(opponent) {
     switch (gameStore.queenCountOf(opponent.pNum)) {
       case 0:
-        return [ ...opponent.faceCards.map((card) => card.id), ...topJackIds(opponent) ];
+        return [ ...opponent.faceCards.map((card) => card.id), ...topStealerIds(opponent) ];
       case 1:
         return [ opponent.faceCards.find((card) => card.rank === 12).id ];
       default:
@@ -155,7 +150,8 @@ export function useMoveLogic() {
       case 'scuttle':
         return scuttleTargetIds(opponent, card);
       case 'jack':
-        return hasNoQueens ? opponent.points.map((target) => target.id) : [];
+      case 'joker':
+        return stealTargetIds(opponent, card);
       case 'targetedOneOff': {
         // Twos and Nines target Royals and jacks; Nines can also target points with no Queen in the way
         const pointIds = card.rank === 9 && hasNoQueens ? opponent.points.map((target) => target.id) : [];
@@ -284,6 +280,13 @@ export function useMoveLogic() {
     return request.then(clearSelection).catch(handleError);
   }
 
+  function playJoker(targetId) {
+    const request = gameStore.resolvingSeven
+      ? gameStore.requestPlayJokerSeven({ cardId: cardSelectedFromDeck.value.id, index: deckIndex.value, targetId })
+      : gameStore.requestPlayJoker({ cardId: selectedCard.value.id, targetId });
+    return request.then(clearSelection).catch(handleError);
+  }
+
   function playTargetedOneOff(targetId) {
     if (targetId === undefined || targetId === null) {
       handleError('lobby.error.fallback');
@@ -329,27 +332,38 @@ export function useMoveLogic() {
     }
   }
 
-  // A jack anywhere in a stack stands for the stack, whose top jack is what a one-off hits
+  // A stealer anywhere in a stack, on points or a Royal, stands for the stack, whose top stealer is
+  // what a one-off or a joker hits. A Royal base stands for itself
   function faceCardTargetId(cardId) {
     for (const opponent of gameStore.opponents) {
       if (opponent.faceCards.some((card) => card.id === cardId)) {
         return cardId;
       }
-      const stack = opponent.points.find((card) => card.attachments.some((jack) => jack.id === cardId));
+      const stack = [ ...opponent.points, ...opponent.faceCards ].find((card) =>
+        card.attachments.some((stealer) => stealer.id === cardId),
+      );
       if (stack) {
-        return stack.attachments[stack.attachments.length - 1].id;
+        return stack.attachments.at(-1).id;
       }
     }
     return null;
   }
 
-  // A Royal or a jack on an opponent's board was clicked: only a Two or Nine targets those
+  // A Royal or a stealer on an opponent's board was clicked: a Two or Nine hits it; a Joker steals it
   function targetFaceCard(cardId) {
     const card = cardToPlay.value;
-    if (!card || ![ 2, 9 ].includes(card.rank) || targetingPlayer.value) {
+    if (!card || targetingPlayer.value) {
       return;
     }
-    return playTargetedOneOff(faceCardTargetId(cardId));
+    switch (card.rank) {
+      case 2:
+      case 9:
+        return playTargetedOneOff(faceCardTargetId(cardId));
+      case 14:
+        return playJoker(faceCardTargetId(cardId));
+      default:
+        return;
+    }
   }
 
   return {

@@ -120,7 +120,7 @@
       "isChoosingFourDiscards": "{opponentUsername} Está Eligiendo Dos Cartas Para Que Descartes",
       "choosingFromScrap": "{opponentUsername} Está Eligiendo una Carta del Montón de Descarte",
       "playingFromDeck": "{opponentUsername} Está Jugando Desde el Mazo",
-      "mustDiscardJack": "{opponentUsername} Debe Descartar una Jota",
+      "mustDiscardJack": "{opponentUsername} Debe Descartar una Jota o un Comodín",
       "consideringStalemate": "{opponentUsername} Está Considerando una Petición de Empate",
       "gameUnavailable": {
         "title": "¡Ups!",
@@ -212,7 +212,7 @@
       },
       "sevenDoubleJacksDialog": {
         "title": "Selecciona una carta",
-        "cannotMove": "Parece que no puedes jugar. Selecciona una de las Sotas para descartarla.",
+        "cannotMove": "Parece que no puedes jugar. Selecciona una Sota o un comodín para descartarlo.",
         "resolve": "Resolver"
       },
       "gameOverDialog": {
@@ -288,6 +288,10 @@
       "jack": {
         "description": "Roba una carta de puntos del rival y colócala en tu campo",
         "disabled": "No puedes robar una carta de puntos del rival mientras tenga una Reina"
+      },
+      "joker": {
+        "description": "Roba una Figura de un rival, o la Jota o el comodín superior de una pila",
+        "disabled": "Ningún rival tiene una Figura que puedas robar"
       },
       "glasses": {
         "displayName": "Gafas",

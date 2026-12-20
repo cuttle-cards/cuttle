@@ -41,10 +41,12 @@ module.exports = async function (req, res) {
       oneOffTargetPNum = null,
     } = req.body;
 
-    // Seen cards name cards that are somewhere else, so they don't take a card out of the deck
+    // Seen cards name cards that are somewhere else, so they don't take a card out of the deck. The
+    // stealers stacked on a field card do
     const allFixtureCards = new Set(Object.entries(req.body)
       .filter(([ key ]) => !key.endsWith('SeenCards'))
       .flatMap(([ , cards ]) => cards)
+      .flatMap((card) => [ card, ...(card?.attachments ?? []) ])
       .map(({ id }) => id));
 
     const ruleSet = resolveRuleSet(game);

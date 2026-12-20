@@ -77,16 +77,37 @@
             class="card-row"
             v-bind="fieldHooks"
           >
-            <GameCard
+            <div
               v-for="card in player.faceCards"
               :key="card.id"
-              :suit="faceDownWhenTopdecked(card).suit"
-              :rank="faceDownWhenTopdecked(card).rank"
-              :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
+              class="royal-slot"
+              :class="{ 'glasses-slot': isGlassesCard(card) }"
               :data-card-id="card.id"
-              :data-player-face-card="`${card.rank}-${card.suit}`"
-              class="field-card"
-            />
+            >
+              <GameCard
+                :suit="faceDownWhenTopdecked(card).suit"
+                :rank="faceDownWhenTopdecked(card).rank"
+                :is-glasses="isGlassesCard(card)"
+                :data-player-face-card="`${card.rank}-${card.suit}`"
+              />
+              <!-- Jokers that stole this Royal, and any that stole them in turn -->
+              <TransitionGroup
+                tag="div"
+                :name="Transitions.SEAT_MOVE"
+                class="jacks-container"
+                v-bind="fieldHooks"
+              >
+                <GameCard
+                  v-for="stealer in card.attachments"
+                  :key="stealer.id"
+                  :suit="faceDownWhenTopdecked(stealer).suit"
+                  :rank="faceDownWhenTopdecked(stealer).rank"
+                  :is-jack="true"
+                  :data-card-id="stealer.id"
+                  :data-player-face-card="`${stealer.rank}-${stealer.suit}`"
+                />
+              </TransitionGroup>
+            </div>
             <div
               v-if="player.faceCards.length === 0"
               key="no-royals"
@@ -197,6 +218,8 @@ defineEmits([ 'select-card', 'cancel-targeting' ]);
 const { t } = useI18n();
 const gameStore = useGameStore();
 const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
+// Glasses lie sideways, except while a Nine flips them face down on their way to the deck
+const isGlassesCard = (card) => card.rank === 8 && !isTopdeckedCard(card);
 const scuttledFrom = useScuttledFrom();
 const { markFor } = useKnownByMark();
 // A card with no move to another seat or pile: a draw comes down from the deck above and a played card
@@ -337,8 +360,8 @@ const turnChip = computed(() => {
   min-width: 0;
 }
 
-.card-row .field-card,
 .point-slot > .player-card,
+.royal-slot > .player-card,
 .panel-hand .hand-card {
   // GameCard sizes itself to the viewport; on this board the panel sizes it
   max-width: none;
@@ -349,18 +372,9 @@ const turnChip = computed(() => {
   margin: 0 !important;
 }
 
-.card-row .field-card {
-  flex: 0 1 var(--own-field-w);
-  min-width: min(var(--own-field-min), var(--own-field-w));
-
-  &.glasses {
-    flex-basis: calc(var(--own-field-w) * 1.45);
-    min-width: calc(min(var(--own-field-min), var(--own-field-w)) * 1.45);
-    height: auto;
-  }
-}
-
-.point-slot {
+// A field card with its stack: a point card and its jacks, or a Royal and its jokers
+.point-slot,
+.royal-slot {
   position: relative;
   flex: 0 1 var(--own-field-w);
   min-width: min(var(--own-field-min), var(--own-field-w));
@@ -369,6 +383,17 @@ const turnChip = computed(() => {
     width: 100%;
   }
 
+  // Glasses lie sideways
+  &.glasses-slot {
+    flex-basis: calc(var(--own-field-w) * 1.45);
+    min-width: calc(min(var(--own-field-min), var(--own-field-w)) * 1.45);
+
+    & > .player-card {
+      height: auto;
+    }
+  }
+
+  // Stealers (jacks and jokers) sit half-size on the card's top-right corner, stacking downward
   .jacks-container {
     position: absolute;
     right: -4px;
@@ -378,7 +403,7 @@ const turnChip = computed(() => {
     flex-direction: column;
     align-items: flex-end;
 
-    // GameCard sizes a jack to the viewport on phones; here it stays half the point card
+    // GameCard sizes a stealer to the viewport on phones; here it stays half the card it sits on
     & .jack {
       width: 50%;
       margin-bottom: -50%;

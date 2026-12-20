@@ -120,7 +120,7 @@
       "isChoosingFourDiscards": "{opponentUsername} Обирає Дві Карти, Які Ви Відкинете",
       "choosingFromScrap": "{opponentUsername} Обирає Карту зі Стісу Скинутих",
       "playingFromDeck": "{opponentUsername} Грає з Колоди",
-      "mustDiscardJack": "{opponentUsername} Повинен Скинути Валета",
+      "mustDiscardJack": "{opponentUsername} Повинен Скинути Валета Або Джокера",
       "consideringStalemate": "{opponentUsername} Розглядає Пропозицію Нічиєї",
       "gameUnavailable": {
         "title": "Ой!",
@@ -212,7 +212,7 @@
       },
       "sevenDoubleJacksDialog": {
         "title": "Виберіть карту",
-        "cannotMove": "Ой! Здається, ви не можете зіграти. Виберіть валета для скидання.",
+        "cannotMove": "Ой! Здається, ви не можете зіграти. Виберіть валета або джокера для скидання.",
         "resolve": "Вирішити"
       },
       "gameOverDialog": {
@@ -288,6 +288,10 @@
       "jack": {
         "description": "Вкрасти картку очок у суперника",
         "disabled": "Ви не можете вкрасти картку очок у суперника, поки у нього є королева"
+      },
+      "joker": {
+        "description": "Вкрасти королівську карту суперника або верхнього валета чи джокера у стосі",
+        "disabled": "У жодного суперника немає королівської карти, яку можна викрасти"
       },
       "glasses": {
         "displayName": "Окуляри",

@@ -166,12 +166,57 @@ describe('Game store seats', () => {
       game.players[1].faceCards = [ card(12, 12, 0) ];
       store.updateGame(game);
       // p1's points are behind a Queen and p2 has none, so p0's own points don't count
-      expect(store.hasJackTargets(0)).toBe(false);
-      expect(store.hasJackTargets(2)).toBe(true);
+      expect(store.hasStealTargets(0)).toBe(false);
+      expect(store.hasStealTargets(2)).toBe(true);
 
       game.players[2].points = [ card(13, 5, 0) ];
       store.updateGame(game);
-      expect(store.hasJackTargets(0)).toBe(true);
+      expect(store.hasStealTargets(0)).toBe(true);
+    });
+
+    it('Finds joker targets: another board\'s Royal or top stealer, under the graded Queen rule', () => {
+      const joker = card('XR', 14, 4);
+      const game = threePlayerGame();
+      // An unstolen point card is no Royal, and your own King doesn't count
+      game.players[0].faceCards = [ card('KH', 13, 2) ];
+      game.players[1].points = [ card('TH', 10, 2) ];
+      store.updateGame(game);
+      expect(store.hasStealTargets(0, joker)).toBe(false);
+
+      // p1 jacked p2's Ten: the jack is on top of a stack, so it can be jokered
+      game.players[1].points = [ { ...card('TH', 10, 2), attachments: [ card('JC', 11, 0) ] } ];
+      store.updateGame(game);
+      expect(store.hasStealTargets(0, joker)).toBe(true);
+
+      // A lone Queen leaves only herself open, and two leave nothing
+      game.players[1].faceCards = [ card('QS', 12, 3) ];
+      store.updateGame(game);
+      expect(store.hasStealTargets(0, joker)).toBe(true);
+      game.players[1].faceCards.push(card('QD', 12, 1));
+      store.updateGame(game);
+      expect(store.hasStealTargets(0, joker)).toBe(false);
+    });
+
+    it('Has the Seven\'s player discard only when neither revealed card is a stealer that can be played', () => {
+      const game = threePlayerGame({ deck: [ card('JC', 11, 0), card('XB', 14, 5) ] });
+      game.players[1].points = [ card('TH', 10, 2) ];
+      store.updateGame(game);
+      // The jack has p1's Ten to take, though the joker has no Royal
+      expect(store.mustDiscardFromSeven(0)).toBe(false);
+
+      game.players[1].faceCards = [ card('QS', 12, 3) ];
+      store.updateGame(game);
+      // The Queen protects the Ten from the jack, but the joker can steal her
+      expect(store.mustDiscardFromSeven(0)).toBe(false);
+
+      game.players[1].faceCards.push(card('QD', 12, 1));
+      store.updateGame(game);
+      expect(store.mustDiscardFromSeven(0)).toBe(true);
+
+      game.deck = [ card('JC', 11, 0), card('KH', 13, 2) ];
+      store.updateGame(game);
+      // A King can always be played
+      expect(store.mustDiscardFromSeven(0)).toBe(false);
     });
   });
 

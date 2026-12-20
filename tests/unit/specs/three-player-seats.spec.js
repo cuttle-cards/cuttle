@@ -8,6 +8,9 @@ import {
   initialOf,
   knownByMark,
   hasGlasses,
+  isTargetable,
+  stealTargetIds,
+  topStealerIds,
 } from '@/routes/game/three-player/seats';
 
 describe('Three-player seats', () => {
@@ -100,6 +103,46 @@ describe('Three-player seats', () => {
 
     it('ignores an Eight a Nine is putting on top of the deck', () => {
       expect(hasGlasses({ faceCards: [ eight ] }, '8S')).toBe(false);
+    });
+  });
+
+  describe('stacks', () => {
+    const jack = { id: 'JC', rank: 11 };
+    const joker = { id: 'XR', rank: 14 };
+    const otherJoker = { id: 'XB', rank: 14 };
+    // A Ten stolen by a jack, then by a joker; and a King stolen by the other joker
+    const ten = { id: 'TH', rank: 10, attachments: [ jack, joker ] };
+    const king = { id: 'KS', rank: 13, attachments: [ otherJoker ] };
+    const field = { points: [ ten ], faceCards: [ king ] };
+    // Only a stealer's rank matters to what it can steal
+    const aJoker = { rank: 14 };
+
+    it('finds the top stealer of each stack, on points and Royals', () => {
+      expect(topStealerIds(field)).toEqual([ 'XR', 'XB' ]);
+      expect(topStealerIds(null)).toEqual([]);
+    });
+
+    it('targets only the top stealer of a stack, and any Royal base', () => {
+      expect(isTargetable(field, joker)).toBe(true);
+      expect(isTargetable(field, jack)).toBe(false);
+      expect(isTargetable(field, king)).toBe(true);
+    });
+
+    it('lets one Queen be targeted alone, even past a joker on her, and two protect everything', () => {
+      const queen = { id: 'QD', rank: 12, attachments: [ joker ] };
+      const thief = { points: [], faceCards: [ queen ] };
+      expect(isTargetable(thief, queen)).toBe(true);
+      // The joker tops her stack, but only the Queen herself can be targeted
+      expect(isTargetable(thief, joker)).toBe(false);
+      expect(stealTargetIds(thief, aJoker)).toEqual([ 'QD' ]);
+
+      const twoQueens = { points: [], faceCards: [ queen, { id: 'QC', rank: 12, attachments: [] } ] };
+      expect(stealTargetIds(twoQueens, aJoker)).toEqual([]);
+    });
+
+    it('steals point cards with a jack, and Royals or top stealers with a joker', () => {
+      expect(stealTargetIds(field, jack)).toEqual([ 'TH' ]);
+      expect(stealTargetIds(field, aJoker)).toEqual([ 'KS', 'XR', 'XB' ]);
     });
   });
 });

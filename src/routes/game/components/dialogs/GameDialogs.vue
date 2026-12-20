@@ -140,12 +140,7 @@ export default {
       return this.myTurnToCounter && this.hasTwoInHand && this.stackTopQueenCount === 0;
     },
     showSevenDoubleJacksDialog() {
-      return (
-        this.gameStore.playingFromDeck &&
-        this.topCard.rank === 11 &&
-        (!this.secondCard || this.secondCard.rank === 11) &&
-        !this.gameStore.hasJackTargets(this.gameStore.myPNum)
-      );
+      return this.gameStore.playingFromDeck && this.gameStore.mustDiscardFromSeven(this.gameStore.myPNum);
     },
     stalemate() {
       return this.gameStore.gameIsOver && this.gameStore.winnerPNum === null;

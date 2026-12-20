@@ -120,7 +120,7 @@
       "isChoosingFourDiscards": "{opponentUsername} Wählt Zwei Karten, Die Du Abwerfen Musst",
       "choosingFromScrap": "{opponentUsername} Wählt Eine Karte Aus Dem Ablagestapel",
       "playingFromDeck": "{opponentUsername} Spielt Aus Dem Stapel",
-      "mustDiscardJack": "{opponentUsername} Muss Einen Buben Ablegen",
+      "mustDiscardJack": "{opponentUsername} Muss Einen Buben Oder Joker Ablegen",
       "consideringStalemate": "{opponentUsername} Erwägt Ein Unentschieden",
       "gameUnavailable": {
         "title": "Ups!",
@@ -212,7 +212,7 @@
       },
       "sevenDoubleJacksDialog": {
         "title": "Wähle eine Karte",
-        "cannotMove": "Hoppla! Es scheint, dass du keinen Zug machen kannst. Wähle einen Buben zum Abwerfen.",
+        "cannotMove": "Hoppla! Es scheint, dass du keinen Zug machen kannst. Wähle einen Buben oder Joker zum Abwerfen.",
         "resolve": "Lösen"
       },
       "gameOverDialog": {
@@ -288,6 +288,10 @@
       "jack": {
         "description": "Stehle eine Punktkarte des Gegners",
         "disabled": "Du kannst die Punktkarten deines Gegners nicht stehlen, während sie eine Dame haben"
+      },
+      "joker": {
+        "description": "Stehle eine Royal eines Gegners oder den obersten Buben oder Joker eines Stapels",
+        "disabled": "Kein Gegner hat eine Royal, die du stehlen kannst"
       },
       "glasses": {
         "displayName": "Brille",

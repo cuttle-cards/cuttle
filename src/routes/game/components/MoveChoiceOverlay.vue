@@ -87,7 +87,7 @@ export default {
       default: null,
     },
   },
-  emits: [ 'points', 'faceCard', 'scuttle', 'jack', 'oneOff', 'targetedOneOff', 'cancel' ],
+  emits: [ 'points', 'faceCard', 'scuttle', 'jack', 'joker', 'oneOff', 'targetedOneOff', 'cancel' ],
   setup() {
     const { t } = useI18n();
     return { t };
@@ -226,6 +226,18 @@ export default {
         disabledExplanation,
       };
     },
+    jokerMove() {
+      // A joker needs a Royal, or the top stealer of a stack, that some opponent's Queens leave open
+      const ableToJoker =
+        !this.allMovesAreDisabled && this.gameStore.hasStealTargets(this.gameStore.myPNum, this.selectedCard);
+      return {
+        displayName: this.t('game.moves.royal.displayName'),
+        eventName: 'joker',
+        moveDescription: this.t('game.moves.joker.description'),
+        disabled: !ableToJoker,
+        disabledExplanation: this.allMovesAreDisabled ? this.disabledText : this.t('game.moves.joker.disabled'),
+      };
+    },
 
     /**
      * Returns list of objects representing the available moves,
@@ -271,6 +283,8 @@ export default {
               disabledExplanation: this.disabledText,
             },
           ];
+        case 14:
+          return [ this.jokerMove ];
       }
       return [];
     },
