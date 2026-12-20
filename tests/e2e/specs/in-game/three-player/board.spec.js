@@ -57,23 +57,38 @@ function assertStrip(index, { pNum, username, color }) {
     .should('have.text', username);
 }
 
-// Spectates a three-player game that the three opponent users have joined and readied
-function spectateThreePlayerGame() {
+// The users seated in the spectated game, by seat
+const spectatedSeats = [ playerOne, playerTwo, opponentOne ];
+
+// Spectates a three-player game that the three opponent users have joined and readied, from the
+// seat pNum names, if any
+function spectateThreePlayerGame(pNum) {
   cy.wipeDatabase();
   cy.visit('/');
   cy.signupPlayer(myUser);
   cy.signupOpponent(playerOne);
   cy.createGameOpponent('Test Game', false, 3).then(({ gameId }) => {
-    [ playerOne, playerTwo, opponentOne ].forEach((user, seat) => {
+    spectatedSeats.forEach((user, seat) => {
       if (seat > 0) {
         cy.signupOpponent(user);
       }
       cy.subscribeOpponent(gameId);
       cy.readyOpponent(gameId);
     });
-    cy.vueRoute(`/spectate/${gameId}`);
+    cy.wrap(gameId).as('gameId');
+    cy.vueRoute(pNum === undefined ? `/spectate/${gameId}` : `/spectate/${gameId}?pNum=${pNum}`);
   });
   cy.get('[data-cy=three-player-game-view]').should('be.visible');
+}
+
+// The spectator's board is seen from seat pNum: that seat's player below, the others coloured from it
+function assertSpectatingFrom(pNum) {
+  const next = (pNum + 1) % 3;
+  const prev = (pNum + 2) % 3;
+  cy.url().should('match', new RegExp(`[?&]pNum=${pNum}(&|$)`));
+  cy.get('#player-panel [data-cy=player-username]').should('have.text', spectatedSeats[pNum].username);
+  assertStrip(0, { pNum: next, username: spectatedSeats[next].username, color: NEXT_COLOR });
+  assertStrip(1, { pNum: prev, username: spectatedSeats[prev].username, color: PREV_COLOR });
 }
 
 // The whole board fits the screen: the page doesn't scroll and your hand ends on screen
@@ -148,6 +163,27 @@ describe('Three-player board', () => {
     cy.get('#player-panel [data-cy=player-turn]').should('contain', 'Their turn');
     cy.get('[data-opponent-seat=1] [data-cy=opponent-username]').should('have.text', playerTwo.username);
     cy.get('[data-opponent-seat=2] [data-cy=opponent-username]').should('have.text', opponentOne.username);
+  });
+
+  [ 0, 1, 2 ].forEach((pNum) => {
+    it(`Lets a spectator watch from p${pNum}`, () => {
+      spectateThreePlayerGame(pNum);
+      assertSpectatingFrom(pNum);
+    });
+  });
+
+  it('Falls back to p0 for a seat the game does not have', () => {
+    spectateThreePlayerGame(3);
+    assertSpectatingFrom(0);
+  });
+
+  it('Switches the spectator\'s seat when the url\'s pNum changes', () => {
+    spectateThreePlayerGame(0);
+    assertSpectatingFrom(0);
+    cy.get('@gameId').then((gameId) => {
+      cy.vueRoute(`/spectate/${gameId}?gameStateIndex=-1&pNum=2`);
+    });
+    assertSpectatingFrom(2);
   });
 
   [

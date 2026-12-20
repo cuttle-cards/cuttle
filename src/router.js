@@ -111,12 +111,11 @@ export const setupSpectate = async (to) => {
   const gameStateIndex = Number(to.query.gameStateIndex);
   const isValidGameStateIndex = Number.isInteger(gameStateIndex) && gameStateIndex >= -1;
 
-  const pNum = Number(to.query.pNum);
-  const isValidPNum = pNum === 0 || pNum === 1;
-
   try {
     await gameStore.requestSpectate(gameId, gameStateIndex, to);
 
+    // Checked once the game has loaded, since which seats are valid depends on its seat count
+    const isValidPNum = gameStore.isValidSeat(Number(to.query.pNum));
     const updatedQuery = { ...to.query };
     let needsRedirect = false;
 
