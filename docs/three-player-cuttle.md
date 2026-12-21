@@ -2132,11 +2132,10 @@ responses.
 (the default) or "Cutthroat (3P)", and sends `playerCount`. Choosing three players turns ranked off
 and disables the switch; going back to 1v1 re-enables it without turning it back on. The saved ranked
 preference changes only when the player flips the switch, so a forced off doesn't overwrite it.
-Wherever the switch is disabled for three players, in the dialog and the lobby, a caption under it
-reads "Only 1v1 matches can be ranked", linked to the switch for screen readers. The
+While the switch is disabled, its helper text reads "Only 1v1 matches can be ranked". The
 lobby shows one `PlayerReadyIndicator` per seat (`opponent-indicator-<i>` clockwise from you at three
 seats; two-player data-cy values are unchanged), plays the join and leave sounds for any seat, shows
-4d's `CutthroatChip` under the game name, and disables its ranked switch for three players. Covered
+4d's `CutthroatChip` under the game name, and has no ranked switch for three players. Covered
 by `tests/e2e/specs/in-game/three-player/lobby.spec.js` and the create game cases in
 `tests/e2e/specs/out-of-game/home.spec.js`.
 

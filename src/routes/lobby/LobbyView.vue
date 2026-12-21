@@ -67,14 +67,13 @@
               />
             </v-btn>
             <div class="d-flex flex-row justify-md-space-between justify-space-evenly align-center flex-wrap my-4">
-              <div class="rank-switch">
+              <!-- Only two-player games can be ranked, so three-player lobbies have no switch -->
+              <div v-if="canBeRanked" class="rank-switch">
                 <v-switch
                   v-model="gameStore.isRanked"
                   variant="outlined"
                   class="flex-shrink-0"
                   :label="gameStore.isRanked ? t('global.ranked') : t('global.casual')"
-                  :disabled="!canBeRanked"
-                  :aria-describedby="canBeRanked ? undefined : 'ranked-unavailable'"
                   data-cy="edit-game-ranked-switch"
                   color="primary"
                   hide-details
@@ -92,6 +91,7 @@
                 :disabled="readying"
                 variant="text"
                 class="w-50 px-16 py-2"
+                :class="{ 'mx-auto': !canBeRanked }"
                 color="base-light"
                 data-cy="exit-button"
                 size="x-large"
@@ -99,14 +99,6 @@
               >
                 {{ t('lobby.exit') }}
               </v-btn>
-              <p
-                v-if="!canBeRanked"
-                id="ranked-unavailable"
-                class="ranked-unavailable text-caption mt-2"
-                data-cy="ranked-unavailable"
-              >
-                {{ t('global.rankedOnlyOneVsOne') }}
-              </p>
             </div>
           </div>
         </v-col>
@@ -282,14 +274,6 @@ onBeforeRouteLeave((to, from, next) => {
   width: 50%;
 }
 
-// Sits under the ranked switch's box, at the same width. The auto margin keeps it under the box
-// when the row's justification would otherwise center it on its own line
-.ranked-unavailable {
-  width: 50%;
-  margin-right: auto;
-  margin-bottom: 0;
-}
-
 .vs-logo {
   width: 200px;
   height: 200px;
@@ -351,8 +335,7 @@ h5 {
 }
 
 @media (max-width: 350px) {
-  .rank-switch,
-  .ranked-unavailable {
+  .rank-switch {
     width: 100%;
   }
 }
