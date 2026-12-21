@@ -69,7 +69,7 @@
     <div v-if="!isPhone" class="strip-divider" />
 
     <div class="strip-field">
-      <div class="strip-section strip-points">
+      <div class="strip-section strip-points" :class="`room-for-${pointsRoom}`">
         <span v-if="!isPhone" class="strip-label">{{ t('game.score.points') }}</span>
         <TransitionGroup
           tag="div"
@@ -237,6 +237,8 @@ const fieldHooks = useSeatTransitionHooks({ enter: Direction.UP, leave: Directio
 const isPhone = computed(() => props.size === 'phone');
 const isTheirTurn = computed(() => gameStore.whoseTurn === props.opponent.pNum);
 const kings = computed(() => kingCount(props.opponent));
+// Points keep room for two cards, so the first ones played don't widen the section and shift the strip
+const pointsRoom = computed(() => Math.max(0, 2 - props.opponent.points.length));
 // Glasses lie sideways, except while a Nine flips them face down on their way to the deck
 const isGlassesCard = (card) => card.rank === 8 && !isTopdeckedCard(card);
 
@@ -387,6 +389,22 @@ function targetPlayer(event) {
 .strip-points .card-row,
 .strip-royals .card-row {
   gap: 10px;
+}
+
+// Points hold room for two cards. Shrinking 1000 times faster than the hand and Royals, that room gives
+// way first; only once it's gone do cards shrink, or the phone's field scroll
+.opponent-strip .strip-points.room-for-2,
+.opponent-strip .strip-points.room-for-1 {
+  flex: 0 1000 calc(var(--opp-field-w) * 2 + 10px);
+}
+
+// Down to just its label when empty, and its one card at full size
+.opponent-strip .strip-points.room-for-2 {
+  min-width: min-content;
+}
+
+.opponent-strip .strip-points.room-for-1 {
+  min-width: var(--opp-field-w);
 }
 
 .card-row .hand-card,

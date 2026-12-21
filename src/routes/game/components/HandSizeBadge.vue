@@ -51,6 +51,8 @@ const isAtLimit = computed(() => handSize.value >= handLimit.value);
   background: rgba(74, 36, 22, 0.92);
   color: rgba(var(--v-theme-base-light));
   font-weight: bold;
+  // A chip, not text on the board: no shadow inherited from the board's lettering
+  text-shadow: none;
   pointer-events: none;
   z-index: 1;
 

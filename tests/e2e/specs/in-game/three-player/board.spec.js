@@ -48,6 +48,28 @@ const crowded = {
   p2FaceCards: [ Card.QUEEN_OF_HEARTS, Card.EIGHT_OF_SPADES ],
 };
 
+// An opponent (p1) with no points, a full hand and three royals: the room their Points keeps for two
+// cards is more than their strip can spare
+const noPoints = {
+  p0Hand: [ Card.ACE_OF_CLUBS ],
+  p0Points: [],
+  p0FaceCards: [],
+  p1Hand: [
+    Card.FOUR_OF_HEARTS,
+    Card.SEVEN_OF_DIAMONDS,
+    Card.SIX_OF_CLUBS,
+    Card.FIVE_OF_CLUBS,
+    Card.THREE_OF_HEARTS,
+    Card.NINE_OF_DIAMONDS,
+    Card.TWO_OF_DIAMONDS,
+  ],
+  p1Points: [],
+  p1FaceCards: [ Card.KING_OF_CLUBS, Card.QUEEN_OF_DIAMONDS, Card.EIGHT_OF_CLUBS ],
+  p2Hand: [ Card.FIVE_OF_SPADES, Card.SIX_OF_SPADES ],
+  p2Points: [],
+  p2FaceCards: [],
+};
+
 function assertStrip(index, { pNum, username, color }) {
   cy.get('[data-opponent-seat]')
     .eq(index)
@@ -236,6 +258,32 @@ describe('Three-player board', () => {
       cy.loadGameFixture(0, crowded);
       cy.get('[data-opponent-seat=1] [data-opponent-face-card]').should('have.length', 3);
       assertBoardFits();
+    });
+  });
+
+  it('Gives up the room kept for points before shrinking an opponent\'s hand on desktop', () => {
+    cy.viewport(1440, 900);
+    cy.setupThreePlayerGame(0);
+    cy.loadGameFixture(0, noPoints);
+    cy.get('[data-opponent-seat=1] [data-opponent-face-card]').should('have.length', 3);
+    // p2's two hand cards have room to spare, so they show a hand card's full width
+    cy.get('[data-opponent-seat=2] .hand-card').first()
+      .then(($fullCard) => {
+        const fullWidth = $fullCard[0].getBoundingClientRect().width;
+        cy.get('[data-opponent-seat=1] .hand-card').should('have.length', 7)
+          .each(($card) => {
+            expect($card[0].getBoundingClientRect().width).to.be.closeTo(fullWidth, 0.5);
+          });
+      });
+  });
+
+  it('Gives up the room kept for points before scrolling an opponent\'s field on phone', () => {
+    cy.viewport(390, 1130);
+    cy.setupThreePlayerGame(0);
+    cy.loadGameFixture(0, noPoints);
+    cy.get('[data-opponent-seat=1] [data-opponent-face-card]').should('have.length', 3);
+    cy.get('[data-opponent-seat=1] .strip-field').should(($field) => {
+      expect($field[0].scrollWidth, 'field width').to.be.at.most($field[0].clientWidth);
     });
   });
 });
