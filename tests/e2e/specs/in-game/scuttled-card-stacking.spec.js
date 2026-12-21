@@ -11,18 +11,53 @@ const viewports = [
 function assertScuttlingCardAboveJacks(pointCardSelector, scuttledBy) {
   cy.get(`${pointCardSelector}:has([data-scuttled-by="${scuttledBy}"])`).should(($pointCard) => {
     const [ pointCard ] = $pointCard;
+    const doc = pointCard.ownerDocument;
+    const win = doc.defaultView;
     const scuttlingCard = pointCard.querySelector(`[data-scuttled-by="${scuttledBy}"]`);
     const jacks = pointCard.parentElement.querySelector('.jacks-container');
+    const jack = jacks?.querySelector('.jack');
     expect(jacks, 'jacks container').to.exist;
-    expect(jacks.querySelector('.jack'), 'attached jack').to.exist;
-
-    const win = pointCard.ownerDocument.defaultView;
-    const zIndex = (element) => {
-      const value = Number(win.getComputedStyle(element).zIndex);
-      return Number.isNaN(value) ? 0 : value;
-    };
-    expect(zIndex(pointCard), 'point card stacking order').to.be.greaterThan(zIndex(jacks));
+    expect(jack, 'attached jack').to.exist;
     expect(win.getComputedStyle(scuttlingCard).pointerEvents, 'scuttling card pointer events').to.equal('none');
+
+    const scutRect = scuttlingCard.getBoundingClientRect();
+    const jackRect = jack.getBoundingClientRect();
+
+    const overlap = {
+      left: Math.max(scutRect.left, jackRect.left),
+      right: Math.min(scutRect.right, jackRect.right),
+      top: Math.max(scutRect.top, jackRect.top),
+      bottom: Math.min(scutRect.bottom, jackRect.bottom),
+    };
+    expect(overlap.right, 'scuttling card overlaps jack horizontally').to.be.greaterThan(overlap.left);
+    expect(overlap.bottom, 'scuttling card overlaps jack vertically').to.be.greaterThan(overlap.top);
+
+    const overlapX = (overlap.left + overlap.right) / 2;
+    const overlapY = (overlap.top + overlap.bottom) / 2;
+
+    // Temporarily restore pointer events to sample the paint order: the scuttling card must be on top.
+    scuttlingCard.style.pointerEvents = 'auto';
+    const topAtOverlap = doc.elementFromPoint(overlapX, overlapY);
+    scuttlingCard.style.pointerEvents = '';
+    expect(topAtOverlap, 'topmost element where scuttling card covers jack').to.equal(scuttlingCard);
+
+    // Without the override, clicks at that overlap fall through to the jack.
+    const clickTarget = doc.elementFromPoint(overlapX, overlapY);
+    expect(jack === clickTarget || jack.contains(clickTarget), 'jack receives overlap clicks').to.equal(true);
+
+    // A part of the jack outside the scuttling card still paints above the target card face.
+    const jackPoints = [
+      [ jackRect.right - 4, jackRect.top + 4 ],
+      [ jackRect.left + 4, jackRect.top + 4 ],
+      [ jackRect.right - 4, jackRect.bottom - 4 ],
+    ];
+    const outsideScut = ([ x, y ]) =>
+      x < scutRect.left || x > scutRect.right || y < scutRect.top || y > scutRect.bottom;
+    const visibleJackPoint = jackPoints.find(outsideScut);
+    expect(visibleJackPoint, 'visible jack point outside scuttling card').to.exist;
+    const jackPaintTarget = doc.elementFromPoint(...visibleJackPoint);
+    expect(jack === jackPaintTarget || jack.contains(jackPaintTarget), 'jack paints above target card face')
+      .to.equal(true);
   });
 }
 

@@ -9,13 +9,39 @@
     }"
     :elevation="elevation"
   >
-    <GameCardIcons :is-frozen="isFrozen" :is-revealed="isRevealed" :known-by="knownBy" />
-    <v-overlay
-      :model-value="isValidTarget"
-      contained
-      class="valid-move target-overlay"
-    />
-    <slot name="overlay" />
+    <div class="player-card-contents">
+      <GameCardIcons :is-frozen="isFrozen" :is-revealed="isRevealed" :known-by="knownBy" />
+      <v-overlay
+        :model-value="isValidTarget"
+        contained
+        class="valid-move target-overlay"
+      />
+      <slot name="overlay" />
+      <div class="card-face" :class="{ 'opponent-card-surface': animateFlip }">
+        <Transition
+          :name="animateFlip ? 'opponent-card-flip' : Transitions.CARD_FLIP"
+          :mode="animateFlip ? 'out-in' : undefined"
+        >
+          <img
+            v-if="isGlasses"
+            :src="`/img/cards/glasses-${suitName.toLowerCase()}.png`"
+            :alt="`Glasses - ${cardName}`"
+          >
+          <img
+            v-else-if="isBack"
+            src="/img/cards/card-back.png"
+            class="opponent-card-back"
+            alt="card back"
+          >
+          <img
+            v-else
+            :src="`/img/cards/card-${suit}-${rank}.svg`"
+            :alt="cardName"
+            class="face-card"
+          >
+        </Transition>
+      </div>
+    </div>
     <Transition :name="scuttledByTransition">
       <template v-if="scuttledBy">
         <img
@@ -25,30 +51,6 @@
         >
       </template>
     </Transition>
-    <div class="card-face" :class="{ 'opponent-card-surface': animateFlip }">
-      <Transition
-        :name="animateFlip ? 'opponent-card-flip' : Transitions.CARD_FLIP"
-        :mode="animateFlip ? 'out-in' : undefined"
-      >
-        <img
-          v-if="isGlasses"
-          :src="`/img/cards/glasses-${suitName.toLowerCase()}.png`"
-          :alt="`Glasses - ${cardName}`"
-        >
-        <img
-          v-else-if="isBack"
-          src="/img/cards/card-back.png"
-          class="opponent-card-back"
-          alt="card back"
-        >
-        <img
-          v-else
-          :src="`/img/cards/card-${suit}-${rank}.svg`"
-          :alt="cardName"
-          class="face-card"
-        >
-      </Transition>
-    </div>
   </v-card>
 </template>
 
@@ -273,10 +275,17 @@ export default {
     height: calc(20vh / 1.45);
   }
 
-  // The card's containment makes it a stacking context, so raise it above the sibling jacks while its
-  // scuttling card is shown; otherwise the scuttled card paints beneath the jacks
+  // Layout containment and v-card's z-index make this card a stacking context, trapping the
+  // scuttling image below the sibling jacks. While scuttled, drop that context on the root and
+  // isolate the rest of the card instead, so the card face stays below the jacks while the
+  // scuttling image's z-index paints it above them.
   &:has(.scuttled-by-card) {
-    z-index: 1;
+    z-index: auto;
+    contain: style;
+
+    .player-card-contents {
+      isolation: isolate;
+    }
   }
 
   & .scuttled-by-card {
