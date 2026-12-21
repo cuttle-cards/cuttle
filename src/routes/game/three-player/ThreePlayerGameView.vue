@@ -206,9 +206,11 @@ const size = computed(() => {
 }
 
 /**
- * Card sizes. Each is the design's size on a window about 930px tall or more (desktop) and shrinks in
- * proportion on a shorter one: the window's height less the board's fixed chrome (--chrome), times the
- * card's share of the cards' stacked height, so the whole board fits without scrolling. A spectator's
+ * Card sizes. Each is the card's share of the cards' stacked height times the window's height less the
+ * board's fixed chrome (--chrome), so the whole board fits without scrolling. The seats' cards grow up
+ * to 1.4 times the design's size (on a window about 1150px tall on desktop), filling a tall window; the
+ * deck and scrap stop at the design's size (a window about 930px tall), and the room they leave goes
+ * around them. A spectator's
  * playback controls, fixed to the bottom of the screen, take --playback-room below the board and
  * --playback-fit out of that height. The strips and your panel read
  * --opp-* and --own-*; DeckPile and ScrapPile read --deck-*, --scrap-* and
@@ -220,13 +222,13 @@ const size = computed(() => {
   --playback-fit: 0px;
   // Resolved on this element, so it follows the --chrome a size class sets here
   --fit-height: calc(100dvh - var(--chrome) - var(--playback-fit));
-  --opp-hand-w: min(60px, calc(var(--fit-height) * 0.1003));
+  --opp-hand-w: min(84px, calc(var(--fit-height) * 0.1003));
   --opp-hand-min: 34px;
-  --opp-field-w: min(90px, calc(var(--fit-height) * 0.1505));
+  --opp-field-w: min(126px, calc(var(--fit-height) * 0.1505));
   --opp-field-min: 48px;
-  --own-field-w: min(70px, calc(var(--fit-height) * 0.1171));
+  --own-field-w: min(98px, calc(var(--fit-height) * 0.1171));
   --own-field-min: 44px;
-  --own-hand-w: min(84px, calc(var(--fit-height) * 0.1405));
+  --own-hand-w: min(118px, calc(var(--fit-height) * 0.1405));
   --own-hand-min: 50px;
   --deck-height: min(130px, calc(var(--fit-height) * 0.2174));
   --deck-width: min(100px, calc(var(--fit-height) * 0.1672));
@@ -268,13 +270,13 @@ const size = computed(() => {
 
   &.size-tablet {
     --chrome: 322px;
-    --opp-hand-w: min(46px, calc(var(--fit-height) * 0.0970));
+    --opp-hand-w: min(64px, calc(var(--fit-height) * 0.0970));
     --opp-hand-min: 30px;
-    --opp-field-w: min(70px, calc(var(--fit-height) * 0.1477));
+    --opp-field-w: min(98px, calc(var(--fit-height) * 0.1477));
     --opp-field-min: 44px;
-    --own-field-w: min(56px, calc(var(--fit-height) * 0.1181));
+    --own-field-w: min(78px, calc(var(--fit-height) * 0.1181));
     --own-field-min: 40px;
-    --own-hand-w: min(64px, calc(var(--fit-height) * 0.1350));
+    --own-hand-w: min(90px, calc(var(--fit-height) * 0.1350));
     --own-hand-min: 44px;
     --deck-height: min(110px, calc(var(--fit-height) * 0.2321));
     --deck-width: min(85px, calc(var(--fit-height) * 0.1793));
@@ -289,13 +291,13 @@ const size = computed(() => {
   // About the design's sizes on a 844px-tall phone. A long field doesn't shrink sideways: it scrolls within its strip
   &.size-phone {
     --chrome: 336px;
-    --opp-hand-w: min(46px, calc(var(--fit-height) * 0.0885));
+    --opp-hand-w: min(64px, calc(var(--fit-height) * 0.0885));
     --opp-hand-min: 26px;
-    --opp-field-w: min(56px, calc(var(--fit-height) * 0.1077));
+    --opp-field-w: min(78px, calc(var(--fit-height) * 0.1077));
     --opp-field-min: var(--opp-field-w);
-    --own-field-w: min(50px, calc(var(--fit-height) * 0.0962));
+    --own-field-w: min(70px, calc(var(--fit-height) * 0.0962));
     --own-field-min: 40px;
-    --own-hand-w: min(50px, calc(var(--fit-height) * 0.0962));
+    --own-hand-w: min(70px, calc(var(--fit-height) * 0.0962));
     --own-hand-min: 42px;
     --deck-height: min(96px, calc(var(--fit-height) * 0.1846));
     --deck-width: min(74px, calc(var(--fit-height) * 0.1423));

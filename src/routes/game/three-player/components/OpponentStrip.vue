@@ -75,6 +75,7 @@
           tag="div"
           :name="Transitions.SEAT_MOVE"
           class="card-row"
+          :class="`room-for-${pointsRoom}`"
           v-bind="fieldHooks"
         >
           <div
@@ -237,6 +238,8 @@ const fieldHooks = useSeatTransitionHooks({ enter: Direction.UP, leave: Directio
 const isPhone = computed(() => props.size === 'phone');
 const isTheirTurn = computed(() => gameStore.whoseTurn === props.opponent.pNum);
 const kings = computed(() => kingCount(props.opponent));
+// Points keep room for two cards, so the first ones played don't widen the section and shift the strip
+const pointsRoom = computed(() => Math.max(0, 2 - props.opponent.points.length));
 // Glasses lie sideways, except while a Nine flips them face down on their way to the deck
 const isGlassesCard = (card) => card.rank === 8 && !isTopdeckedCard(card);
 
@@ -387,6 +390,17 @@ function targetPlayer(event) {
 .strip-points .card-row,
 .strip-royals .card-row {
   gap: 10px;
+}
+
+// Empty slots holding the room for two point cards. Unlike cards they have no floor, so they shrink away
+// when the strip runs short of room. A width rather than a flex basis, so the section's own width counts it
+.strip-points .card-row.room-for-2::before,
+.strip-points .card-row.room-for-2::after,
+.strip-points .card-row.room-for-1::after {
+  content: '';
+  flex: 0 1 auto;
+  width: var(--opp-field-w);
+  min-width: 0;
 }
 
 .card-row .hand-card,
