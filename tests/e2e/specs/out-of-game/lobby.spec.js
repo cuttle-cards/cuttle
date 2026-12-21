@@ -53,6 +53,7 @@ describe('Lobby - Page Content', () => {
     cy.contains('button.v-btn', 'EXIT');
     cy.contains('button.v-btn', 'READY');
     cy.get('[data-cy=nav-drawer]').should('not.exist');
+    cy.get('[data-cy=edit-game-ranked-switch]').should('be.visible');
   });
 
   it('Shows both players indicators', () => {

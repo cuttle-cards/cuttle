@@ -96,13 +96,14 @@ export const useGameListStore = defineStore('gameList', {
         });
       });
     },
-    requestCreateGame({ gameName, isRanked = false }) {
+    requestCreateGame({ gameName, isRanked = false, playerCount = 2 }) {
       return new Promise((resolve, reject) => {
         io.socket.post(
           '/api/game',
           {
             gameName,
             isRanked,
+            playerCount,
           },
           (resData, jwres) => {
             if (jwres.statusCode === 200) {

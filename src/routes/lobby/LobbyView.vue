@@ -8,6 +8,13 @@
         <h1>{{ t('lobby.lobbyFor') }}</h1>
       </div>
       <h5>{{ gameName }}</h5>
+      <div v-if="isCutthroat" class="mb-6">
+        <CutthroatChip
+          :rule-set="gameStore.ruleSet"
+          color="base-light"
+          data-cy="lobby-cutthroat"
+        />
+      </div>
       <v-row>
         <v-col md="4" cols="12">
           <PlayerReadyIndicator
@@ -17,15 +24,25 @@
             data-cy="my-indicator"
           />
         </v-col>
-        <v-col md="4" cols="12" class="d-flex align-center justify-center">
+        <v-col
+          v-if="!isCutthroat"
+          md="4"
+          cols="12"
+          class="d-flex align-center justify-center"
+        >
           <img src="/img/logo-stalemate.svg" class="vs-logo" alt="stalemate logo">
         </v-col>
-        <v-col md="4" cols="12">
+        <v-col
+          v-for="(seat, index) in opponentSeats"
+          :key="index"
+          md="4"
+          cols="12"
+        >
           <PlayerReadyIndicator
-            :player-username="opponentUsername"
-            :player-ready="opponentIsReady"
+            :player-username="seat.username"
+            :player-ready="seat.isReady"
             :game-started="gameStarted"
-            data-cy="opponent-indicator"
+            :data-cy="isCutthroat ? `opponent-indicator-${index}` : 'opponent-indicator'"
           />
         </v-col>
       </v-row>
@@ -50,7 +67,8 @@
               />
             </v-btn>
             <div class="d-flex flex-row justify-md-space-between justify-space-evenly align-center flex-wrap my-4">
-              <div class="rank-switch">
+              <!-- Only two-player games can be ranked, so three-player lobbies have no switch -->
+              <div v-if="canBeRanked" class="rank-switch">
                 <v-switch
                   v-model="gameStore.isRanked"
                   variant="outlined"
@@ -73,6 +91,7 @@
                 :disabled="readying"
                 variant="text"
                 class="w-50 px-16 py-2"
+                :class="{ 'mx-auto': !canBeRanked }"
                 color="base-light"
                 data-cy="exit-button"
                 size="x-large"
@@ -100,6 +119,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useSnackbarStore } from '@/stores/snackbar';
 import { playAudio } from '@/util/audio.js';
 import PlayerReadyIndicator from '@/components/PlayerReadyIndicator.vue';
+import CutthroatChip from '@/components/CutthroatChip.vue';
 import TheLanguageSelector from '@/components/TheLanguageSelector.vue';
 import { ROUTE_NAME_GAME } from '_/src/router';
 import PlayTimeDialog from '@/routes/lobby/components/PlayTimeDialog.vue';
@@ -130,11 +150,24 @@ const readyButtonText = computed(() => t(iAmReady.value ? 'lobby.unready' : 'lob
 
 const rankedIcon = computed(() => (gameStore.isRanked ? 'sword-cross' : 'coffee'));
 
-// This lobby shows one other seat until the three-player lobby (4g) shows every seat
-const opponent = computed(() => gameStore.opponents[0] ?? null);
-const opponentUsername = computed(() => opponent.value?.username ?? null);
-// null while the seat is empty
-const opponentIsReady = computed(() => (opponent.value ? gameStore.isReady(opponent.value.pNum) : null));
+const isCutthroat = computed(() => gameStore.seatCount > 2);
+
+// Only two-player games can be ranked. Mirrors canBeRanked in utils/variants; the server enforces it
+const canBeRanked = computed(() => gameStore.seatCount === 2);
+
+// One entry per seat besides mine: the seated opponents clockwise from me, then the empty seats.
+// An empty seat has no username and null readiness
+const opponentSeats = computed(() => {
+  const seated = gameStore.opponents.map(({ username, pNum }) => ({
+    username,
+    isReady: gameStore.isReady(pNum),
+  }));
+  const emptyCount = Math.max(gameStore.seatCount - 1 - seated.length, 0);
+  const empty = Array.from({ length: emptyCount }, () => ({ username: null, isReady: null }));
+  return [ ...seated, ...empty ];
+});
+
+const opponentCount = computed(() => gameStore.opponents.length);
 
 
 // Methods
@@ -172,10 +205,11 @@ async function leave() {
 }
 
 // Watchers
-watch(opponentUsername, (newVal) => {
-  if (newVal) {
+// Any seat filling or emptying plays its sound
+watch(opponentCount, (newCount, oldCount) => {
+  if (newCount > oldCount) {
     playAudio(joinAudio);
-  } else {
+  } else if (newCount < oldCount) {
     playAudio(leaveAudio);
   }
 });

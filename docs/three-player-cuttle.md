@@ -2128,6 +2128,17 @@ lobby are otherwise unchanged.
 **Depends on:** 4a-1, for the store's seats, `p2Ready`, and the rule set on the lobby and list
 responses.
 
+**Built.** The create game dialog has a player-count radio group under the game name, "1v1 (2P)"
+(the default) or "Cutthroat (3P)", and sends `playerCount`. Choosing three players turns ranked off
+and disables the switch; going back to 1v1 re-enables it without turning it back on. The saved ranked
+preference changes only when the player flips the switch, so a forced off doesn't overwrite it.
+While the switch is disabled, its helper text reads "Only 1v1 matches can be ranked". The
+lobby shows one `PlayerReadyIndicator` per seat (`opponent-indicator-<i>` clockwise from you at three
+seats; two-player data-cy values are unchanged), plays the join and leave sounds for any seat, shows
+4d's `CutthroatChip` under the game name, and has no ranked switch for three players. Covered
+by `tests/e2e/specs/in-game/three-player/lobby.spec.js` and the create game cases in
+`tests/e2e/specs/out-of-game/home.spec.js`.
+
 #### 4h. Spectate from any seat
 
 Found while planning 4a. Spectating picks a perspective with `?pNum`, and both the router
