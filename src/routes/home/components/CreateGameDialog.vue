@@ -59,13 +59,15 @@
             data-cy="player-count-3"
           />
         </v-radio-group>
-        <div class="d-flex align-center">
-          <StatsScoringDialog :show-button-text="false" />
+        <div class="d-flex align-start">
+          <div class="ranked-info">
+            <StatsScoringDialog :show-button-text="false" />
+          </div>
           <v-switch
             :model-value="isRanked"
-            class="d-flex align-center"
             :label="isRanked ? t('global.ranked') : t('global.casual')"
             :disabled="!canBeRanked"
+            :messages="canBeRanked ? [] : t('global.rankedOnlyOneVsOne')"
             data-cy="create-game-ranked-switch"
             color="primary"
             @update:model-value="setRankedPreference"
@@ -172,3 +174,13 @@ async function submitAiGame() {
   }
 }
 </script>
+
+<style scoped>
+/* As tall as the switch's control row (Vuetify's default density), so the info button stays
+   centered on the switch rather than on the switch and its message together */
+.ranked-info {
+  display: flex;
+  align-items: center;
+  height: 56px;
+}
+</style>

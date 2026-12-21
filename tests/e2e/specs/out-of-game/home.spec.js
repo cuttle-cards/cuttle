@@ -823,18 +823,21 @@ describe('Home - Create Game', () => {
     cy.get('[data-cy=player-count-2] input').should('be.checked');
     cy.get('[data-cy=player-count-3] input').should('not.be.checked');
     cy.get('[data-cy=create-game-ranked-switch] input').should('not.be.disabled');
+    cy.get('[data-cy=create-game-ranked-switch]').should('not.contain', 'Only 1v1 matches can be ranked');
 
     cy.toggleInput('[data-cy=create-game-ranked-switch]');
 
-    // Choosing three players turns ranked off and disables it
+    // Choosing three players turns ranked off, disables it, and says why
     cy.get('[data-cy=player-count-3] input').click({ force: true });
     cy.get('[data-cy=create-game-ranked-switch] input').should('be.disabled')
       .and('not.be.checked');
+    cy.get('[data-cy=create-game-ranked-switch]').should('contain', 'Only 1v1 matches can be ranked');
 
     // Back to 1v1 re-enables ranked, still off
     cy.get('[data-cy=player-count-2] input').click({ force: true });
     cy.get('[data-cy=create-game-ranked-switch] input').should('not.be.disabled')
       .and('not.be.checked');
+    cy.get('[data-cy=create-game-ranked-switch]').should('not.contain', 'Only 1v1 matches can be ranked');
 
     // The saved preference is the player's last flip, not the forced off
     cy.reload();

@@ -36,7 +36,10 @@ describe('Three-player lobby', () => {
     cy.get('[data-cy=lobby-cutthroat]').should('be.visible')
       .and('contain', 'Cutthroat');
     cy.get('[data-cy=edit-game-ranked-switch] input').should('be.disabled')
-      .and('not.be.checked');
+      .and('not.be.checked')
+      .and('have.attr', 'aria-describedby', 'ranked-unavailable');
+    cy.get('[data-cy=ranked-unavailable]').should('be.visible')
+      .and('contain', 'Only 1v1 matches can be ranked');
     cy.get('[data-cy=my-indicator]').should('contain', myUser.username);
     cy.contains('[data-cy=opponent-indicator-0]', 'Invite');
     cy.contains('[data-cy=opponent-indicator-1]', 'Invite');
