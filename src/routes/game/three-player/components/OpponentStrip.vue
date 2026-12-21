@@ -69,13 +69,12 @@
     <div v-if="!isPhone" class="strip-divider" />
 
     <div class="strip-field">
-      <div class="strip-section strip-points">
+      <div class="strip-section strip-points" :class="`room-for-${pointsRoom}`">
         <span v-if="!isPhone" class="strip-label">{{ t('game.score.points') }}</span>
         <TransitionGroup
           tag="div"
           :name="Transitions.SEAT_MOVE"
           class="card-row"
-          :class="`room-for-${pointsRoom}`"
           v-bind="fieldHooks"
         >
           <div
@@ -392,15 +391,20 @@ function targetPlayer(event) {
   gap: 10px;
 }
 
-// Empty slots holding the room for two point cards. Unlike cards they have no floor, so they shrink away
-// when the strip runs short of room. A width rather than a flex basis, so the section's own width counts it
-.strip-points .card-row.room-for-2::before,
-.strip-points .card-row.room-for-2::after,
-.strip-points .card-row.room-for-1::after {
-  content: '';
-  flex: 0 1 auto;
-  width: var(--opp-field-w);
-  min-width: 0;
+// Points hold room for two cards. Shrinking 1000 times faster than the hand and Royals, that room gives
+// way first; only once it's gone do cards shrink, or the phone's field scroll
+.opponent-strip .strip-points.room-for-2,
+.opponent-strip .strip-points.room-for-1 {
+  flex: 0 1000 calc(var(--opp-field-w) * 2 + 10px);
+}
+
+// Down to just its label when empty, and its one card at full size
+.opponent-strip .strip-points.room-for-2 {
+  min-width: min-content;
+}
+
+.opponent-strip .strip-points.room-for-1 {
+  min-width: var(--opp-field-w);
 }
 
 .card-row .hand-card,
