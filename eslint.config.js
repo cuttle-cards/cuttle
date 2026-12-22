@@ -347,6 +347,12 @@ module.exports = [
     },
   },
   {
+    files: [ 'src/App.vue' ],
+    rules: {
+      'vue/enforce-style-attribute': 'off',
+    },
+  },
+  {
     files: browserFiles,
     languageOptions: {
       globals: browserGlobals,

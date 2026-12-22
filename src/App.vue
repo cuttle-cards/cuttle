@@ -59,7 +59,6 @@ export default {
 };
 </script>
 
-<!-- eslint-disable vue/enforce-style-attribute -- This block defines global CSS variables and styles. -->
 <style lang="scss">
 @use '@/sass/typography';
 @use '@/sass/transitions';
