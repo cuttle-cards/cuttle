@@ -79,16 +79,21 @@ describe('Three-player lobby', () => {
 
   it('Fits the seats side by side with the buttons on screen on a phone', function () {
     opponentJoins(playerOne, this.gameId);
-    cy.contains('[data-cy=opponent-indicator-0]', playerOne.username);
+    opponentJoins(playerTwo, this.gameId);
+    cy.contains('[data-cy=opponent-indicator-1]', playerTwo.username);
 
     // A phone's own width, then the wide, tall page it lays out when showing the desktop site
     [ [ 412, 780 ], [ 980, 1890 ] ].forEach(([ width, height ]) => {
       cy.viewport(width, height);
       cy.get('[data-cy=lobby-card-container]').should(($cards) => {
-        const [ mine, opponents ] = [ ...$cards ].map((card) => card.getBoundingClientRect());
-        expect(mine.left, 'my card starts on screen').to.be.at.least(0);
-        expect(mine.right, 'cards do not overlap').to.be.at.most(opponents.left);
-        expect(mine.top, 'cards share a row').to.equal(opponents.top);
+        expect($cards, 'one card per seat').to.have.length(3);
+        const [ first, second, third ] = [ ...$cards ].map((card) => card.getBoundingClientRect());
+        expect(first.left, 'first card starts on screen').to.be.at.least(0);
+        expect(first.right, 'first and second cards do not overlap').to.be.at.most(second.left);
+        expect(second.right, 'second and third cards do not overlap').to.be.at.most(third.left);
+        expect(third.right, 'third card ends on screen').to.be.at.most(width);
+        expect(second.top, 'second card shares the row').to.equal(first.top);
+        expect(third.top, 'third card shares the row').to.equal(first.top);
       });
       cy.get('[data-cy=exit-button]').should(($button) => {
         expect($button[0].getBoundingClientRect().bottom, 'exit button is on screen').to.be.at.most(height);
