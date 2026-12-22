@@ -322,31 +322,6 @@ module.exports = [
     },
   },
   {
-    files: [ '**/*.ts' ],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      parser: tseslint.parser,
-      parserOptions: {
-        sourceType: 'module',
-      },
-    },
-    plugins: {
-      '@typescript-eslint': tseslint.plugin,
-    },
-    rules: {
-      'no-undef': 'off',
-      'no-unused-vars': 'off',
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        {
-          argsIgnorePattern: '^_',
-          varsIgnorePattern: '^_',
-          caughtErrors: 'none',
-        },
-      ],
-    },
-  },
-  {
     files: [ '**/*.vue' ],
     plugins: {
       '@typescript-eslint': tseslint.plugin,
@@ -407,6 +382,33 @@ module.exports = [
     rules: {
       'no-undef': 'error',
       'no-prototype-builtins': 'error',
+    },
+  },
+  {
+    // Must come after the apiFiles block, which also matches .ts files and enables no-undef.
+    // TypeScript reports undefined names itself, and no-undef doesn't know about global types.
+    files: [ '**/*.ts' ],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      parser: tseslint.parser,
+      parserOptions: {
+        sourceType: 'module',
+      },
+    },
+    plugins: {
+      '@typescript-eslint': tseslint.plugin,
+    },
+    rules: {
+      'no-undef': 'off',
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrors: 'none',
+        },
+      ],
     },
   },
   {
