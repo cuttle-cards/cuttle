@@ -284,6 +284,22 @@ export const useAuthStore = defineStore('auth', {
       }
       return data;
     },
+    // Resolves with nothing: whether the address has an account, and so whether an email went
+    // out, is deliberately not knowable from the response
+    async requestUsernameReminder(email) {
+      const response = await fetch('/api/user/username/forgot', {
+        method: 'POST',
+        headers: new Headers({
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify({ email }),
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message ?? 'forgotUsername.error.sendFailed');
+      }
+    },
     async oAuth(provider) {
       const url = `${import.meta.env.VITE_API_URL}/api/user/${provider}/redirect`;
       window.location.href = url;

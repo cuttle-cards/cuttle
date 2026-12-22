@@ -35,6 +35,7 @@
   },
   "login": {
     "forgotPassword": "Mot de passe oublié ?",
+    "forgotUsername": "Nom d'utilisateur oublié ?",
     "noAccount": "Vous n'avez pas de compte?",
     "haveAccount": "Vous avez déjà un compte?",
     "confirmPassword": "Confirmer le mot de passe",
@@ -755,6 +756,21 @@
       "resetFailed": "Nous n'avons pas pu réinitialiser votre mot de passe. Veuillez réessayer.",
       "passwordTooShort": "Le mot de passe doit contenir au moins huit caractères",
       "passwordsMustMatch": "Les mots de passe doivent correspondre"
+    }
+  },
+  "forgotUsername": {
+    "title": "Retrouver votre nom d'utilisateur",
+    "explanation": "Saisissez l'e-mail de votre compte et nous vous enverrons votre nom d'utilisateur.",
+    "emailLabel": "E-mail",
+    "send": "Envoyer le nom d'utilisateur",
+    "sent": "Si un compte utilise {email}, nous lui avons envoyé le nom d'utilisateur. Consultez votre boîte de réception.",
+    "tryAnotherEmail": "Essayer un autre e-mail",
+    "cancel": "Annuler",
+    "done": "Terminé",
+    "error": {
+      "invalidEmail": "Veuillez saisir un e-mail valide",
+      "sendFailed": "Nous n'avons pas pu envoyer votre nom d'utilisateur. Veuillez réessayer plus tard.",
+      "sendingPaused": "Nous ne pouvons pas envoyer d'e-mails pour le moment. Veuillez réessayer plus tard."
     }
   }
 }

@@ -90,7 +90,18 @@
                 @click:append-inner="showPass = !showPass"
               />
 
-              <div v-if="isLoggingIn" class="d-flex justify-end mb-4">
+              <div v-if="isLoggingIn" class="d-flex flex-wrap justify-end ga-2 mb-4">
+                <v-btn
+                  class="px-0"
+                  color="black"
+                  variant="text"
+                  size="small"
+                  type="button"
+                  data-cy="forgot-username"
+                  @click="showForgotUsername = true"
+                >
+                  {{ t('login.forgotUsername') }}
+                </v-btn>
                 <v-btn
                   class="px-0"
                   color="black"
@@ -171,6 +182,7 @@
             </v-form>
 
             <ForgotPasswordDialog v-model="showForgotPassword" @reset="handleLogin" />
+            <ForgotUsernameDialog v-model="showForgotUsername" />
 
             <div class="d-flex align-center flex-column m-10">
               <p class="text-h6">
@@ -262,12 +274,14 @@ import MarkdownContent from '@/components/MarkdownContent.vue';
 import BaseVideo from '@/components/BaseVideo.vue';
 import TheLanguageSelector from '@/components/TheLanguageSelector.vue';
 import ForgotPasswordDialog from './components/ForgotPasswordDialog.vue';
+import ForgotUsernameDialog from './components/ForgotUsernameDialog.vue';
 
 export default {
   name: 'LoginView',
   components: {
     BaseVideo,
     ForgotPasswordDialog,
+    ForgotUsernameDialog,
     MarkdownContent,
     TheLanguageSelector,
   },
@@ -299,6 +313,7 @@ export default {
       loading: false,
       showPass: false,
       showForgotPassword: false,
+      showForgotUsername: false,
       isFormValid: false,
       usernameRules: [ this.isAlphaNumeric ],
       passwordRules: [ this.has8OrMoreCharacters ],

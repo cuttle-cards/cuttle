@@ -35,6 +35,7 @@
   },
   "login": {
     "forgotPassword": "Passwort vergessen?",
+    "forgotUsername": "Benutzernamen vergessen?",
     "noAccount": "Hast du kein Konto?",
     "haveAccount": "Hast du bereits ein Konto?",
     "confirmPassword": "Passwort bestätigen",
@@ -755,6 +756,21 @@
       "resetFailed": "Wir konnten dein Passwort nicht zurücksetzen. Bitte versuche es erneut.",
       "passwordTooShort": "Das Passwort muss mindestens acht Zeichen enthalten",
       "passwordsMustMatch": "Passwörter müssen übereinstimmen"
+    }
+  },
+  "forgotUsername": {
+    "title": "Benutzernamen finden",
+    "explanation": "Gib die E-Mail-Adresse deines Kontos ein und wir senden dir deinen Benutzernamen.",
+    "emailLabel": "E-Mail",
+    "send": "Benutzernamen senden",
+    "sent": "Falls ein Konto {email} verwendet, haben wir den Benutzernamen dorthin gesendet. Sieh in deinem Posteingang nach.",
+    "tryAnotherEmail": "Eine andere E-Mail-Adresse versuchen",
+    "cancel": "Abbrechen",
+    "done": "Fertig",
+    "error": {
+      "invalidEmail": "Bitte gib eine gültige E-Mail-Adresse ein",
+      "sendFailed": "Wir konnten deinen Benutzernamen nicht senden. Bitte versuche es später erneut.",
+      "sendingPaused": "Wir können derzeit keine E-Mails senden. Bitte versuche es später erneut."
     }
   }
 }

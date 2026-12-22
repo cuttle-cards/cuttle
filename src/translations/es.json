@@ -35,6 +35,7 @@
   },
   "login": {
     "forgotPassword": "¿Olvidaste tu contraseña?",
+    "forgotUsername": "¿Olvidaste tu nombre de usuario?",
     "noAccount": "¿No tienes una cuenta?",
     "haveAccount": "¿Ya tienes una cuenta?",
     "confirmPassword": "Confirmar contraseña",
@@ -755,6 +756,21 @@
       "resetFailed": "No pudimos restablecer tu contraseña. Inténtalo de nuevo.",
       "passwordTooShort": "La contraseña debe contener al menos ocho caracteres",
       "passwordsMustMatch": "Las contraseñas deben coincidir"
+    }
+  },
+  "forgotUsername": {
+    "title": "Encuentra tu nombre de usuario",
+    "explanation": "Introduce el correo de tu cuenta y te enviaremos tu nombre de usuario.",
+    "emailLabel": "Correo electrónico",
+    "send": "Enviar nombre de usuario",
+    "sent": "Si una cuenta usa {email}, le enviamos el nombre de usuario. Revisa tu bandeja de entrada.",
+    "tryAnotherEmail": "Probar con otro correo",
+    "cancel": "Cancelar",
+    "done": "Listo",
+    "error": {
+      "invalidEmail": "Introduce un correo electrónico válido",
+      "sendFailed": "No pudimos enviar tu nombre de usuario. Inténtalo de nuevo más tarde.",
+      "sendingPaused": "No podemos enviar correos ahora mismo. Inténtalo de nuevo más tarde."
     }
   }
 }
