@@ -1,5 +1,6 @@
 import { assertGameState } from '../../../../support/helpers';
 import { Card } from '../../../../fixtures/cards';
+import { opponentOne } from '../../../../fixtures/userFixtures';
 
 describe('Clean-up of One-Off Targets', () => {
   beforeEach(() => {
@@ -70,7 +71,7 @@ describe('Clean-up of One-Off Targets', () => {
     // Player resolves
     cy.get('#cannot-counter-dialog')
       .should('be.visible')
-      .should('contain', 'targeting')
+      .contains(`${opponentOne.username} has played the 9♠️ as a one-off, targeting your Q♥️`)
       .get('[data-cy=cannot-counter-resolve]')
       .click();
 

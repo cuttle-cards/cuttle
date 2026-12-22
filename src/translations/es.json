@@ -14,7 +14,6 @@
     "ranked": "Competitivo",
     "casual": "Amistoso",
     "rankedOnlyOneVsOne": "Solo las partidas 1v1 pueden ser competitivas",
-    "your": "tu",
     "close": "Cerrar",
     "click": "Hacer clic",
     "playerReady": {
@@ -35,6 +34,7 @@
   },
   "login": {
     "forgotPassword": "¿Olvidaste tu contraseña?",
+    "forgotUsername": "¿Olvidaste tu nombre de usuario?",
     "noAccount": "¿No tienes una cuenta?",
     "haveAccount": "¿Ya tienes una cuenta?",
     "confirmPassword": "Confirmar contraseña",
@@ -179,28 +179,21 @@
         "chooseTwoTitle": "Elige dos",
         "cannotCounterTitle": "No se puede contrarrestar",
         "selectCard": "¿Con qué Dos te gustaría contrarrestar? (Haz clic en la carta)",
-        "opponentPlayed": "Tu rival ha jugado ",
-        "oneOff": "como una habilidad Única",
-        "target": "con el objetivo ",
-        "toCounter": "para contrarrestar",
         "counter": "contrarrestar",
         "decline": "Rechazar",
         "playTwo": "¿Te gustaría jugar un Dos para contrarrestar?",
         "cannotCounter": "No puedes contrarrestar porque ",
         "reasons": {
-          "opponentWithQueen": "tu rival tiene una Reina",
+          "playerWithQueen": "{player} tiene una Reina",
           "noTwoPresent": "no tienes un Dos"
         },
-        "threePlayer": {
-          "oneOff": "{player} ha jugado {card} como una habilidad Única",
-          "oneOffTargetingYou": "{player} ha jugado {card} como una habilidad Única, con el objetivo de tu {target}",
-          "oneOffTargetingPlayer": "{player} ha jugado {card} como una habilidad Única, con el objetivo de {target} de {owner}",
-          "oneOffAgainstYou": "{player} ha jugado {card} como una habilidad Única contra ti",
-          "oneOffAgainstPlayer": "{player} ha jugado {card} como una habilidad Única contra {owner}",
-          "counterYours": "{player} ha jugado {card} para contrarrestar tu {target}",
-          "counterPlayers": "{player} ha jugado {card} para contrarrestar {target} de {owner}",
-          "playerWithQueen": "{player} tiene una Reina"
-        }
+        "oneOff": "{player} ha jugado {card} como una habilidad Única",
+        "oneOffTargetingYou": "{player} ha jugado {card} como una habilidad Única, con el objetivo de tu {target}",
+        "oneOffTargetingPlayer": "{player} ha jugado {card} como una habilidad Única, con el objetivo de {target} de {owner}",
+        "oneOffAgainstYou": "{player} ha jugado {card} como una habilidad Única contra ti",
+        "oneOffAgainstPlayer": "{player} ha jugado {card} como una habilidad Única contra {owner}",
+        "counterYours": "{player} ha jugado {card} para contrarrestar tu {target}",
+        "counterPlayers": "{player} ha jugado {card} para contrarrestar {target} de {owner}"
       },
       "threeDialog": {
         "title": "Seleccione una carta del mazo de descarte"
@@ -755,6 +748,21 @@
       "resetFailed": "No pudimos restablecer tu contraseña. Inténtalo de nuevo.",
       "passwordTooShort": "La contraseña debe contener al menos ocho caracteres",
       "passwordsMustMatch": "Las contraseñas deben coincidir"
+    }
+  },
+  "forgotUsername": {
+    "title": "Encuentra tu nombre de usuario",
+    "explanation": "Introduce el correo de tu cuenta y te enviaremos tu nombre de usuario.",
+    "emailLabel": "Correo electrónico",
+    "send": "Enviar nombre de usuario",
+    "sent": "Si una cuenta usa {email}, le enviamos el nombre de usuario. Revisa tu bandeja de entrada.",
+    "tryAnotherEmail": "Probar con otro correo",
+    "cancel": "Cancelar",
+    "done": "Listo",
+    "error": {
+      "invalidEmail": "Introduce un correo electrónico válido",
+      "sendFailed": "No pudimos enviar tu nombre de usuario. Inténtalo de nuevo más tarde.",
+      "sendingPaused": "No podemos enviar correos ahora mismo. Inténtalo de nuevo más tarde."
     }
   }
 }

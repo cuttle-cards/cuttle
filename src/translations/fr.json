@@ -14,7 +14,6 @@
     "ranked": "Classée",
     "casual": "Classique",
     "rankedOnlyOneVsOne": "Seules les parties 1v1 peuvent être classées",
-    "your": "ton",
     "close": "Fermer",
     "click": "Cliquez sur",
     "playerReady": {
@@ -35,6 +34,7 @@
   },
   "login": {
     "forgotPassword": "Mot de passe oublié ?",
+    "forgotUsername": "Nom d'utilisateur oublié ?",
     "noAccount": "Vous n'avez pas de compte?",
     "haveAccount": "Vous avez déjà un compte?",
     "confirmPassword": "Confirmer le mot de passe",
@@ -179,28 +179,21 @@
         "chooseTwoTitle": "Choisissez un deux",
         "cannotCounterTitle": "Impossible de contrer",
         "selectCard": "Avec quel deux souhaitez-vous contrer? (Cliquez sur la carte)",
-        "opponentPlayed": "Votre adversaire a joué le ",
-        "oneOff": "comme un éphémère",
-        "target": "ciblant ",
-        "toCounter": "contrer",
         "counter": "contrer",
         "decline": "Refuser",
         "playTwo": "Voulez-vous jouer un deux pour contrer?",
-        "cannotCounter": "Vous ne pouvez pas contrer, parce que",
+        "cannotCounter": "Vous ne pouvez pas contrer, parce que ",
         "reasons": {
-          "opponentWithQueen": "votre adversaire a une reine.",
-          "noTwoPresent": "vous n'avez pas de deux."
+          "playerWithQueen": "{player} a une reine",
+          "noTwoPresent": "vous n'avez pas de deux"
         },
-        "threePlayer": {
-          "oneOff": "{player} a joué le {card} comme un éphémère",
-          "oneOffTargetingYou": "{player} a joué le {card} comme un éphémère, ciblant votre {target}",
-          "oneOffTargetingPlayer": "{player} a joué le {card} comme un éphémère, ciblant le {target} de {owner}",
-          "oneOffAgainstYou": "{player} a joué le {card} comme un éphémère contre vous",
-          "oneOffAgainstPlayer": "{player} a joué le {card} comme un éphémère contre {owner}",
-          "counterYours": "{player} a joué le {card} pour contrer votre {target}",
-          "counterPlayers": "{player} a joué le {card} pour contrer le {target} de {owner}",
-          "playerWithQueen": "{player} a une reine"
-        }
+        "oneOff": "{player} a joué le {card} comme un éphémère",
+        "oneOffTargetingYou": "{player} a joué le {card} comme un éphémère, ciblant votre {target}",
+        "oneOffTargetingPlayer": "{player} a joué le {card} comme un éphémère, ciblant le {target} de {owner}",
+        "oneOffAgainstYou": "{player} a joué le {card} comme un éphémère contre vous",
+        "oneOffAgainstPlayer": "{player} a joué le {card} comme un éphémère contre {owner}",
+        "counterYours": "{player} a joué le {card} pour contrer votre {target}",
+        "counterPlayers": "{player} a joué le {card} pour contrer le {target} de {owner}"
       },
       "threeDialog": {
         "title": "Sélectionnez une carte dans la défausse"
@@ -755,6 +748,21 @@
       "resetFailed": "Nous n'avons pas pu réinitialiser votre mot de passe. Veuillez réessayer.",
       "passwordTooShort": "Le mot de passe doit contenir au moins huit caractères",
       "passwordsMustMatch": "Les mots de passe doivent correspondre"
+    }
+  },
+  "forgotUsername": {
+    "title": "Retrouver votre nom d'utilisateur",
+    "explanation": "Saisissez l'e-mail de votre compte et nous vous enverrons votre nom d'utilisateur.",
+    "emailLabel": "E-mail",
+    "send": "Envoyer le nom d'utilisateur",
+    "sent": "Si un compte utilise {email}, nous lui avons envoyé le nom d'utilisateur. Consultez votre boîte de réception.",
+    "tryAnotherEmail": "Essayer un autre e-mail",
+    "cancel": "Annuler",
+    "done": "Terminé",
+    "error": {
+      "invalidEmail": "Veuillez saisir un e-mail valide",
+      "sendFailed": "Nous n'avons pas pu envoyer votre nom d'utilisateur. Veuillez réessayer plus tard.",
+      "sendingPaused": "Nous ne pouvons pas envoyer d'e-mails pour le moment. Veuillez réessayer plus tard."
     }
   }
 }
