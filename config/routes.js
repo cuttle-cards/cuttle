@@ -27,6 +27,9 @@ module.exports.routes = {
   'POST /api/user/password/verify-code': 'password-reset/verify-code',
   'POST /api/user/password/reset': 'password-reset/reset',
 
+  // Username recovery. Unauthenticated by design: the user can't log in
+  'POST /api/user/username/forgot': 'username-recovery/request',
+
   // OAuth
   'GET /api/user/:provider/redirect': 'OAuthController.oAuthRedirect',
   'GET /api/user/:provider/callback': 'OAuthController.oAuthCallback',

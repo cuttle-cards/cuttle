@@ -35,6 +35,7 @@
   },
   "login": {
     "forgotPassword": "Forgot password?",
+    "forgotUsername": "Forgot username?",
     "noAccount": "Don't have an account?",
     "haveAccount": "Already have an account?",
     "confirmPassword": "Confirm Password",
@@ -756,6 +757,21 @@
       "resetFailed": "We couldn't reset your password. Please try again.",
       "passwordTooShort": "Password must contain at least eight characters",
       "passwordsMustMatch": "Passwords must match"
+    }
+  },
+  "forgotUsername": {
+    "title": "Find Your Username",
+    "explanation": "Enter the email on your account and we'll send you your username.",
+    "emailLabel": "Email",
+    "send": "Send Username",
+    "sent": "If an account uses {email}, we've sent the username to it. Check your inbox.",
+    "tryAnotherEmail": "Try a different email",
+    "cancel": "Cancel",
+    "done": "Done",
+    "error": {
+      "invalidEmail": "Please enter a valid email",
+      "sendFailed": "We couldn't send your username. Please try again later.",
+      "sendingPaused": "We can't send emails right now. Please try again later."
     }
   }
 }
