@@ -259,6 +259,7 @@ describe('FOURS', () => {
       cy.playOneOffOpponent(Card.FOUR_OF_CLUBS);
       cy.get('#cannot-counter-dialog')
         .should('be.visible')
+        .contains(`${opponentOne.username} has played the 4♣️ as a one-off against you`)
         .get('[data-cy=cannot-counter-resolve]')
         .click();
 

@@ -1883,19 +1883,19 @@ decides from the state it holds: the holder is `activePlayerPNum`, and they are 
 seat clockwise is the owner of the top Two, or the caster when no Two has been played. At two
 players that is always `resolve`.
 
-**Dialogs.** `ChooseWhetherToCounterDialog` and `CannotCounterDialog` say "your opponent played"
-and treat `twos[last - 1]` as yours, which holds only while Twos alternate between two players.
+**Dialogs.** `ChooseWhetherToCounterDialog` and `CannotCounterDialog` said "your opponent played"
+and treated `twos[last - 1]` as yours, which holds only while Twos alternate between two players.
 They name the caster (`turnPlayer`) and the victim (`oneOffTargetPlayer`), and read each Two's
 player from its `owner`. They already check the Queens of whoever played the top of the stack, and
 `FourRevealDialog` and `FourDiscardDialog` already name the caster and the victim (4a-1).
-**The named wording is three-player only (decided).** Two-player games keep "your opponent", so
-the two-player suite is unchanged; using the named wording at both counts is a follow-up
-([#1571](https://github.com/cuttle-cards/cuttle/issues/1571)).
+**The named wording is used at every player count.** It shipped for three players only, with
+two-player games keeping "your opponent", until
+[#1571](https://github.com/cuttle-cards/cuttle/issues/1571) moved both counts to one set of strings.
 
 As built (counter flow), the store's `lastInLineToCounter` mirrors `counterPriority`, and
 `GameDialogs.resolve` sends `requestDeclineCounter` before the last in line and `requestResolve` at
 it, so the dialogs keep their buttons and selectors; the button reads Decline when it declines.
-One component, `CounterStackSummary`, writes both dialogs' three-player line: who played the top
+One component, `CounterStackSummary`, writes the line in both dialogs: who played the top
 of the stack, and whose card or hand it acts on, "your" when it is yours. The cannot-counter reason
 names whose Queen blocks the counter, and no longer appends a hard-coded English "and".
 

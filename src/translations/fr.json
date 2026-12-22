@@ -14,7 +14,6 @@
     "ranked": "Classée",
     "casual": "Classique",
     "rankedOnlyOneVsOne": "Seules les parties 1v1 peuvent être classées",
-    "your": "ton",
     "close": "Fermer",
     "click": "Cliquez sur",
     "playerReady": {
@@ -179,28 +178,21 @@
         "chooseTwoTitle": "Choisissez un deux",
         "cannotCounterTitle": "Impossible de contrer",
         "selectCard": "Avec quel deux souhaitez-vous contrer? (Cliquez sur la carte)",
-        "opponentPlayed": "Votre adversaire a joué le ",
-        "oneOff": "comme un éphémère",
-        "target": "ciblant ",
-        "toCounter": "contrer",
         "counter": "contrer",
         "decline": "Refuser",
         "playTwo": "Voulez-vous jouer un deux pour contrer?",
-        "cannotCounter": "Vous ne pouvez pas contrer, parce que",
+        "cannotCounter": "Vous ne pouvez pas contrer, parce que ",
         "reasons": {
-          "opponentWithQueen": "votre adversaire a une reine.",
-          "noTwoPresent": "vous n'avez pas de deux."
+          "playerWithQueen": "{player} a une reine",
+          "noTwoPresent": "vous n'avez pas de deux"
         },
-        "threePlayer": {
-          "oneOff": "{player} a joué le {card} comme un éphémère",
-          "oneOffTargetingYou": "{player} a joué le {card} comme un éphémère, ciblant votre {target}",
-          "oneOffTargetingPlayer": "{player} a joué le {card} comme un éphémère, ciblant le {target} de {owner}",
-          "oneOffAgainstYou": "{player} a joué le {card} comme un éphémère contre vous",
-          "oneOffAgainstPlayer": "{player} a joué le {card} comme un éphémère contre {owner}",
-          "counterYours": "{player} a joué le {card} pour contrer votre {target}",
-          "counterPlayers": "{player} a joué le {card} pour contrer le {target} de {owner}",
-          "playerWithQueen": "{player} a une reine"
-        }
+        "oneOff": "{player} a joué le {card} comme un éphémère",
+        "oneOffTargetingYou": "{player} a joué le {card} comme un éphémère, ciblant votre {target}",
+        "oneOffTargetingPlayer": "{player} a joué le {card} comme un éphémère, ciblant le {target} de {owner}",
+        "oneOffAgainstYou": "{player} a joué le {card} comme un éphémère contre vous",
+        "oneOffAgainstPlayer": "{player} a joué le {card} comme un éphémère contre {owner}",
+        "counterYours": "{player} a joué le {card} pour contrer votre {target}",
+        "counterPlayers": "{player} a joué le {card} pour contrer le {target} de {owner}"
       },
       "threeDialog": {
         "title": "Sélectionnez une carte dans la défausse"

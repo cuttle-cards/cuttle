@@ -41,6 +41,7 @@ describe('Countering One-Offs', () => {
     cy.get('#cannot-counter-dialog')
       .should('be.visible')
       .should('contain', 'You cannot Counter, because you do not have a two.')
+      .contains(`${opponentOne.username} has played the A♣️ as a one-off`)
       .get('[data-cy=cannot-counter-resolve]')
       .click();
 
@@ -320,7 +321,7 @@ describe('Countering One-Offs', () => {
     cy.log('Player counters again (3rd counter');
     cy.get('#counter-dialog')
       .should('be.visible')
-      .contains('Your opponent has played the 2♣️ to Counter your 2♥️', { includeShadowDom: true });
+      .contains(`${opponentOne.username} has played the 2♣️ to counter your 2♥️`, { includeShadowDom: true });
     cy.get('[data-cy=counter]').click();
     cy.get('#choose-two-dialog').should('be.visible')
       .get('[data-counter-dialog-card=2-3]')
@@ -432,7 +433,7 @@ describe('Countering One-Offs', () => {
     cy.playOneOffOpponent(Card.ACE_OF_CLUBS);
     cy.get('#cannot-counter-dialog')
       .should('be.visible')
-      .should('contain', 'You cannot Counter, because your opponent has a queen.')
+      .should('contain', `You cannot Counter, because ${opponentOne.username} has a queen.`)
       .get('[data-cy=cannot-counter-resolve]')
       .click();
   });
@@ -510,7 +511,7 @@ describe('Countering One-Offs P0 Perspective', () => {
     cy.log('Player counters back (2nd counter)');
     cy.get('#counter-dialog')
       .should('be.visible')
-      .contains('Your opponent has played the 2♥️ to Counter', { includeShadowDom: true });
+      .contains(`${opponentOne.username} has played the 2♥️ to counter your A♣️`, { includeShadowDom: true });
     cy.get('[data-cy=counter]').click();
 
     cy.get('#choose-two-dialog').should('be.visible')
@@ -525,7 +526,7 @@ describe('Countering One-Offs P0 Perspective', () => {
     cy.log('Player counters (4th counter)');
     cy.get('#counter-dialog')
       .should('be.visible')
-      .contains('Your opponent has played the 2♠️ to Counter your 2♣️', { includeShadowDom: true });
+      .contains(`${opponentOne.username} has played the 2♠️ to counter your 2♣️`, { includeShadowDom: true });
     cy.get('[data-cy=counter]').click();
     cy.get('#choose-two-dialog').should('be.visible')
       .get('[data-counter-dialog-card=2-1]')
@@ -580,8 +581,8 @@ describe('Countering One-Offs P0 Perspective', () => {
     // Player cannot counter because of queen
     cy.get('#cannot-counter-dialog')
       .should('be.visible')
-      .should('contain', 'You cannot Counter, because your opponent has a queen.')
-      .contains('Your opponent has played the 2♥️ to Counter', { includeShadowDom: true });
+      .should('contain', `You cannot Counter, because ${opponentOne.username} has a queen.`)
+      .contains(`${opponentOne.username} has played the 2♥️ to counter your A♣️`, { includeShadowDom: true });
     cy.get('[data-cy=cannot-counter-resolve]').click();
   });
 });
