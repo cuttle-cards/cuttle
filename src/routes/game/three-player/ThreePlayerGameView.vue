@@ -30,7 +30,6 @@
         v-for="opponent in gameStore.opponents"
         :key="opponent.pNum"
         :opponent="opponent"
-        :role="seatRole(opponent.pNum, gameStore.myPNum, gameStore.seatCount)"
         :color="seatColor(opponent.pNum, gameStore.myPNum, gameStore.seatCount)"
         :size="size"
         :valid-target-ids="validTargetIdsOn(opponent.pNum)"
@@ -105,7 +104,7 @@ import ScrapPile from '@/routes/game/components/ScrapPile.vue';
 import SpectatorListMenu from '@/routes/game/components/SpectatorListMenu.vue';
 import OpponentStrip from '@/routes/game/three-player/components/OpponentStrip.vue';
 import PlayerPanel from '@/routes/game/three-player/components/PlayerPanel.vue';
-import { seatColor, seatRole } from '@/routes/game/three-player/seats';
+import { seatColor } from '@/routes/game/three-player/seats';
 import { provideSeatTransitions } from '@/routes/game/three-player/composables/useSeatTransitions';
 
 /**

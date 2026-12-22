@@ -10,6 +10,7 @@
         class="panel-identity"
         :name="name"
         :color="color"
+        :role="role"
         :turn-chip="turnChip"
         :point-total="gameStore.playerPointTotal"
         :points-to-win="gameStore.pointsToWinFor(gameStore.myPNum)"
@@ -167,7 +168,7 @@ import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOver
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
 import GlassesWatchers from '@/routes/game/three-player/components/GlassesWatchers.vue';
 import { useKnownByMark } from '@/routes/game/composables/useKnownByMark';
-import { kingCount } from '@/routes/game/three-player/seats';
+import { kingCount, turnOrderRole } from '@/routes/game/three-player/seats';
 import { Pile } from '@/routes/game/three-player/seatMoves';
 import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
 import {
@@ -236,6 +237,7 @@ const player = computed(() => gameStore.player);
 const isPhone = computed(() => props.size === 'phone');
 const kings = computed(() => kingCount(player.value));
 const name = computed(() => (props.isSpectating ? gameStore.playerUsername : t('game.board.you')));
+const role = computed(() => turnOrderRole(gameStore.myPNum, gameStore.whoseTurn, gameStore.seatCount));
 const turnChip = computed(() => {
   if (!gameStore.isPlayersTurn) {
     return null;

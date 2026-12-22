@@ -29,6 +29,17 @@ export function seatRole(pNum, viewerPNum, seatCount) {
   return seatsAfterViewer === 1 ? SeatRole.NEXT : SeatRole.PREV;
 }
 
+/**
+ * Where a seat falls in the turn order, relative to whoever's turn it is rather than to the viewer
+ * @param {number} pNum the seat to describe
+ * @param {number} turnPNum the seat whose turn it is
+ * @param {number} seatCount how many seats the game has
+ * @returns {string | null} SeatRole.NEXT or SeatRole.PREV, or null for the seat whose turn it is
+ */
+export function turnOrderRole(pNum, turnPNum, seatCount) {
+  return pNum === turnPNum ? null : seatRole(pNum, turnPNum, seatCount);
+}
+
 export function seatColor(pNum, viewerPNum, seatCount) {
   return SEAT_COLORS[seatRole(pNum, viewerPNum, seatCount)];
 }

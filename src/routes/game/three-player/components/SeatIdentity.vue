@@ -3,7 +3,14 @@
     <div class="seat-name-row">
       <span v-if="!compact" class="seat-dot" :style="{ background: color }" />
       <span class="seat-username" :data-cy="`${dataCyPrefix}-username`">{{ name }}</span>
-      <span v-if="roleLabel" class="seat-role" :class="{ chip: !compact }">{{ roleLabel }}</span>
+      <span
+        v-if="roleLabel"
+        class="seat-role"
+        :class="{ chip: !compact }"
+        :data-cy="`${dataCyPrefix}-turn-order`"
+      >
+        {{ roleLabel }}
+      </span>
       <span
         v-if="turnChip"
         class="seat-turn-chip"
@@ -46,8 +53,8 @@ import { useI18n } from 'vue-i18n';
 import ScoreGoalToolTip from '@/routes/game/components/ScoreGoalToolTip.vue';
 
 /**
- * Who sits in a seat: their colour, name, where they sit relative to you, whose turn it is, and their
- * score against their own goal. Compact is the phone's single header row, whose before-score slot
+ * Who sits in a seat: their colour, name, whether it is their turn or they act next or acted
+ * previously, and their score against their own goal. Compact is the phone's single header row, whose before-score slot
  * sits just before the score. The after-score slot follows the score: at the end of the row when
  * compact, and on a line of its own below the score otherwise
  */
@@ -60,7 +67,7 @@ const props = defineProps({
     type: String,
     required: true,
   },
-  // 'next' or 'prev' for an opponent; omitted for your own panel
+  // 'next' or 'prev' relative to whose turn it is; null for the seat whose turn it is
   role: {
     type: String,
     default: null,
