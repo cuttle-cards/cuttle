@@ -26,22 +26,6 @@ jobs:
   #  - Prevents all downstream jobs from running
   # Additionally, require each test to pass before running the next to prevent
   # running unnecessary jobs if any upstream jobs already failed
-    # Type check backend
-  typecheck-backend:
-    uses: ./.github/workflows/run-npm-script.yml
-    needs: draft
-    with:
-      label: 'Type Check: Backend'
-      script: 'npm run typecheck:backend'
-
-  # Type check frontend
-  typecheck-frontend:
-    uses: ./.github/workflows/run-npm-script.yml
-    needs: draft
-    with:
-      label: 'Type Check: Frontend'
-      script: 'npm run typecheck:frontend'
-
   draft:
     name: 'Check Draft Status'
     runs-on: ubuntu-latest
@@ -60,6 +44,22 @@ jobs:
     with:
       label: 'Lint'
       script: 'npm run lint'
+
+  # Type check backend
+  typecheck-backend:
+    uses: ./.github/workflows/run-npm-script.yml
+    needs: draft
+    with:
+      label: 'Type Check: Backend'
+      script: 'npm run typecheck:backend'
+
+  # Type check frontend
+  typecheck-frontend:
+    uses: ./.github/workflows/run-npm-script.yml
+    needs: draft
+    with:
+      label: 'Type Check: Frontend'
+      script: 'npm run typecheck:frontend'
 
   # Run Jest Unit Tests
   test-unit:
