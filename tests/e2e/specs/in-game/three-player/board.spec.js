@@ -1,6 +1,6 @@
 import { Card } from '../../../fixtures/cards';
 import { myUser, opponentOne, playerOne, playerTwo } from '../../../fixtures/userFixtures';
-import { assertGameState, threePlayerSeats } from '../../../support/helpers';
+import { assertGameState, assertHistoryDrawerFollowsLog, threePlayerSeats } from '../../../support/helpers';
 
 // Seat colours, relative to the viewer
 const NEXT_COLOR = 'rgb(77, 208, 225)';
@@ -285,5 +285,11 @@ describe('Three-player board', () => {
     cy.get('[data-opponent-seat=1] .strip-field').should(($field) => {
       expect($field[0].scrollWidth, 'field width').to.be.at.most($field[0].clientWidth);
     });
+  });
+
+  it('Keeps the newest entry in view in the history drawer on phone', () => {
+    cy.viewport(390, 844);
+    cy.setupThreePlayerGame(0);
+    assertHistoryDrawerFollowsLog();
   });
 });

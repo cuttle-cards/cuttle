@@ -771,6 +771,41 @@ export function threePlayerSeats(pNum, opponents = [ playerOne, playerTwo ]) {
   return [ 0, 1, 2 ].map((seat) => (seat === pNum ? myUser : remaining.shift()));
 }
 
+/**
+ * Opens the History drawer of a board on a small screen, checks that it shows the newest entry of a
+ * log too long to fit and follows new entries, then closes it. Overwrites the page's log
+ */
+export function assertHistoryDrawerFollowsLog() {
+  const assertNewestLogInView = (text) => {
+    cy.get('[data-cy=history-drawer] [data-cy=history-log]').last()
+      .should('have.text', text)
+      .and(($log) => {
+        const list = $log[0].parentElement;
+        expect(list.scrollHeight, 'log is too long to fit').to.be.greaterThan(list.clientHeight);
+        const { top, bottom } = $log[0].getBoundingClientRect();
+        expect(top, 'newest entry top').to.be.at.least(list.getBoundingClientRect().top);
+        expect(bottom, 'newest entry bottom').to.be.at.most(Cypress.config('viewportHeight'));
+      });
+  };
+
+  cy.window().its('cuttle.gameStore')
+    .then((gameStore) => {
+      gameStore.log = Array.from({ length: 40 }, (_, index) => `Entry ${index + 1}`);
+    });
+  cy.get('[data-cy=history-drawer-button]').click();
+  cy.get('[data-cy=close-history-drawer]').should('be.visible');
+  assertNewestLogInView('Entry 40');
+
+  cy.window().its('cuttle.gameStore')
+    .then((gameStore) => {
+      gameStore.log = [ ...gameStore.log, 'Entry 41' ];
+    });
+  assertNewestLogInView('Entry 41');
+
+  cy.get('[data-cy=close-history-drawer]').click();
+  cy.get('[data-cy=history-drawer]').should('not.be.visible');
+}
+
 export function setupGameBetweenTwoUnseenPlayers(gameName, isRanked = false) {
   cy.createGameOpponent(gameName, isRanked).then(({ gameId }) => {
     cy.wrap(gameId).as(`${gameName}GameId`);

@@ -1776,10 +1776,10 @@ only. Each passes the existing suite unchanged:
   the requests over two- and three-player store states.
 - **Board.** Replaces the placeholder with the seat-based board below, on the composable. It uses
   simple default transitions: the direction-aware ones are 4a-6. Its pieces are
-  `three-player/components/` `OpponentStrip`, `PlayerPanel`, `SeatIdentity` (dot, username,
-  chips and score, shared by both) and `HistoryLog`, with the seat roles and colours in
+  `three-player/components/` `OpponentStrip`, `PlayerPanel` and `SeatIdentity` (dot, username,
+  chips and score, shared by both), with the seat roles and colours in
   `three-player/seats.js`. The deck moves out of `TwoPlayerGameView` into a shared `DeckPile`,
-  which both boards use. With the board's selectors in place, `setupThreePlayerGame` and
+  which both boards use, as they do `HistoryLog` and `HistoryDrawer` (shared in #1569). With the board's selectors in place, `setupThreePlayerGame` and
   `loadGameFixture` wait on the page's hand cards again, the harness spec makes the page's moves
   by clicking the board, and the DOM half of `assertGameState` checks all three seats.
 
