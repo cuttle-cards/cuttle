@@ -4,7 +4,8 @@ import {
   SEAT_COLORS,
   seatRole,
   seatColor,
-  turnOrderRole,
+  TurnStatus,
+  turnStatusOf,
   kingCount,
   initialOf,
   knownByMark,
@@ -23,12 +24,12 @@ describe('Three-player seats', () => {
     });
   });
 
-  describe('turnOrderRole', () => {
-    it('names the seats after and before the one whose turn it is, and not that seat itself', () => {
-      const rolesOnTurn = (turnPNum) => [ 0, 1, 2 ].map((pNum) => turnOrderRole(pNum, turnPNum, 3));
-      expect(rolesOnTurn(0)).toEqual([ null, SeatRole.NEXT, SeatRole.PREV ]);
-      expect(rolesOnTurn(1)).toEqual([ SeatRole.PREV, null, SeatRole.NEXT ]);
-      expect(rolesOnTurn(2)).toEqual([ SeatRole.NEXT, SeatRole.PREV, null ]);
+  describe('turnStatusOf', () => {
+    it('names each seat relative to the one whose turn it is', () => {
+      const statusesOnTurn = (turnPNum) => [ 0, 1, 2 ].map((pNum) => turnStatusOf(pNum, turnPNum, 3));
+      expect(statusesOnTurn(0)).toEqual([ TurnStatus.CURRENT, TurnStatus.NEXT, TurnStatus.PREV ]);
+      expect(statusesOnTurn(1)).toEqual([ TurnStatus.PREV, TurnStatus.CURRENT, TurnStatus.NEXT ]);
+      expect(statusesOnTurn(2)).toEqual([ TurnStatus.NEXT, TurnStatus.PREV, TurnStatus.CURRENT ]);
     });
   });
 

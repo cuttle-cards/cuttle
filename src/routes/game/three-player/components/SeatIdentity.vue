@@ -4,21 +4,12 @@
       <span v-if="!compact" class="seat-dot" :style="{ background: color }" />
       <span class="seat-username" :data-cy="`${dataCyPrefix}-username`">{{ name }}</span>
       <span
-        v-if="roleLabel"
-        class="seat-role"
-        :class="{ chip: !compact }"
-        :data-cy="`${dataCyPrefix}-turn-order`"
+        class="seat-turn-status"
+        :class="{ 'current-turn': isCurrentTurn, 'your-turn': isCurrentTurn && isYou }"
+        :style="isCurrentTurn && !isYou ? { background: color } : undefined"
+        :data-cy="`${dataCyPrefix}-turn-status`"
       >
-        {{ roleLabel }}
-      </span>
-      <span
-        v-if="turnChip"
-        class="seat-turn-chip"
-        :class="{ 'your-turn': turnChip !== 'theirs' }"
-        :style="turnChip === 'theirs' ? { background: color } : undefined"
-        :data-cy="`${dataCyPrefix}-turn`"
-      >
-        {{ turnText }}
+        {{ turnStatusText }}
       </span>
       <span v-if="compact" class="flex-grow-1" />
       <slot v-if="compact" name="before-score" />
@@ -51,12 +42,13 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ScoreGoalToolTip from '@/routes/game/components/ScoreGoalToolTip.vue';
+import { TurnStatus } from '@/routes/game/three-player/seats';
 
 /**
  * Who sits in a seat: their colour, name, whether it is their turn or they act next or acted
- * previously, and their score against their own goal. Compact is the phone's single header row, whose before-score slot
- * sits just before the score. The after-score slot follows the score: at the end of the row when
- * compact, and on a line of its own below the score otherwise
+ * previously, and their score against their own goal. Compact is the phone's single header row, whose
+ * before-score slot sits just before the score. The after-score slot follows the score: at the end of
+ * the row when compact, and on a line of its own below the score otherwise
  */
 const props = defineProps({
   name: {
@@ -67,19 +59,10 @@ const props = defineProps({
     type: String,
     required: true,
   },
-  // 'next' or 'prev' relative to whose turn it is; null for the seat whose turn it is
-  role: {
+  // A TurnStatus
+  turnStatus: {
     type: String,
-    default: null,
-  },
-  /**
-   * Shown while it is this seat's turn: 'yours' on your own panel, 'theirs' on an opponent's strip
-   * (in their seat colour), and 'watched' on the panel of the seat a spectator watches from, which
-   * looks like yours but says whose turn it is as an opponent's does
-   */
-  turnChip: {
-    type: String,
-    default: null,
+    required: true,
   },
   pointTotal: {
     type: Number,
@@ -93,7 +76,13 @@ const props = defineProps({
     type: Number,
     required: true,
   },
+  // Whether this is the bottom panel: your own seat, or the one a spectator watches from
   isYou: {
+    type: Boolean,
+    default: false,
+  },
+  // The seat a spectator watches from looks like yours, but its turn is theirs
+  isSpectating: {
     type: Boolean,
     default: false,
   },
@@ -109,8 +98,13 @@ const props = defineProps({
 
 const { t } = useI18n();
 
-const roleLabel = computed(() => (props.role ? t(`game.board.${props.role}`) : null));
-const turnText = computed(() => (props.turnChip === 'yours' ? t('game.turn.yourTurn') : t('game.board.theirTurn')));
+const isCurrentTurn = computed(() => props.turnStatus === TurnStatus.CURRENT);
+const turnStatusText = computed(() => {
+  if (!isCurrentTurn.value) {
+    return t(`game.board.${props.turnStatus}`);
+  }
+  return props.isYou && !props.isSpectating ? t('game.turn.yourTurn') : t('game.board.theirTurn');
+});
 </script>
 
 <style lang="scss" scoped>
@@ -151,28 +145,25 @@ const turnText = computed(() => (props.turnChip === 'yours' ? t('game.turn.yourT
   min-width: 0;
 }
 
-.seat-role {
+// An outlined chip, filled in while it's this seat's turn
+.seat-turn-status {
   flex: none;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   font-size: 12px;
   opacity: 0.85;
-
-  &.chip {
-    padding: 0 8px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-  }
-}
-
-.seat-turn-chip {
-  flex: none;
-  padding: 1px 10px;
-  border-radius: 999px;
-  color: #2a1a10;
-  font-size: 12px;
-  font-weight: 600;
-  text-shadow: none;
-  text-transform: uppercase;
   white-space: nowrap;
+
+  &.current-turn {
+    padding: 1px 10px;
+    border: 0;
+    color: #2a1a10;
+    font-weight: 600;
+    opacity: 1;
+    text-shadow: none;
+    text-transform: uppercase;
+  }
 
   &.your-turn {
     background: #1f7a43;
@@ -208,7 +199,10 @@ const turnText = computed(() => (props.turnChip === 'yours' ? t('game.turn.yourT
     font-size: 15px;
   }
 
-  .seat-role {
+  // Plain text, to save room in the row
+  .seat-turn-status:not(.current-turn) {
+    padding: 0;
+    border: 0;
     font-size: 11px;
     opacity: 0.7;
   }

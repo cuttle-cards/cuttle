@@ -150,60 +150,35 @@ describe('Three-player board', () => {
     });
   });
 
-  it('Shows your turn on your panel and nobody else\'s', () => {
-    cy.setupThreePlayerGame(0);
-    cy.get('#player-panel [data-cy=player-turn]').should('contain', 'YOUR TURN');
-    cy.get('[data-cy=opponent-turn]').should('not.exist');
-  });
-
-  it('Shows whose turn it is on their strip, in their seat colour', () => {
+  it('Shows whose turn it is in their seat colour, and who is next and previous relative to them', () => {
     // p0 moves first, and p0 is the seat before p1
     cy.setupThreePlayerGame(1);
-    cy.get('#player-panel [data-cy=player-turn]').should('not.exist');
-    cy.get('[data-cy=opponent-turn]').should('have.length', 1);
-    cy.get('[data-opponent-seat=0] [data-cy=opponent-turn]')
+    cy.get('[data-opponent-seat=0] [data-cy=opponent-turn-status]')
       .should('contain', 'Their turn')
       .and('have.css', 'background-color', PREV_COLOR);
+    cy.get('#player-panel [data-cy=player-turn-status]').should('contain', 'next');
+    cy.get('[data-opponent-seat=2] [data-cy=opponent-turn-status]').should('contain', 'prev');
 
     // Once p0 moves it is the page's turn
     cy.recoverSessionOpponent(threePlayerSeats(1)[0]);
     cy.drawCardOpponent();
-    cy.get('#player-panel [data-cy=player-turn]').should('contain', 'YOUR TURN');
-    cy.get('[data-cy=opponent-turn]').should('not.exist');
+    cy.get('#player-panel [data-cy=player-turn-status]').should('contain', 'YOUR TURN');
+    cy.get('[data-opponent-seat=2] [data-cy=opponent-turn-status]').should('contain', 'next');
+    cy.get('[data-opponent-seat=0] [data-cy=opponent-turn-status]').should('contain', 'prev');
 
     // Then p2's, and p2 is the seat after p1
     cy.get('#deck').click();
-    cy.get('[data-opponent-seat=2] [data-cy=opponent-turn]')
+    cy.get('[data-opponent-seat=2] [data-cy=opponent-turn-status]')
       .should('contain', 'Their turn')
       .and('have.css', 'background-color', NEXT_COLOR);
-    cy.get('[data-opponent-seat=0] [data-cy=opponent-turn]').should('not.exist');
-  });
-
-  it('Marks who acts next and who acted previously, relative to whose turn it is', () => {
-    // On p0's turn, seen from p1
-    cy.setupThreePlayerGame(1);
-    cy.get('[data-opponent-seat=0] [data-cy=opponent-turn-order]').should('not.exist');
-    cy.get('#player-panel [data-cy=player-turn-order]').should('contain', 'next');
-    cy.get('[data-opponent-seat=2] [data-cy=opponent-turn-order]').should('contain', 'prev');
-
-    // On p1's turn
-    cy.recoverSessionOpponent(threePlayerSeats(1)[0]);
-    cy.drawCardOpponent();
-    cy.get('#player-panel [data-cy=player-turn-order]').should('not.exist');
-    cy.get('[data-opponent-seat=2] [data-cy=opponent-turn-order]').should('contain', 'next');
-    cy.get('[data-opponent-seat=0] [data-cy=opponent-turn-order]').should('contain', 'prev');
-
-    // On p2's turn
-    cy.get('#deck').click();
-    cy.get('[data-opponent-seat=2] [data-cy=opponent-turn-order]').should('not.exist');
-    cy.get('[data-opponent-seat=0] [data-cy=opponent-turn-order]').should('contain', 'next');
-    cy.get('#player-panel [data-cy=player-turn-order]').should('contain', 'prev');
+    cy.get('[data-opponent-seat=0] [data-cy=opponent-turn-status]').should('contain', 'next');
+    cy.get('#player-panel [data-cy=player-turn-status]').should('contain', 'prev');
   });
 
   it('Names the seat a spectator watches from, with their turn', () => {
     spectateThreePlayerGame();
     cy.get('#player-panel [data-cy=player-username]').should('have.text', playerOne.username);
-    cy.get('#player-panel [data-cy=player-turn]').should('contain', 'Their turn');
+    cy.get('#player-panel [data-cy=player-turn-status]').should('contain', 'Their turn');
     cy.get('[data-opponent-seat=1] [data-cy=opponent-username]').should('have.text', playerTwo.username);
     cy.get('[data-opponent-seat=2] [data-cy=opponent-username]').should('have.text', opponentOne.username);
   });
