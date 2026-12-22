@@ -348,22 +348,27 @@ module.exports = [
   },
   {
     files: [ '**/*.vue' ],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      parser: vueParser,
-      parserOptions: {
-        parser: tseslint.parser,
-        sourceType: 'module',
-      },
-    },
     plugins: {
       '@typescript-eslint': tseslint.plugin,
     },
-  },
-  {
-    files: [ 'src/App.vue' ],
+    languageOptions: {
+      parser: vueParser,
+      parserOptions: {
+        parser: tseslint.parser,
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+      },
+    },
     rules: {
-      'vue/enforce-style-attribute': 'off',
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrors: 'none',
+        },
+      ],
     },
   },
   {
