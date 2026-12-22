@@ -14,7 +14,6 @@
     "ranked": "Рейтинговий",
     "casual": "Неофіційний",
     "rankedOnlyOneVsOne": "Лише матчі 1v1 можуть бути рейтинговими",
-    "your": "Ваш",
     "close": "Закрити",
     "click": "Натисніть",
     "playerReady": {
@@ -180,28 +179,21 @@
         "chooseTwoTitle": "Виберіть дві карти",
         "cannotCounterTitle": "Неможливо контратакувати",
         "selectCard": "Які дві карти ви хочете використати для контр-атаки? (Клікніть на карту)",
-        "opponentPlayed": "Ваш суперник зіграв ",
-        "oneOff": "як одиночну карту",
-        "target": "націлюючись на ",
-        "toCounter": "для контр-атаки",
         "counter": "Контратака",
         "decline": "Відмовитися",
         "playTwo": "Бажаєте зіграти дві карти для контр-атаки?",
         "cannotCounter": "Ви не можете контратакувати, тому що ",
         "reasons": {
-          "opponentWithQueen": "ваш суперник має королеву",
+          "playerWithQueen": "{player} має королеву",
           "noTwoPresent": "у вас немає двійки"
         },
-        "threePlayer": {
-          "oneOff": "{player} зіграв {card} як одиночну карту",
-          "oneOffTargetingYou": "{player} зіграв {card} як одиночну карту, націлюючись на вашу {target}",
-          "oneOffTargetingPlayer": "{player} зіграв {card} як одиночну карту, націлюючись на {target} гравця {owner}",
-          "oneOffAgainstYou": "{player} зіграв {card} як одиночну карту проти вас",
-          "oneOffAgainstPlayer": "{player} зіграв {card} як одиночну карту проти {owner}",
-          "counterYours": "{player} зіграв {card}, щоб контратакувати вашу {target}",
-          "counterPlayers": "{player} зіграв {card}, щоб контратакувати {target} гравця {owner}",
-          "playerWithQueen": "{player} має королеву"
-        }
+        "oneOff": "{player} зіграв {card} як одиночну карту",
+        "oneOffTargetingYou": "{player} зіграв {card} як одиночну карту, націлюючись на вашу {target}",
+        "oneOffTargetingPlayer": "{player} зіграв {card} як одиночну карту, націлюючись на {target} гравця {owner}",
+        "oneOffAgainstYou": "{player} зіграв {card} як одиночну карту проти вас",
+        "oneOffAgainstPlayer": "{player} зіграв {card} як одиночну карту проти {owner}",
+        "counterYours": "{player} зіграв {card}, щоб контратакувати вашу {target}",
+        "counterPlayers": "{player} зіграв {card}, щоб контратакувати {target} гравця {owner}"
       },
       "threeDialog": {
         "title": "Виберіть карту з відбою"

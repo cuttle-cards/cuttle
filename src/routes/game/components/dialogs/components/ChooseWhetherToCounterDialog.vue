@@ -6,26 +6,7 @@
     minimizable
   >
     <template #body>
-      <CounterStackSummary v-if="threePlayer" class="my-2" />
-      <div v-else-if="!opponentLastTwo" class="my-2">
-        {{ t('game.dialogs.counterDialogs.opponentPlayed') }}
-        <GameCardName :card-name="oneOff.name" />
-        {{ t('game.dialogs.counterDialogs.oneOff') }}
-        <span v-if="target" class="test">
-          {{ `${t('game.dialogs.counterDialogs.target')} ${t('global.your')}` }}
-          <GameCardName :card-name="target.name" />
-        </span>
-      </div>
-      <div v-else class="my-2">
-        {{ t('game.dialogs.counterDialogs.opponentPlayed') }}
-        <GameCardName :card-name="opponentLastTwo.name" />
-
-        {{ t('game.dialogs.counterDialogs.toCounter') }}
-        <span v-if="playerLastTwo">
-          {{ t('global.your') }}
-          <GameCardName :card-name="playerLastTwo.name" />
-        </span>
-      </div>
+      <CounterStackSummary class="my-2" />
       <div class="d-flex justify-center align-center my-8">
         <GameCard :suit="oneOff.suit" :rank="oneOff.rank" />
         <p class="ml-8">
@@ -72,7 +53,6 @@
 import { useI18n } from 'vue-i18n';
 import BaseDialog from '@/components/BaseDialog.vue';
 import GameCard from '@/routes/game/components/GameCard.vue';
-import GameCardName from '@/routes/game/components/GameCardName.vue';
 import CounterStackSummary from './CounterStackSummary.vue';
 
 export default {
@@ -81,7 +61,6 @@ export default {
     BaseDialog,
     CounterStackSummary,
     GameCard,
-    GameCardName,
   },
   props: {
     modelValue: {
@@ -95,15 +74,6 @@ export default {
     target: {
       type: Object,
       default: null,
-    },
-    twosPlayed: {
-      type: Array,
-      required: true,
-    },
-    // Names each player involved, since at three players "your opponent" could be either of two
-    threePlayer: {
-      type: Boolean,
-      default: false,
     },
     // Whether you are the last who may counter, so passing resolves the one-off. Otherwise passing
     // declines to the next in line. Always true at two players
@@ -125,19 +95,6 @@ export default {
       set() {
         // do nothing - parent controls whether dialog is open
       },
-    },
-    thereAreTwos() {
-      return this.twosPlayed && this.twosPlayed.length > 0;
-    },
-    opponentLastTwo() {
-      return this.thereAreTwos
-        ? this.twosPlayed[this.twosPlayed.length - 1]
-        : null;
-    },
-    playerLastTwo() {
-      return this.thereAreTwos
-        ? this.twosPlayed[this.twosPlayed.length - 2]
-        : null;
     },
   },
   methods: {

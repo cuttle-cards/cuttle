@@ -60,10 +60,6 @@ export default {
       type: Array,
       required: true,
     },
-    twosPlayed: {
-      type: Array,
-      required: true,
-    },
   },
   emits: [ 'counter', 'resolve' ],
   setup() {
