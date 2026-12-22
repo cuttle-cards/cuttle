@@ -22,34 +22,7 @@
       <GameMenu :is-spectating="isSpectating" @handle-error="handleError" />
     </header>
 
-    <v-navigation-drawer
-      v-if="!showHistoryRail"
-      v-model="showHistoryDrawer"
-      class="c-history-drawer"
-      location="right"
-      :width="300"
-      temporary
-    >
-      <template #prepend>
-        <v-list-item>
-          <h3 class="history-title">
-            {{ t('game.history.title') }}
-          </h3>
-          <template #append>
-            <v-btn
-              icon
-              variant="text"
-              data-cy="close-history-drawer"
-              :aria-label="t('global.close')"
-              @click.stop="showHistoryDrawer = false"
-            >
-              <v-icon color="text-dark" icon="mdi-window-close" aria-hidden="true" />
-            </v-btn>
-          </template>
-        </v-list-item>
-      </template>
-      <HistoryLog class="drawer-history-logs" />
-    </v-navigation-drawer>
+    <HistoryDrawer v-if="!showHistoryRail" v-model="showHistoryDrawer" />
 
     <main class="board-column" data-cy="board-column">
       <!-- The next seat clockwise first -->
@@ -125,10 +98,11 @@ import DeckPile from '@/routes/game/components/DeckPile.vue';
 import GameDialogs from '@/routes/game/components/dialogs/GameDialogs.vue';
 import GameMenu from '@/routes/game/components/GameMenu.vue';
 import GameOverlays from '@/routes/game/components/GameOverlays.vue';
+import HistoryDrawer from '@/routes/game/components/HistoryDrawer.vue';
+import HistoryLog from '@/routes/game/components/HistoryLog.vue';
 import PlaybackControls from '@/routes/game/components/PlaybackControls.vue';
 import ScrapPile from '@/routes/game/components/ScrapPile.vue';
 import SpectatorListMenu from '@/routes/game/components/SpectatorListMenu.vue';
-import HistoryLog from '@/routes/game/three-player/components/HistoryLog.vue';
 import OpponentStrip from '@/routes/game/three-player/components/OpponentStrip.vue';
 import PlayerPanel from '@/routes/game/three-player/components/PlayerPanel.vue';
 import { seatColor, seatRole } from '@/routes/game/three-player/seats';
@@ -413,18 +387,5 @@ const size = computed(() => {
 #three-player-game-view :deep(.scuttled-by-card.slide-down-enter-from),
 #three-player-game-view :deep(.scuttled-by-card.slide-down-leave-to) {
   transform: translateY(12px);
-}
-
-// Styled like the rail: its tint over the board's wood, since the drawer covers the board
-.c-history-drawer {
-  background:
-    linear-gradient(rgba(var(--v-theme-history-panel), 0.65), rgba(var(--v-theme-history-panel), 0.65)),
-    url('/img/game/board-background.webp') center / cover;
-  color: rgb(var(--v-theme-text-dark));
-  text-shadow: none;
-}
-
-.drawer-history-logs {
-  padding: 0 16px;
 }
 </style>

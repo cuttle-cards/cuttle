@@ -1,4 +1,4 @@
-import { assertGameState, playOutOfTurn } from '../../../support/helpers';
+import { assertGameState, assertHistoryDrawerFollowsLog, playOutOfTurn } from '../../../support/helpers';
 import { Card } from '../../../fixtures/cards';
 
 const { _ } = Cypress;
@@ -87,6 +87,11 @@ describe('Game View Layout', () => {
         expect(right, `card ${index} right edge`).to.be.at.most(strip.right);
       });
     });
+  });
+
+  it('Keeps the newest entry in view in the history drawer on a phone', () => {
+    cy.viewport(375, 667);
+    assertHistoryDrawerFollowsLog();
   });
 
   it('Three dialogs', () => {

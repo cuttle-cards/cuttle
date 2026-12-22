@@ -15,8 +15,9 @@
           data-cy="lobby-cutthroat"
         />
       </div>
-      <v-row>
-        <v-col md="4" cols="12">
+      <!-- Seats stay side by side at every width so that the buttons below stay on screen -->
+      <v-row dense>
+        <v-col cols="4">
           <PlayerReadyIndicator
             :player-username="authStore.username"
             :player-ready="iAmReady"
@@ -26,8 +27,7 @@
         </v-col>
         <v-col
           v-if="!isCutthroat"
-          md="4"
-          cols="12"
+          cols="4"
           class="d-flex align-center justify-center"
         >
           <img src="/img/logo-stalemate.svg" class="vs-logo" alt="stalemate logo">
@@ -35,8 +35,7 @@
         <v-col
           v-for="(seat, index) in opponentSeats"
           :key="index"
-          md="4"
-          cols="12"
+          cols="4"
         >
           <PlayerReadyIndicator
             :player-username="seat.username"
