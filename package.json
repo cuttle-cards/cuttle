@@ -91,7 +91,7 @@
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build",
     "test:unit:client": "cross-env NODE_ENV=development vitest run",
-    "test:unit:sails": "cross-env NODE_ENV=development vitest run --no-file-parallelism --config tests/unit/vitest-sails.config.mjs",
+    "test:unit:sails": "cross-env NODE_ENV=development vitest run --config tests/unit/vitest-sails.config.mjs",
     "test:unit": "npm run test:unit:client && npm run test:unit:sails",
     "version:patch": "npm version patch",
     "version:minor": "npm version minor",
