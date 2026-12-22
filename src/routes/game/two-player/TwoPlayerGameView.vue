@@ -12,7 +12,8 @@
         color="white"
         icon="mdi-account-clock"
         size="large"
-        aria-label="Show game history"
+        data-cy="history-drawer-button"
+        :aria-label="t('game.board.showHistory')"
         aria-hidden="false"
         role="button"
         @click.stop="showHistoryDrawer = !showHistoryDrawer"
@@ -20,40 +21,7 @@
     </div>
 
     <!-- Mobile History Drawer -->
-    <v-navigation-drawer
-      v-if="$vuetify.display.xs"
-      v-model="showHistoryDrawer"
-      class="c-history-drawer"
-      location="right"
-    >
-      <template #prepend>
-        <v-list-item>
-          <h3>{{ t('game.history.title') }}</h3>
-          <template #append>
-            <v-btn icon variant="text" @click.stop="showHistoryDrawer = !showHistoryDrawer">
-              <v-icon
-                color="neutral"
-                icon="mdi-window-close"
-                size="large"
-                aria-label="window close icon"
-                aria-hidden="false"
-                role="img"
-              />
-            </v-btn>
-          </template>
-        </v-list-item>
-      </template>
-
-      <v-divider />
-
-      <v-list density="compact">
-        <v-list-item v-for="(log, index) in logs" :key="index" class="my-2">
-          <p>
-            {{ log }}
-          </p>
-        </v-list-item>
-      </v-list>
-    </v-navigation-drawer>
+    <HistoryDrawer v-if="$vuetify.display.xs" v-model="showHistoryDrawer" />
 
     <!-- Opponent Hand -->
     <div class="opponent-hand-container">
@@ -225,16 +193,7 @@
             {{ $t('game.history.title') }}
           </h3>
           <v-divider />
-          <div id="history-logs" ref="logsContainer" class="d-flex flex-column">
-            <p
-              v-for="(log, index) in logs"
-              :key="index"
-              class="my-2"
-              data-cy="history-log"
-            >
-              {{ log }}
-            </p>
-          </div>
+          <HistoryLog id="history-logs" />
         </div>
       </div>
     </div>
@@ -352,6 +311,8 @@ import GameCard from '@/routes/game/components/GameCard.vue';
 import GameDialogs from '@/routes/game/components/dialogs/GameDialogs.vue';
 import GameMenu from '@/routes/game/components/GameMenu.vue';
 import GameOverlays from '@/routes/game/components/GameOverlays.vue';
+import HistoryDrawer from '@/routes/game/components/HistoryDrawer.vue';
+import HistoryLog from '@/routes/game/components/HistoryLog.vue';
 import ScoreGoalToolTip from '@/routes/game/components/ScoreGoalToolTip.vue';
 import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOverlay.vue';
 import ScrapPile from '@/routes/game/components/ScrapPile.vue';
@@ -368,6 +329,8 @@ export default {
     GameDialogs,
     GameMenu,
     GameOverlays,
+    HistoryDrawer,
+    HistoryLog,
     ScoreGoalToolTip,
     TargetSelectionOverlay,
     ScrapPile,
@@ -423,14 +386,11 @@ export default {
           return 140;
       }
     },
-    ////////////////////////////////////////////
-    // Game, Deck, Log, Scrap, and Spectators //
-    ////////////////////////////////////////////
+    //////////////////////////
+    // Scrap and Spectators //
+    //////////////////////////
     scrap() {
       return this.gameStore.scrap;
-    },
-    logs() {
-      return this.gameHistoryStore.log;
     },
     spectatingUsers() {
       return this.gameStore.spectatingUsers;
@@ -574,16 +534,6 @@ export default {
       return this.gameStore.showOpponentHand;
     },
   },
-  watch: {
-    logs: function () {
-      this.$nextTick(function () {
-        this.scrollToLastLog();
-      });
-    },
-  },
-  mounted() {
-    this.scrollToLastLog();
-  },
   methods: {
     /**
      * Which way "toward the deck" is, for a card leaving the field during a nine's topdeck.
@@ -614,11 +564,6 @@ export default {
      */
     kingCount(player) {
       return player?.faceCards?.reduce((kingCount, card) => kingCount + (card.rank === 13 ? 1 : 0), 0) ?? 0;
-    },
-    scrollToLastLog() {
-      if (this.$refs.logsContainer) {
-        this.$refs.logsContainer.scrollTop = this.$refs.logsContainer.scrollHeight;
-      }
     },
   },
 };
@@ -758,12 +703,9 @@ export default {
     background-color: rgba(var(--v-theme-history-panel), 0.65);
     color: rgb(var(--v-theme-text-dark));
     & #history-logs {
-      overflow: auto;
-      overflow-wrap: anywhere;
+      width: 100%;
       height: 85%;
       font-size: 0.75em;
-      letter-spacing: 0.25px;
-      font-family: var(--font-body-serif);
     }
   }
 }
@@ -788,10 +730,6 @@ export default {
     }
     #history {
       & #history-logs {
-        height: 85%;
-        width: 100%;
-        margin: 0 auto;
-        overflow: auto;
         font-size: 1em;
         padding: 0 1.25rem;
       }

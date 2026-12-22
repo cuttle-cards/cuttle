@@ -31,7 +31,6 @@ onMounted(scrollToLastLog);
 </script>
 
 <style lang="scss" scoped>
-// Same type as the two-player History panel
 .history-logs {
   overflow: auto;
   overflow-wrap: anywhere;
