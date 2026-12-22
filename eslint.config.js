@@ -5,7 +5,8 @@ const vue = require('eslint-plugin-vue');
 const vuetify = require('eslint-plugin-vuetify');
 const prettier = require('eslint-plugin-prettier');
 const noOnlyTests = require('eslint-plugin-no-only-tests');
-
+const tseslint = require('typescript-eslint');
+const vueParser = require('vue-eslint-parser');
 const normalizeGlobals = (input) =>
   Object.fromEntries(Object.entries(input || {}).map(([ key, value ]) => [ key.trim(), value ]));
 
@@ -318,6 +319,45 @@ module.exports = [
         },
       ],
       'vue/enforce-style-attribute': [ 'error', { allow: [ 'scoped' ] } ],
+    },
+  },
+  {
+    files: [ '**/*.ts' ],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      parser: tseslint.parser,
+      parserOptions: {
+        sourceType: 'module',
+      },
+    },
+    plugins: {
+      '@typescript-eslint': tseslint.plugin,
+    },
+    rules: {
+      'no-undef': 'off',
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrors: 'none',
+        },
+      ],
+    },
+  },
+  {
+    files: [ '**/*.vue' ],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      parser: vueParser,
+      parserOptions: {
+        parser: tseslint.parser,
+        sourceType: 'module',
+      },
+    },
+    plugins: {
+      '@typescript-eslint': tseslint.plugin,
     },
   },
   {
