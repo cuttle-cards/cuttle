@@ -85,7 +85,7 @@ export default {
       return this.playerUsername || this.t('lobby.invite');
     },
     playerPadding() {
-      return this.$vuetify.display.mdAndUp ? '72px' : '32px';
+      return this.$vuetify.display.mdAndUp ? '72px 0' : '32px 0';
     },
     readyFontSize() {
       return this.$vuetify.display.mdAndUp ? '1.5em' : '1.15em';
@@ -99,15 +99,19 @@ export default {
 
 <style lang="scss" scoped>
 .card-container {
-  height: 35vh;
-  width: calc(35vh / 1.45);
+  // Viewport height alone oversizes the card on tall, narrow screens, such as a phone showing the
+  // desktop site, so it is also capped in px and by the width of its column
+  --card-height: min(35vh, 400px);
+  width: min(100%, calc(var(--card-height) / 1.45));
+  aspect-ratio: 1 / 1.45;
   transform-style: preserve-3d;
   perspective: 1200px;
   position: relative;
   contain: var(--contain-isolated);
   &.small {
-    height: 20vh;
-    width: calc(20vh / 1.45);
+    --card-height: min(20vh, 240px);
+    // The game over dialog shrink-wraps its indicators, so there is no column width to fill
+    width: calc(var(--card-height) / 1.45);
   }
 }
 .card-container img {
@@ -146,18 +150,22 @@ export default {
   padding: 5px;
   font-size: 1.5rem;
 }
+// Lobby seats have a fixed column width, so a long username wraps rather than spilling into the next seat
+.card-container:not(.small) + .player-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .player-indicator {
   position: relative;
-  display: inline-flex;
+  display: flex;
   justify-content: center;
   align-items: center;
   border-radius: 8px;
 }
 .avatar {
-  display: inline-block;
   position: relative;
-  width: 124px;
-  height: 124px;
+  width: min(100%, 124px);
+  aspect-ratio: 1;
   border-radius: 50%;
   display: flex;
   justify-content: center;
@@ -232,8 +240,10 @@ export default {
     font-size: 1rem;
   }
   .card-container {
-    max-height: 20vh;
-    max-width: calc(20vh / 1.45);
+    --card-height: 20vh;
+  }
+  .avatar h3 {
+    font-size: 1rem;
   }
 }
 </style>

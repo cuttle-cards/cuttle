@@ -76,6 +76,25 @@ describe('Three-player lobby', () => {
     cy.get('[data-cy=three-player-game-view]').should('exist');
     cy.get('[data-player-hand-card]').should('have.length', 5);
   });
+
+  it('Fits the seats side by side with the buttons on screen on a phone', function () {
+    opponentJoins(playerOne, this.gameId);
+    cy.contains('[data-cy=opponent-indicator-0]', playerOne.username);
+
+    // A phone's own width, then the wide, tall page it lays out when showing the desktop site
+    [ [ 412, 780 ], [ 980, 1890 ] ].forEach(([ width, height ]) => {
+      cy.viewport(width, height);
+      cy.get('[data-cy=lobby-card-container]').should(($cards) => {
+        const [ mine, opponents ] = [ ...$cards ].map((card) => card.getBoundingClientRect());
+        expect(mine.left, 'my card starts on screen').to.be.at.least(0);
+        expect(mine.right, 'cards do not overlap').to.be.at.most(opponents.left);
+        expect(mine.top, 'cards share a row').to.equal(opponents.top);
+      });
+      cy.get('[data-cy=exit-button]').should(($button) => {
+        expect($button[0].getBoundingClientRect().bottom, 'exit button is on screen').to.be.at.most(height);
+      });
+    });
+  });
 });
 
 describe('Joining a three-player game from the home page', () => {
