@@ -4,9 +4,7 @@
     :model-value="show && !choseToCounter"
     :one-off="oneOff"
     :twos-in-hand="twosInHand"
-    :twos-played="twosPlayed"
     :target="target"
-    :three-player="threePlayer"
     :last-in-line="lastInLine"
     @choose-to-counter="choseToCounter = true"
     @resolve="resolve"
@@ -17,7 +15,6 @@
     :model-value="show && choseToCounter"
     :one-off="oneOff"
     :twos-in-hand="twosInHand"
-    :twos-played="twosPlayed"
     @counter="counter($event)"
     @resolve="resolve"
   />
@@ -50,14 +47,6 @@ export default {
     twosInHand: {
       type: Array,
       required: true,
-    },
-    twosPlayed: {
-      type: Array,
-      required: true,
-    },
-    threePlayer: {
-      type: Boolean,
-      default: false,
     },
     lastInLine: {
       type: Boolean,

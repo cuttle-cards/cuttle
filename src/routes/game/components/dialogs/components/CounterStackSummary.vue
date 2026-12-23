@@ -1,6 +1,6 @@
 <template>
   <i18n-t
-    :keypath="`game.dialogs.counterDialogs.threePlayer.${summary.key}`"
+    :keypath="`game.dialogs.counterDialogs.${summary.key}`"
     tag="div"
     scope="global"
     data-cy="counter-stack-summary"
@@ -26,10 +26,10 @@ import { useGameStore } from '@/stores/game';
 import GameCardName from '@/routes/game/components/GameCardName.vue';
 
 /**
- * What the counter dialogs say is on the stack at three players, naming each player involved: who
- * played the top of the stack, and whose card or hand it acts on. Read from each Two's owner rather
- * than assuming the Twos alternate, which holds only at two players. Whoever reads it may counter, so
- * they never played the top of the stack themselves, but the card it acts on may be theirs
+ * What the counter dialogs say is on the stack, naming each player involved: who played the top of
+ * the stack, and whose card or hand it acts on. Read from each Two's owner rather than assuming the
+ * Twos alternate, which holds only at two players. Whoever reads it may counter, so they never played
+ * the top of the stack themselves, but the card it acts on may be theirs
  */
 const gameStore = useGameStore();
 

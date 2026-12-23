@@ -5,8 +5,6 @@
       :one-off="gameStore.oneOff"
       :target="gameStore.oneOffTarget"
       :twos-in-hand="twosInHand"
-      :twos-played="twosPlayed"
-      :three-player="threePlayer"
       :last-in-line="gameStore.lastInLineToCounter"
       @resolve="resolve"
       @counter="counter($event)"
@@ -15,9 +13,7 @@
       :model-value="showCannotCounterDialog"
       :one-off="gameStore.oneOff"
       :opponent-queen-count="stackTopQueenCount"
-      :twos-played="twosPlayed"
       :target="gameStore.oneOffTarget"
-      :three-player="threePlayer"
       :stack-top-username="stackTopUsername"
       :last-in-line="gameStore.lastInLineToCounter"
       @resolve="resolve"
@@ -113,10 +109,6 @@ export default {
     pickingFromScrap() {
       return this.gameStore.pickingFromScrap;
     },
-    // The counter dialogs name each player at three players; two-player wording is unchanged (#1571)
-    threePlayer() {
-      return this.gameStore.seatCount > 2;
-    },
     stackTopUsername() {
       return this.gameStore.playerAt(this.gameStore.stackTopPNum)?.username ?? '';
     },
@@ -153,9 +145,6 @@ export default {
     },
     twosInHand() {
       return this.gameStore.player.hand.filter((card) => card.rank === 2);
-    },
-    twosPlayed() {
-      return this.gameStore.twos;
     },
   },
   methods: {

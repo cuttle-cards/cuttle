@@ -14,7 +14,6 @@
     "ranked": "Ranked",
     "casual": "Casual",
     "rankedOnlyOneVsOne": "Only 1v1 matches can be ranked",
-    "your": "your",
     "close": "Close",
     "click": "Click",
     "playerReady": {
@@ -180,28 +179,21 @@
         "chooseTwoTitle": "Choose Two",
         "cannotCounterTitle": "Cannot Counter",
         "selectCard": "Which Two would you like to counter with? (Click the card)",
-        "opponentPlayed": "Your opponent has played the ",
-        "oneOff": "as a one-off",
-        "target": "targeting ",
-        "toCounter": "to Counter",
         "counter": "counter",
         "decline": "Decline",
         "playTwo": "Would you like to play a two to counter?",
         "cannotCounter": "You cannot Counter, because ",
         "reasons": {
-          "opponentWithQueen": "your opponent has a queen",
+          "playerWithQueen": "{player} has a queen",
           "noTwoPresent": "you do not have a two"
         },
-        "threePlayer": {
-          "oneOff": "{player} has played the {card} as a one-off",
-          "oneOffTargetingYou": "{player} has played the {card} as a one-off, targeting your {target}",
-          "oneOffTargetingPlayer": "{player} has played the {card} as a one-off, targeting {owner}'s {target}",
-          "oneOffAgainstYou": "{player} has played the {card} as a one-off against you",
-          "oneOffAgainstPlayer": "{player} has played the {card} as a one-off against {owner}",
-          "counterYours": "{player} has played the {card} to counter your {target}",
-          "counterPlayers": "{player} has played the {card} to counter {owner}'s {target}",
-          "playerWithQueen": "{player} has a queen"
-        }
+        "oneOff": "{player} has played the {card} as a one-off",
+        "oneOffTargetingYou": "{player} has played the {card} as a one-off, targeting your {target}",
+        "oneOffTargetingPlayer": "{player} has played the {card} as a one-off, targeting {owner}'s {target}",
+        "oneOffAgainstYou": "{player} has played the {card} as a one-off against you",
+        "oneOffAgainstPlayer": "{player} has played the {card} as a one-off against {owner}",
+        "counterYours": "{player} has played the {card} to counter your {target}",
+        "counterPlayers": "{player} has played the {card} to counter {owner}'s {target}"
       },
       "threeDialog": {
         "title": "Select a Card from Scrap"

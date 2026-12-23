@@ -470,7 +470,7 @@ describe('Reconnecting to a game', () => {
       // Counter dialog should be visible
       cy.get('#counter-dialog')
         .should('be.visible')
-        .contains('Your opponent has played the 2♣️ to Counter', { includeShadowDom: true });
+        .contains(`${opponentOne.username} has played the 2♣️ to counter your A♣️`, { includeShadowDom: true });
       cy.get('[data-cy=counter]').click();
 
       // Reconnect & proceed
@@ -479,7 +479,7 @@ describe('Reconnecting to a game', () => {
       // Counter dialog should become visible again
       cy.get('#counter-dialog')
         .should('be.visible')
-        .contains('Your opponent has played the 2♣️ to Counter', { includeShadowDom: true });
+        .contains(`${opponentOne.username} has played the 2♣️ to counter your A♣️`, { includeShadowDom: true });
       cy.get('[data-cy=counter]').click();
       cy.get('#choose-two-dialog').should('be.visible')
         .get('[data-counter-dialog-card=2-3]')
