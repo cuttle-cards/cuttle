@@ -13,7 +13,7 @@
     "cancel": "Abbrechen",
     "ranked": "Rangliste",
     "casual": "Freizeit",
-    "your": "Ihr",
+    "rankedOnlyOneVsOne": "Nur 1v1-Partien können in der Rangliste gespielt werden",
     "close": "Schließen",
     "click": "Klicken",
     "playerReady": {
@@ -22,9 +22,19 @@
       "readyAlt": "Kartenfront -- {playerUsername} ist bereit",
       "rematchAlt": "Kartenfront -- {playerUsername} möchte ein Rückspiel"
     },
-    "profile": "Mein Profil"
+    "profile": "Mein Profil",
+    "cutthroat": {
+      "label": "Cutthroat",
+      "ariaLabel": "Cutthroat für {count} Spieler",
+      "title": "Cutthroat: {count} Spieler",
+      "pointsToWin": "Punkte zum Sieg: {thresholds}, weniger mit jedem König",
+      "handLimit": "Handlimit: {limit}",
+      "jokers": "Zwei Joker im Deck"
+    }
   },
   "login": {
+    "forgotPassword": "Passwort vergessen?",
+    "forgotUsername": "Benutzernamen vergessen?",
     "noAccount": "Hast du kein Konto?",
     "haveAccount": "Hast du bereits ein Konto?",
     "confirmPassword": "Passwort bestätigen",
@@ -86,13 +96,15 @@
       "forbidden": "Du bist kein Spieler in diesem Spiel!",
       "gameStatus": "Das Spiel hat noch nicht begonnen oder ist bereits beendet.",
       "noGameStates":"Das Spiel wurde nicht mit der .gameStates-Sammlung gefüllt.",
-      "alreadyDealt":"Die Karten sind bereits verteilt."
+      "alreadyDealt":"Die Karten sind bereits verteilt.",
+      "rankedRequiresTwoPlayers": "Nur Spiele mit zwei Spielern können im Modus Rangliste gespielt werden."
     }
   },
   "game": {
     "handSize": "Hand: {handSize} von {handLimit} Karten",
     "revealedIcon": "Das Augen-Symbol bedeutet, dass die Karte aufgedeckt ist",
     "frozenIcon": "Das Schneeflocken-Symbol bedeutet, dass die Karte eingefroren ist",
+    "knownByIcon": "{name} hat diese Karte gesehen",
     "resolve": "Lösen",
     "scrap": "Schrotten",
     "view": "Ansehen",
@@ -109,7 +121,7 @@
       "isChoosingFourDiscards": "{opponentUsername} Wählt Zwei Karten, Die Du Abwerfen Musst",
       "choosingFromScrap": "{opponentUsername} Wählt Eine Karte Aus Dem Ablagestapel",
       "playingFromDeck": "{opponentUsername} Spielt Aus Dem Stapel",
-      "mustDiscardJack": "{opponentUsername} Muss Einen Buben Ablegen",
+      "mustDiscardJack": "{opponentUsername} Muss Einen Buben Oder Joker Ablegen",
       "consideringStalemate": "{opponentUsername} Erwägt Ein Unentschieden",
       "gameUnavailable": {
         "title": "Ups!",
@@ -167,17 +179,21 @@
         "chooseTwoTitle": "Wähle Zwei",
         "cannotCounterTitle": "Kann nicht kontern",
         "selectCard": "Mit welchen zwei Karten möchtest du kontern? (Klicke auf die Karte)",
-        "opponentPlayed": "Dein Gegner hat die ",
-        "oneOff": "als One-Off gespielt",
-        "target": "zielend auf ",
-        "toCounter": "zum Kontern",
         "counter": "kontern",
+        "decline": "Ablehnen",
         "playTwo": "Möchtest du eine Zwei spielen, um zu kontern?",
         "cannotCounter": "Du kannst nicht kontern, weil ",
         "reasons": {
-          "opponentWithQueen": "dein Gegner hat eine Dame",
+          "playerWithQueen": "{player} hat eine Dame",
           "noTwoPresent": "du hast keine Zwei"
-        }
+        },
+        "oneOff": "{player} hat die {card} als One-Off gespielt",
+        "oneOffTargetingYou": "{player} hat die {card} als One-Off gespielt, zielend auf deine {target}",
+        "oneOffTargetingPlayer": "{player} hat die {card} als One-Off gespielt, zielend auf die {target} von {owner}",
+        "oneOffAgainstYou": "{player} hat die {card} als One-Off gegen dich gespielt",
+        "oneOffAgainstPlayer": "{player} hat die {card} als One-Off gegen {owner} gespielt",
+        "counterYours": "{player} hat die {card} gespielt, um deine {target} zu kontern",
+        "counterPlayers": "{player} hat die {card} gespielt, um die {target} von {owner} zu kontern"
       },
       "threeDialog": {
         "title": "Wähle eine Karte aus dem Abwurfstapel"
@@ -190,7 +206,7 @@
       },
       "sevenDoubleJacksDialog": {
         "title": "Wähle eine Karte",
-        "cannotMove": "Hoppla! Es scheint, dass du keinen Zug machen kannst. Wähle einen Buben zum Abwerfen.",
+        "cannotMove": "Hoppla! Es scheint, dass du keinen Zug machen kannst. Wähle einen Buben oder Joker zum Abwerfen.",
         "resolve": "Lösen"
       },
       "gameOverDialog": {
@@ -205,6 +221,7 @@
         "draw": "Unentschieden",
         "p1Wins": "P1 gewinnt",
         "p2Wins": "P2 gewinnt",
+        "p3Wins": "P3 gewinnt",
         "match": "Spiel",
         "matchAgainst": "Spiel gegen",
         "yourGameAgainst": "dein Spiel gegen",
@@ -266,6 +283,10 @@
         "description": "Stehle eine Punktkarte des Gegners",
         "disabled": "Du kannst die Punktkarten deines Gegners nicht stehlen, während sie eine Dame haben"
       },
+      "joker": {
+        "description": "Stehle eine Royal eines Gegners oder den obersten Buben oder Joker eines Stapels",
+        "disabled": "Kein Gegner hat eine Royal, die du stehlen kannst"
+      },
       "glasses": {
         "displayName": "Brille",
         "description": "Dein Gegner spielt mit offener Hand"
@@ -304,6 +325,22 @@
     "history": {
       "title": "Verlauf"
     },
+    "board": {
+      "you": "Du",
+      "next": "nächste",
+      "prev": "vorige",
+      "theirTurn": "Am Zug",
+      "hand": "Hand",
+      "royals": "Royals",
+      "noneYet": "Noch keine",
+      "ofGoal": "/ {goal} Punkte",
+      "showHistory": "Spielverlauf anzeigen",
+      "fourTarget": "Deine Vier gegen {username} spielen",
+      "glassesSeeYourHand": "Die Brille von {name} sieht deine Hand",
+      "glassesSeeTheirHand": "Die Brille von {name} sieht die Hand von {owner}",
+      "seesYourHand": "sieht deine Hand | sehen deine Hand",
+      "seesTheirHand": "sieht diese Hand | sehen diese Hand"
+    },
     "playbackControls": {
       "play": "Abspielen",
       "pause": "Pause",
@@ -321,8 +358,9 @@
         "notYourTurn": "Es ist nicht dein Zug!",
         "cardFrozen": "Diese Karte ist eingefroren! Du musst einen Zug warten, um sie zu spielen.",
         "playFromHand": "Du kannst nur eine Karte spielen, die in deiner Hand ist",
+        "counterWithTwoOnly": "Du kannst nur mit einer Zwei kontern",
         "blockedByQueen": "Die Dame deines Gegners verhindert, dass du seine anderen Karten anvisierst",
-        "blockedByMultipleQueens": "Du kannst kein Ziel-One-Off (Zwei, Neun) spielen, wenn dein Gegner mehr als eine Dame hat",
+        "blockedByMultipleQueens": "Du kannst keine Karten deines Gegners als Ziel wählen, während er mehr als eine Dame hat",
         "notInMainPhase": "Du kannst das nur in der Hauptphase tun"
       },
       "draw": {
@@ -342,6 +380,10 @@
         "stealOnlyWithJack": "Du kannst nur mit einem Buben die Punktkarten deines Gegners stehlen",
         "stealOnlyPointCards": "Du kannst nur die Punktkarten deines Gegners stehlen",
         "noJackWithQueen": "Du kannst keinen Buben verwenden, während dein Gegner eine Dame hat."
+      },
+      "joker": {
+        "stealOnlyWithJoker": "Du kannst eine Royal nur mit einem Joker stehlen",
+        "stealOnlyRoyals": "Ein Joker kann nur eine Royal eines Gegners oder den obersten Buben oder Joker eines Stapels stehlen"
       },
       "scuttle": {
         "rankTooLow": "Du kannst nur scutteln, wenn der Rang deiner Karte höher ist oder der Rang der gleiche ist und dein Farbsymbol höher (Kreuz < Karo < Herz < Pik)",
@@ -387,10 +429,10 @@
           "oneCardInDeck": "Du kannst eine 7 als ONE-OFF nicht spielen, wenn es die letzte Karte im Deck ist",
           "pickAndPlay": "Du kannst nur Karten von oben des Decks spielen, während du eine sieben auflöst.",
           "wrongPhase": "Du kannst jetzt nicht vom Deck spielen",
-          "mustBeDoubleJacks": "Du kannst keine Karten von einer Sieben abwerfen, es sei denn, beide Karten sind Buben",
-          "jacksMustBeUnplayable": "Du kannst nicht abwerfen, weil die Buben gespielt werden können"
+          "mustBeDoubleJacks": "Du kannst keine Karten von einer Sieben abwerfen, es sei denn, beide Karten sind Buben oder Joker",
+          "jacksMustBeUnplayable": "Du kannst nicht abwerfen, weil eine der Karten gespielt werden kann"
         },
-        "onlyTopJack": "Du kannst nur den obersten Buben eines Stapels als Ziel wählen"
+        "onlyTopJack": "Du kannst nur den obersten Buben oder Joker eines Stapels als Ziel wählen"
       }
     }
   },
@@ -415,12 +457,16 @@
     "playAiLink": "gegen die KI zu spielen",
     "playAiContent2": "um die Grundlagen zu lernen und dein Können zu testen.",
     "gameName": "Spielname",
+    "playerCount": "Spieler",
+    "oneVsOne": "1v1 (2P)",
+    "cutthroatThreePlayer": "Cutthroat (3P)",
       "join": "Beitreten",
       "playVsAi": "Gegen die KI spielen",
       "failedToLoadGameList": "Spiele konnten nicht geladen werden. Bitte versuche es später erneut.",
     "continue": "Fortsetzen",
     "archive": "Archivieren",
     "versus": "gegen",
+    "and": "und",
     "archiveBlockedActive": "Dieses Spiel ist noch aktiv und kann noch nicht archiviert werden.",
     "archiveBlockedRanked": "Gewertete Spiele aus dieser Woche können nicht archiviert werden.",
     "failedToArchiveGame": "Spiel konnte nicht archiviert werden. Bitte versuche es später erneut.",
@@ -519,8 +565,10 @@
       "rules": "Die Regeln sind dieselben wie oben mit folgenden Änderungen:",
       "rule1": "Die Siegbedingung ist reduziert. Spieler benötigen standardmäßig 14 Punkte zum Gewinnen, 9 Punkte mit einem König im Spiel, 5 Punkte mit zwei Königen im Spiel, und drei Könige im Spiel führen sofort zum Sieg (Ziel wird Null).",
       "rule2": "Zu Beginn erhält jeder Spieler 5 Karten, und der Spieler links vom Geber beginnt. Der Geber rotiert im Uhrzeigersinn jedes Spiel.",
-      "rule3": "Mische zwei Joker in das Deck. Joker zählen als Royals mit dem Effekt 'Stehle eine Royal-Karte'.",
-      "rule4": "Das Handkartenlimit ist auf 7 (statt 8) reduziert."
+      "rule3": "Mische zwei Joker in das Deck. Joker sind Royals mit dem Effekt 'Stehle eine Royal-Karte': Spiele einen Joker auf den König, die Dame oder die Brillen-Acht eines Gegners oder auf den obersten Buben oder Joker eines Stapels, um die Kontrolle darüber zu übernehmen. Ein Joker, der auf einen Buben oder einen anderen Joker gespielt wird, stiehlt den ganzen Stapel samt der Karte darunter. Ein Joker auf einem Buben, der deine Punkte gestohlen hat, holt dir diese Punkte also zurück.",
+      "rule4": "Das Handkartenlimit ist auf 7 (statt 8) reduziert.",
+      "rule5": "Brillen-Achten sind privat: Sie zeigen dir die Hand jedes anderen Spielers, aber niemand sonst sieht diese Karten durch deine Brille.",
+      "rule6": "Wenn das Deck leer ist, bleiben die Hände verdeckt. Anders als beim 2-Spieler-Cuttle werden die Handkarten nicht aufgedeckt. Wenn alle drei Spieler nacheinander passen, endet das Spiel in einem Patt."
     },
     "4Players": {
       "title": "4-Spieler-Cuttle: 2v2",
@@ -647,5 +695,74 @@
     "replay": "Erneut abspielen",
     "linkedAccounts": "Verknüpfte Konten",
     "failedToLoadGames": "Spielverlauf konnte nicht geladen werden. Bitte versuche es später erneut."
+  },
+  "emailPreference": {
+    "title": "Füge Deine E-Mail Hinzu",
+    "explanation": "Füge deinem Konto eine E-Mail hinzu, damit du in Zukunft ein vergessenes Passwort zurücksetzen und deine Kontoeinstellungen verwalten kannst.",
+    "emailLabel": "Bevorzugte E-Mail",
+    "promotionalLabel": "Schickt mir Neuigkeiten und Updates zu Cuttle",
+    "sendCode": "Code Senden",
+    "sendCodeIn": "Code senden in {time}",
+    "codeSent": "Wir haben einen 6-stelligen Code an {email} gesendet. Gib ihn unten ein, um deine E-Mail zu bestätigen.",
+    "verify": "Bestätigen",
+    "resend": "Code Erneut Senden",
+    "resendIn": "Erneut senden in {time}",
+    "back": "Zurück",
+    "noThanks": "Nein Danke",
+    "verified": "Deine E-Mail wurde gespeichert",
+    "error": {
+      "invalidEmail": "Bitte gib eine gültige E-Mail ein",
+      "emailTaken": "Diese E-Mail wird bereits verwendet",
+      "tooManyRequests": "Bitte warte, bevor du einen neuen Code anforderst",
+      "sendingPaused": "Wir können gerade keine Bestätigungs-E-Mails senden. Bitte versuche es später erneut.",
+      "sendFailed": "Wir konnten deinen Code nicht senden. Bitte versuche es später erneut.",
+      "verifyFailed": "Wir konnten deinen Code nicht bestätigen. Bitte versuche es erneut.",
+      "invalidCode": "Dieser Code ist falsch",
+      "codeExpired": "Dieser Code ist abgelaufen. Bitte fordere einen neuen an.",
+      "noPendingEmail": "Bitte fordere einen neuen Code an"
+    }
+  },
+  "forgotPassword": {
+    "title": "Passwort zurücksetzen",
+    "explanation": "Gib die E-Mail-Adresse deines Kontos ein und wir senden dir einen 6-stelligen Code.",
+    "emailLabel": "E-Mail",
+    "sendCode": "Code senden",
+    "sendCodeIn": "Code senden in {time}",
+    "codeSent": "Falls ein Konto {email} verwendet, haben wir einen 6-stelligen Code gesendet. Gib ihn unten ein.",
+    "verify": "Bestätigen",
+    "resend": "Code erneut senden",
+    "resendIn": "Erneut senden in {time}",
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "choosePassword": "Wähle ein neues Passwort für dein Konto.",
+    "newPassword": "Neues Passwort",
+    "confirmPassword": "Neues Passwort bestätigen",
+    "resetPassword": "Passwort zurücksetzen",
+    "success": "Dein Passwort wurde zurückgesetzt",
+    "error": {
+      "invalidEmail": "Bitte gib eine gültige E-Mail-Adresse ein",
+      "invalidCode": "Dieser Code ist falsch oder abgelaufen",
+      "invalidToken": "Diese Anfrage ist abgelaufen. Bitte beginne von vorn.",
+      "sendFailed": "Wir konnten deinen Code nicht senden. Bitte versuche es später erneut.",
+      "sendingPaused": "Wir können derzeit keine E-Mails senden. Bitte versuche es später erneut.",
+      "resetFailed": "Wir konnten dein Passwort nicht zurücksetzen. Bitte versuche es erneut.",
+      "passwordTooShort": "Das Passwort muss mindestens acht Zeichen enthalten",
+      "passwordsMustMatch": "Passwörter müssen übereinstimmen"
+    }
+  },
+  "forgotUsername": {
+    "title": "Benutzernamen finden",
+    "explanation": "Gib die E-Mail-Adresse deines Kontos ein und wir senden dir deinen Benutzernamen.",
+    "emailLabel": "E-Mail",
+    "send": "Benutzernamen senden",
+    "sent": "Falls ein Konto {email} verwendet, haben wir den Benutzernamen dorthin gesendet. Sieh in deinem Posteingang nach.",
+    "tryAnotherEmail": "Eine andere E-Mail-Adresse versuchen",
+    "cancel": "Abbrechen",
+    "done": "Fertig",
+    "error": {
+      "invalidEmail": "Bitte gib eine gültige E-Mail-Adresse ein",
+      "sendFailed": "Wir konnten deinen Benutzernamen nicht senden. Bitte versuche es später erneut.",
+      "sendingPaused": "Wir können derzeit keine E-Mails senden. Bitte versuche es später erneut."
+    }
   }
 }

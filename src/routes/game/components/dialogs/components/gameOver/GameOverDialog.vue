@@ -8,42 +8,38 @@
 
     <template #body>
       <MatchScoreCounter
-        :wins="leftPlayerWins"
-        :losses="rightPlayerWins"
+        :wins="leftPlayer.wins"
+        :losses="rightPlayer.wins"
         :stalemates="stalemates"
         :latest-result="latestResult"
         :is-ranked="isRanked"
         :is-spectating="gameHistoryStore.isSpectating"
+        :player-scores="playerScores"
       />
       <section class="d-flex justify-space-around mt-6 mb-8">
+        <!-- Only ranked matches end, and they are two-player only -->
         <template v-if="matchIsOver">
           <MatchWonOrLostIndicator
-            :username="leftPlayerUsername"
-            :won-match="leftPlayerWonMatch"
+            :username="leftPlayer.username"
+            :won-match="leftPlayer.wonMatch"
             data-cy="player-match-result"
           />
           <MatchWonOrLostIndicator
-            :username="rightPlayerUsername"
-            :won-match="rightPlayerWonMatch"
+            :username="rightPlayer.username"
+            :won-match="rightPlayer.wonMatch"
             data-cy="opponent-match-result"
           />
         </template>
         <template v-else>
           <PlayerReadyIndicator
-            :player-username="leftPlayerUsername"
-            :player-ready="leftPlayerRematch === true"
-            :player-declined="leftPlayerRematch === false"
+            v-for="(dialogPlayer, index) in dialogPlayers"
+            :key="dialogPlayer.pNum"
+            :player-username="dialogPlayer.username"
+            :player-ready="dialogPlayer.rematch === true"
+            :player-declined="dialogPlayer.rematch === false"
             card-face-name="rematch"
             small
-            data-cy="my-rematch-indicator"
-          />
-          <PlayerReadyIndicator
-            :player-username="rightPlayerUsername"
-            :player-ready="rightPlayerRematch === true"
-            :player-declined="rightPlayerRematch === false"
-            card-face-name="rematch"
-            small
-            data-cy="opponent-rematch-indicator"
+            :data-cy="rematchIndicatorDataCy(dialogPlayer, index)"
           />
         </template>
       </section>
@@ -84,7 +80,7 @@ import { useGameStore } from '@/stores/game';
 import { useGameHistoryStore } from '@/stores/gameHistory';
 import { useSnackbarStore } from '@/stores/snackbar';
 import { useGameListStore } from '@/stores/gameList';
-import { WhichPlayer, usePlayerData } from './composables/playerData';
+import { useGameOverPlayers } from './composables/playerData';
 import BaseDialog from '@/components/BaseDialog.vue';
 import GameStatus from '_/utils/GameStatus.json';
 import MatchScoreCounter from './components/MatchScoreCounter.vue';
@@ -118,37 +114,13 @@ export default {
   setup() {
     const { t } = useI18n();
     const gameHistoryStore = useGameHistoryStore();
-
-    const leftPlayer = gameHistoryStore.isSpectating ? WhichPlayer.ORIGINAL_P0 : WhichPlayer.CURRENT_PLAYER;
-    const rightPlayer = gameHistoryStore.isSpectating
-      ? WhichPlayer.ORIGINAL_P1
-      : WhichPlayer.CURRENT_OPPONENT;
-
-    const {
-      username: leftPlayerUsername,
-      rematch: leftPlayerRematch,
-      wins: leftPlayerWins,
-      wonMatch: leftPlayerWonMatch,
-    } = usePlayerData(leftPlayer);
-
-    const {
-      username: rightPlayerUsername,
-      rematch: rightPlayerRematch,
-      wins: rightPlayerWins,
-      wonMatch: rightPlayerWonMatch,
-    } = usePlayerData(rightPlayer);
+    const { seriesPlayers, dialogPlayers } = useGameOverPlayers();
 
     return {
       t,
       gameHistoryStore,
-      leftPlayerUsername,
-      leftPlayerRematch,
-      leftPlayerWins,
-      rightPlayerUsername,
-      rightPlayerRematch,
-      rightPlayerWins,
-      leftPlayerWonMatch,
-      rightPlayerWonMatch,
+      seriesPlayers,
+      dialogPlayers,
     };
   },
   data() {
@@ -166,13 +138,45 @@ export default {
       },
     },
     ...mapStores(useGameStore, useSnackbarStore, useGameListStore),
+    isTwoPlayer() {
+      return this.gameStore.seatCount === 2;
+    },
+    // The two players a two-player dialog shows, left and right
+    leftPlayer() {
+      return this.dialogPlayers[0] ?? {};
+    },
+    rightPlayer() {
+      return this.dialogPlayers[1] ?? {};
+    },
+    winnerId() {
+      return this.gameStore.playerAt(this.gameStore.winnerPNum)?.id ?? null;
+    },
+    // The winner's seat in the first game of the match, which the spectator's P1/P2/P3 labels follow
+    winnerSeriesSeat() {
+      const seriesSeat = this.seriesPlayers.findIndex(({ id }) => id === this.winnerId);
+      return seriesSeat === -1 ? this.gameStore.winnerPNum : seriesSeat;
+    },
+    /**
+     * At three players W/L can't say which opponent won, so the counter shows each player's wins in
+     * the first game's seating, the order the series name uses. Empty at two players, which keeps W/L
+     */
+    playerScores() {
+      if (this.isTwoPlayer) {
+        return [];
+      }
+      return this.seriesPlayers.map((seriesPlayer, index) => ({
+        label: this.scoreLabel(seriesPlayer, index),
+        wins: seriesPlayer.wins,
+        wonLatestGame: !this.stalemate && seriesPlayer.id === this.winnerId,
+      }));
+    },
     heading() {
       if (this.gameHistoryStore.isSpectating) {
         return this.spectatorHeading;
       }
       if (this.matchIsOver) {
         // You win the match / you lose the match
-        const messageName = this.leftPlayerWonMatch
+        const messageName = this.leftPlayer.wonMatch
           ? 'game.dialogs.gameOverDialog.youWinTheMatch'
           : 'game.dialogs.gameOverDialog.youLoseTheMatch';
         return this.t(messageName);
@@ -190,11 +194,7 @@ export default {
       if (this.gameStore.winnerPNum === null) {
         return this.t(`${prefix}.draw`);
       }
-      const winner = this.gameStore.players[this.gameStore.winnerPNum];
-      const res =
-        winner.id === this.gameStore.currentMatch?.games[0].p0
-          ? this.t(`${prefix}.p1Wins`)
-          : this.t(`${prefix}.p2Wins`);
+      const res = this.t(`${prefix}.p${this.winnerSeriesSeat + 1}Wins`);
       const matchTranslation = this.t(`${prefix}.match`);
       return this.matchIsOver ? `${res} ${matchTranslation}` : res;
     },
@@ -204,9 +204,7 @@ export default {
       }
 
       if (this.gameHistoryStore.isSpectating) {
-        const origianlP0 = this.gameStore.currentMatch?.games[0].p0;
-        const winner = this.gameStore.players[this.gameStore.winnerPNum];
-        return winner.id === origianlP0 ? 'p1-wins-heading' : 'p2-wins-heading';
+        return `p${this.winnerSeriesSeat + 1}-wins-heading`;
       }
 
       return this.playerWinsGame ? 'victory-heading' : 'loss-heading';
@@ -216,9 +214,7 @@ export default {
         return 'Stalemate';
       }
       if (this.gameHistoryStore.isSpectating) {
-        const origianlP0 = this.gameStore.currentMatch?.games[0].p0;
-        const winner = this.gameStore.players[this.gameStore.winnerPNum];
-        return winner.id === origianlP0 ? 'Won' : 'Lost';
+        return this.winnerSeriesSeat === 0 ? 'Won' : 'Lost';
       }
 
       return this.playerWinsGame ? 'Won' : 'Lost';
@@ -240,9 +236,6 @@ export default {
     matchIsOver() {
       return this.gameStore.currentMatch?.winner;
     },
-    opponentDeclinedRematch() {
-      return this.gameStore.opponentDeclinedRematch;
-    },
     rematchButtonColor() {
       if (this.rematchButtonDisabled) {
         return undefined;
@@ -259,10 +252,24 @@ export default {
       if (this.gameHistoryStore.isSpectating) {
         return this.gameStore.someoneDeclinedRematch || this.gameStore.iWantToContinueSpectating;
       }
-      return this.opponentDeclinedRematch || this.gameStore.iWantRematch;
+      return this.gameStore.otherPlayerDeclinedRematch || this.gameStore.iWantRematch;
     },
   },
   methods: {
+    // Two-player indicators keep their you/opponent selectors; three-player ones are named by seat
+    rematchIndicatorDataCy(dialogPlayer, index) {
+      if (this.isTwoPlayer) {
+        return index === 0 ? 'my-rematch-indicator' : 'opponent-rematch-indicator';
+      }
+      return `p${dialogPlayer.pNum}-rematch-indicator`;
+    },
+    // A spectator sees each player by their first-game seat; a player sees themself as "You"
+    scoreLabel(seriesPlayer, index) {
+      if (this.gameHistoryStore.isSpectating) {
+        return `P${index + 1}`;
+      }
+      return seriesPlayer.isMe ? this.t('game.dialogs.gameOverDialog.you') : seriesPlayer.username;
+    },
     async goHome() {
       this.leavingGame = false;
       this.$router.push('/');
@@ -294,7 +301,7 @@ export default {
     },
     async continueSpectating() {
       this.gameStore.iWantToContinueSpectating = true;
-      if (this.gameStore.p0Rematch && this.gameStore.p1Rematch) {
+      if (this.gameStore.everyoneWantsRematch) {
         this.gameStore.iWantToContinueSpectating = false;
         let rematchGameId;
         try {

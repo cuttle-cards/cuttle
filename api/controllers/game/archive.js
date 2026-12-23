@@ -2,6 +2,7 @@ const CustomErrorType = require('../../errors/customErrorType');
 const ForbiddenError = require('../../errors/forbiddenError');
 const NotFoundError = require('../../errors/notFoundError');
 const GameStatus = require('../../../utils/GameStatus.json');
+const { seatOf } = require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   const { gameId } = req.params;
@@ -21,12 +22,8 @@ module.exports = async function (req, res) {
       throw new NotFoundError('home.error.notFound');
     }
 
-    // Must be a player in this game. The filter matters: an unset p0/p1 would otherwise let an
-    // undefined req.session.usr match, so it is a sanity check rather than tidying.
-    const isPlayerInGame = [ existingGame.p0, existingGame.p1 ]
-      .filter((val) => !!val)
-      .includes(req.session.usr);
-    if (!isPlayerInGame) {
+    // Must be a player in this game
+    if (seatOf(existingGame, req.session.usr) === null) {
       throw new ForbiddenError('home.error.forbidden');
     }
 

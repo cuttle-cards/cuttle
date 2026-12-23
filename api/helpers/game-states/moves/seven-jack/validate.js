@@ -1,5 +1,7 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
+const TargetType = require('../../../../../utils/TargetType.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to seven-jack',
@@ -32,23 +34,25 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
 
   sync: true,
 
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      // Determine opponent (opponent is the other player)
-      const opponent = playedBy ? currentState.p0 : currentState.p1;
-
       // Get the top two cards from the deck
       const topTwoCards = currentState.deck.slice(0, 2);
-      const targetCard = opponent.points.find(({ id }) => id === requestedMove.targetId);
+      const target = sails.helpers.gameStates.locateTarget(currentState, playedBy, requestedMove.targetId);
       const playedCard = topTwoCards.find(({ id }) => id === requestedMove.cardId);
 
       // Check if it's the player's turn
-      if (currentState.turn % 2 !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 
@@ -67,10 +71,11 @@ module.exports = {
         throw new BadRequestError('game.snackbar.jack.stealOnlyPointCards');
       }
 
-      // targetCard must be in opponent's points
-      if (!targetCard) {
+      // target must be in an opponent's points
+      if (target?.targetType !== TargetType.point) {
         throw new BadRequestError('game.snackbar.jack.stealOnlyPointCards');
       }
+      const { opponent } = target;
 
       // Can't jack if opponent has queen
       const queenCount = opponent.faceCards.filter(({ rank }) => rank === 12).length;

@@ -9,5 +9,6 @@
   "TO_DECK_DOWN": "to-deck-down",
   "TO_DECK_DOWN_LEFT": "to-deck-down-left",
   "TO_DECK_UP_LEFT": "to-deck-up-left",
-  "TO_DECK_LEFT": "to-deck-left"
+  "TO_DECK_LEFT": "to-deck-left",
+  "SEAT_MOVE": "seat-move"
 }

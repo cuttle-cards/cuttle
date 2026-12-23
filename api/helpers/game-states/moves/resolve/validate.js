@@ -1,5 +1,6 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { counterPriority } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to resolve pending one-off and counters',
@@ -31,7 +32,12 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
   fn: ({ currentState, playedBy }, exits) => {
@@ -50,6 +56,11 @@ module.exports = {
       const yourTurnToResolve = sails.helpers.gameStates.yourTurnToCounter(currentState, playedBy);
       if (!yourTurnToResolve) {
         throw new BadRequestError('Waiting for opponent to counter');
+      }
+
+      // Only the last in line's decline resolves; anyone before them declines and passes priority on
+      if (!counterPriority(currentState).isLast) {
+        throw new BadRequestError('Other players may still counter: decline instead of resolving');
       }
 
       return exits.success();

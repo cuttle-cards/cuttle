@@ -1,5 +1,10 @@
 const MoveType = require('../../utils/MoveType.json');
 const DeckIds = require('../../utils/DeckIds.json');
+const JokerIds = require('../../utils/JokerIds.json');
+
+// Every id a card can have in any variant. Whether this game's deck holds the card is the move's
+// validate helper's to check, since it holds the game's state
+const CardIds = [ ...DeckIds, ...JokerIds ];
 
 /**
  * hasValidMoveBody
@@ -10,14 +15,15 @@ const DeckIds = require('../../utils/DeckIds.json');
  *
  */
 module.exports = function (req, res, next) {
-  const { moveType, cardId, targetId, targetType } = req.body;
+  const { moveType, cardId, targetId } = req.body;
 
   switch (moveType) {
     // These moves require no extra data
     case MoveType.PASS:
     case MoveType.DRAW:
     case MoveType.RESOLVE:
-    case MoveType.RESOLVE_FIVE: 
+    case MoveType.DECLINE_COUNTER:
+    case MoveType.RESOLVE_FIVE:
     case MoveType.CONCEDE:
     case MoveType.STALEMATE_REQUEST:
     case MoveType.STALEMATE_REJECT:
@@ -37,7 +43,7 @@ module.exports = function (req, res, next) {
           return res.badRequest({ message: 'Must specify a card' });
         }
 
-        if (!DeckIds.includes(cardId)) {
+        if (!CardIds.includes(cardId)) {
           return res.badRequest({ message: `${cardId} is not a valid cardId` });
         }
       }
@@ -51,7 +57,7 @@ module.exports = function (req, res, next) {
         if (!Array.isArray(discardedCards) || discardedCards.length === 0) {
           return res.badRequest({ message: 'Must specify cards to discard' });
         }
-        const invalidId = discardedCards.find((id) => !DeckIds.includes(id));
+        const invalidId = discardedCards.find((id) => !CardIds.includes(id));
         if (invalidId) {
           return res.badRequest({ message: `${invalidId} is not a valid cardId` });
         }
@@ -68,7 +74,7 @@ module.exports = function (req, res, next) {
         if (!Array.isArray(cardIds) || cardIds.length !== requiredCount) {
           return res.badRequest({ message: `Must specify ${requiredCount} cards` });
         }
-        const invalidId = cardIds.find((id) => !DeckIds.includes(id));
+        const invalidId = cardIds.find((id) => !CardIds.includes(id));
         if (invalidId) {
           return res.badRequest({ message: `${invalidId} is not a valid cardId` });
         }
@@ -80,12 +86,14 @@ module.exports = function (req, res, next) {
     case MoveType.SCUTTLE:
     case MoveType.SEVEN_SCUTTLE:
     case MoveType.SEVEN_JACK:
+    case MoveType.JOKER:
+    case MoveType.SEVEN_JOKER:
       {
         if (!cardId || !targetId) {
           return res.badRequest({ message: 'Must specify a card' });
         }
 
-        const invalidCardId = [ cardId, targetId ].find((id) => !DeckIds.includes(id));
+        const invalidCardId = [ cardId, targetId ].find((id) => !CardIds.includes(id));
 
         if (invalidCardId) {
           return res.badRequest({ message: `${invalidCardId} is not a valid cardId` });
@@ -93,7 +101,9 @@ module.exports = function (req, res, next) {
       }
       return next();
 
-    // Requires `cardId`; additionally requires `targetId` and `targetType` if cardId specifies a 2 or 9
+    // Requires `cardId`; additionally requires `targetId` if cardId specifies a 2 or 9, and an integer
+    // `targetPNum` if it specifies a 4. The target card says which board it is on and where, so no
+    // `targetType` is needed. The move's validate helper checks that a 4's `targetPNum` names an opponent
     case MoveType.ONE_OFF:
     case MoveType.SEVEN_ONE_OFF:
       {
@@ -101,16 +111,19 @@ module.exports = function (req, res, next) {
           return res.badRequest({ message: 'Must specify a card' });
         }
 
-        if (!DeckIds.includes(cardId)) {
+        if (!CardIds.includes(cardId)) {
           return res.badRequest({ message: `${cardId} is not a valid cardId` });
         }
 
         const [ rankAsStr ] = cardId;
         const isTwoOrNine = [ '2', '9' ].includes(rankAsStr);
-        const missingTarget =
-          !targetId || !DeckIds.includes(targetId) || ![ 'point', 'jack', 'faceCard' ].includes(targetType);
+        const missingTarget = !targetId || !CardIds.includes(targetId);
         if (isTwoOrNine && missingTarget) {
           return res.badRequest({ message: 'You cannot play that one-off without a target' });
+        }
+
+        if (rankAsStr === '4' && !Number.isInteger(req.body.targetPNum)) {
+          return res.badRequest({ message: 'You must choose which opponent your four targets' });
         }
       }
 

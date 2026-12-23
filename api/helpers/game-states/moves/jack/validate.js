@@ -1,5 +1,7 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
+const TargetType = require('../../../../../utils/TargetType.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to play Jack',
@@ -15,7 +17,7 @@ module.exports = {
     /**
      * @param { Object } requestedMove - Object describing the request to play Jack
      * @param { String } requestedMove.cardId - Card Played (Jack)
-     * @param { String } [ requestedMove.targetId ] - Card targeted by Jack
+     * @param { String } [ requestedMove.targetId ] - Card targeted by Jack, in any opponent's points
      */
     requestedMove: {
       type: 'ref',
@@ -31,17 +33,21 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
 
   fn: ({ currentState, requestedMove, playedBy }, exits) => {
     try {
-      const player = playedBy ? currentState.p1 : currentState.p0;
-      const opponent = playedBy ? currentState.p0 : currentState.p1;
+      const player = currentState.players[playedBy];
 
       const playedCard = player.hand.find(({ id }) => id === requestedMove.cardId);
-      const targetCard = opponent.points.find(({ id }) => id === requestedMove.targetId);
+      const target = sails.helpers.gameStates.locateTarget(currentState, playedBy, requestedMove.targetId);
 
       // GameState phase should be MAIN
       if (currentState.phase !== GamePhase.MAIN) {
@@ -49,7 +55,7 @@ module.exports = {
       }
 
       // Must be player's turn
-      if (currentState.turn % 2 !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 
@@ -63,10 +69,11 @@ module.exports = {
         throw new BadRequestError('game.snackbar.jack.stealOnlyPointCards');
       }
 
-      // targetCard must be in opponent's points
-      if (!targetCard) {
+      // target must be in an opponent's points
+      if (target?.targetType !== TargetType.point) {
         throw new BadRequestError('game.snackbar.jack.stealOnlyPointCards');
       }
+      const { opponent } = target;
 
       // playedCard must not be frozen
       if (playedCard.isFrozen) {

@@ -7,24 +7,7 @@
     :title="t('game.dialogs.counterDialogs.cannotCounterTitle')"
   >
     <template #body>
-      <div v-if="!opponentLastTwo" class="my-2">
-        {{ t(`game.dialogs.counterDialogs.opponentPlayed`) }}
-        <GameCardName :card-name="oneOff.name" />
-        {{ t(`game.dialogs.counterDialogs.oneOff`) }}
-        <span v-if="target">
-          {{ t(`game.dialogs.counterDialogs.target`) + t(`global.your`) }} 
-          <GameCardName :card-name="target.name" />
-        </span>
-      </div>
-      <div v-else class="my-2">
-        {{ t(`game.dialogs.counterDialogs.opponentPlayed`) }}
-        <GameCardName :card-name="opponentLastTwo.name" />
-        {{ t(`game.dialogs.counterDialogs.toCounter`) }}
-        <span v-if="playerLastTwo">
-          {{ t(`global.your`) }}
-          <GameCardName :card-name="playerLastTwo.name" />.
-        </span>
-      </div>
+      <CounterStackSummary class="my-2" />
       <div class="d-flex justify-center align-center my-8">
         <GameCard :suit="oneOff.suit" :rank="oneOff.rank" />
         <p class="ml-8">
@@ -61,7 +44,7 @@
         variant="flat"
         @click="$emit('resolve')"
       >
-        {{ t(`game.resolve`) }}
+        {{ lastInLine ? t('game.resolve') : t('game.dialogs.counterDialogs.decline') }}
       </v-btn>
     </template>
   </BaseDialog>
@@ -71,14 +54,14 @@
 import { useI18n } from 'vue-i18n';
 import BaseDialog from '@/components/BaseDialog.vue';
 import GameCard from '@/routes/game/components/GameCard.vue';
-import GameCardName from '@/routes/game/components/GameCardName.vue';
+import CounterStackSummary from './CounterStackSummary.vue';
 
 export default {
   name: 'CannotCounterDialog',
   components: {
     BaseDialog,
+    CounterStackSummary,
     GameCard,
-    GameCardName,
   },
   props: {
     modelValue: {
@@ -93,17 +76,21 @@ export default {
       type: Object,
       default: null,
     },
+    // The Queens of whoever played the top of the stack, any of which blocks every counter
     opponentQueenCount: {
       type: Number,
       default: 0,
     },
-    playerTwoCount: {
-      type: Number,
-      default: 0,
+    // Who played the top of the stack, named as the Queen's holder
+    stackTopUsername: {
+      type: String,
+      default: '',
     },
-    twosPlayed: {
-      type: Array,
-      default: null,
+    // Whether you are the last who may counter, so passing resolves the one-off. Otherwise passing
+    // declines to the next in line. Always true at two players
+    lastInLine: {
+      type: Boolean,
+      default: true,
     },
   },
   emits: [ 'resolve' ],
@@ -120,27 +107,14 @@ export default {
         // do nothing - parent controls whether dialog is open
       },
     },
+    // A Queen on top of the stack blocks the counter whatever is in your hand, so it alone is the reason
     reason() {
-      let reason = '';
-      const OPPONENT_HAS_QUEEN = this.$t('game.dialogs.counterDialogs.reasons.opponentWithQueen');
-      const PLAYER_HAS_NO_TWOS = this.$t('game.dialogs.counterDialogs.reasons.noTwoPresent');
-      if (this.opponentQueenCount > 0) {
-        reason += OPPONENT_HAS_QUEEN;
+      if (this.opponentQueenCount === 0) {
+        return this.t('game.dialogs.counterDialogs.reasons.noTwoPresent');
       }
-      if (this.playerTwoCount > 0) {
-        reason += (reason ? 'and ' : '') + PLAYER_HAS_NO_TWOS;
-      }
-      return reason || PLAYER_HAS_NO_TWOS;
-    },
-    opponentLastTwo() {
-      return this.twosPlayed && this.twosPlayed.length > 0
-        ? this.twosPlayed[this.twosPlayed.length - 1]
-        : null;
-    },
-    playerLastTwo() {
-      return this.twosPlayed && this.twosPlayed.length > 1
-        ? this.twosPlayed[this.twosPlayed.length - 2]
-        : null;
+      return this.t('game.dialogs.counterDialogs.reasons.playerWithQueen', {
+        player: this.stackTopUsername,
+      });
     },
   },
 };

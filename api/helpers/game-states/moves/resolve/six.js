@@ -14,28 +14,21 @@ module.exports = {
   fn: ({ currentState }, exits) => {
     const result = _.cloneDeep(currentState);
 
-    const { p0, p1 } = result;
-    
-    const scrapRoyalsAndSwapStolenPoints = (player, opponent) => {
-      // Scrap the face cards
-      result.scrap.push(...player.faceCards);
-      player.faceCards = [];
+    const points = result.players.flatMap((player) => player.points);
 
-      // Scrap jacks and return stolen point cards to original owner
-      player.points = player.points.filter((point) => {
-        const jackCount = point.attachments.length;
-        result.scrap.push(...point.attachments);  // Scrap all jacks
-        point.attachments = []; // Remove all attachments
-        if (jackCount % 2 === 1) {
-          opponent.points.push(point);  // Move point card to opponent if odd number of jacks
-          return false;
-        }
-        return true;
-      });
-    };
-    
-    scrapRoyalsAndSwapStolenPoints(p0, p1);
-    scrapRoyalsAndSwapStolenPoints(p1, p0);
+    // Scrap the face cards with any stealers on them, and clear the points to be refilled by owner
+    result.players.forEach((player) => {
+      result.scrap.push(...player.faceCards.flatMap((card) => [ { ...card, attachments: [] }, ...card.attachments ]));
+      player.faceCards = [];
+      player.points = [];
+    });
+
+    // Scrap stealers and return each point card to its original owner
+    points.forEach((point) => {
+      result.scrap.push(...point.attachments);
+      point.attachments = [];
+      result.players[point.owner].points.push(point);
+    });
 
     return exits.success(result);
   },

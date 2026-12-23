@@ -1,4 +1,8 @@
 const GamePhase = require('../../utils/GamePhase.json');
+const { MAX_PLAYER_COUNT, seatsOf } = require('../../utils/variants');
+
+// Every pNum a row can name: one per seat of the largest game
+const ALL_PNUMS = seatsOf({ playerCount: MAX_PLAYER_COUNT });
 /**
  * GameState.js
  *
@@ -8,15 +12,14 @@ const GamePhase = require('../../utils/GamePhase.json');
  * SUIT: ‘C’ (Clubs), ‘D’ (Diamonds), ‘H’ (Hearts), ‘S’ (Spades)
  * RANK: ‘A’ (Ace), ‘2’, ‘3’, ‘4’, ‘5’, ‘6’, ‘7’, ‘8’, ‘9’, ‘T’ (Ten), ‘J’ (Jack), ‘Q’ (Queen), ‘K’ (King)
  *
- * So ‘AC’ is the Ace of Clubs, ‘4D’ is the Four of Diamonds, and ‘TH’ is the Ten of Spades
+ * So ‘AC’ is the Ace of Clubs, ‘4D’ is the Four of Diamonds, and ‘TH’ is the Ten of Hearts
  *
- * Jacks that are attached to a card are represented as their id in parenthese,
- * followed by ‘-’ then either ‘p0’ or ‘p1’ depending on their controller
+ * Cards attached to a card (jacks) are listed in parentheses, bottom to top, and '-pN' suffixes
+ * record owners the column can't: e.g. ‘TH-p0(JH-p2,JC)’ in p1Points is p0's Ten of Hearts,
+ * jacked by p2 and then by p1. Rows written before this format use a legacy encoding
+ * (e.g. ‘TH(JH-p0,JC-p1)’), detected by the missing host suffix.
  *
- * @example p0Points: [‘3D’, ‘4S(JS-p0)’, ‘TH(JH-p0,JC-p1,JD-p0)’]
- *
- * P0 has 3 point cards: 3 of diamonds, 4 of spades, 10 of hearts,
- * with the jack of spades attached to the 4 of spades, and the other three jacks attached to the Ten of Hearts
+ * See 'Game State Array<String> Lists' in docs/game-state-api.md for the formal grammar
  */
 
 module.exports = {
@@ -26,10 +29,10 @@ module.exports = {
       model: 'game',
       required: true,
     },
-    // Which player made the move (0 if p0, 1 if p1)
+    // Which player made the move (0 if p0, 1 if p1, 2 if p2)
     playedBy: {
       type: 'number',
-      isIn: [ 0, 1 ],
+      isIn: ALL_PNUMS,
       required: true,
     },
     moveType: {
@@ -104,6 +107,11 @@ module.exports = {
       columnType: 'jsonb',
       required: true,
     },
+    // Cards in p2’s hand. Null in two-player games, which is how unpack tells them apart
+    p2Hand: {
+      type: 'json',
+      columnType: 'jsonb',
+    },
     // Cards in p0’s points
     p0Points: {
       type: 'json',
@@ -116,6 +124,11 @@ module.exports = {
       columnType: 'jsonb',
       required: true,
     },
+    // Cards in p2’s points. Null in two-player games
+    p2Points: {
+      type: 'json',
+      columnType: 'jsonb',
+    },
     // Cards in p0’s face cards
     p0FaceCards: {
       type: 'json',
@@ -127,6 +140,30 @@ module.exports = {
       type: 'json',
       columnType: 'jsonb',
       required: true,
+    },
+    // Cards in p2’s face cards. Null in two-player games
+    p2FaceCards: {
+      type: 'json',
+      columnType: 'jsonb',
+    },
+    // Cards in another player's hand, or the deck, that only this player has seen (glasses are
+    // private to their controller). Always empty at two players, where every glasses reveal is seen
+    // by everyone else and so goes in revealedCards. Prod/staging add p0's and p1's with DEFAULT '[]',
+    // which backfills rows saved before the columns existed
+    p0SeenCards: {
+      type: 'json',
+      defaultsTo: [],
+      columnType: 'jsonb',
+    },
+    p1SeenCards: {
+      type: 'json',
+      defaultsTo: [],
+      columnType: 'jsonb',
+    },
+    // Null in two-player games, like every p2 column
+    p2SeenCards: {
+      type: 'json',
+      columnType: 'jsonb',
     },
     // Cards in the deck, in order
     deck: {
@@ -153,7 +190,15 @@ module.exports = {
     oneOffTargetType: {
       type: 'string',
       allowNull: true,
-      isIn: [ 'point', 'jack', 'faceCard' ],
+      isIn: [ 'point', 'jack', 'faceCard', 'joker' ],
+    },
+    // Player the pending one-off targets, when it targets one (a Two, Four or Nine). Rows written
+    // before this column existed read it as null; unpack fills in the two-player answer
+    oneOffTargetPNum: {
+      type: 'number',
+      allowNull: true,
+      isIn: ALL_PNUMS,
+      columnType: 'int4',
     },
     // Twos
     twos: {

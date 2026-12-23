@@ -13,7 +13,7 @@
     "cancel": "Cancel",
     "ranked": "Ranked",
     "casual": "Casual",
-    "your": "your",
+    "rankedOnlyOneVsOne": "Only 1v1 matches can be ranked",
     "close": "Close",
     "click": "Click",
     "playerReady": {
@@ -22,9 +22,19 @@
       "readyAlt": "Card front -- {playerUsername} is ready",
       "rematchAlt": "Card front -- {playerUsername} wants rematch"
     },
-    "profile": "My Profile"
+    "profile": "My Profile",
+    "cutthroat": {
+      "label": "Cutthroat",
+      "ariaLabel": "{count}-player Cutthroat",
+      "title": "Cutthroat: {count} players",
+      "pointsToWin": "Points to win: {thresholds}, fewer with each King",
+      "handLimit": "Hand limit: {limit}",
+      "jokers": "Two Jokers in the deck"
+    }
   },
   "login": {
+    "forgotPassword": "Forgot password?",
+    "forgotUsername": "Forgot username?",
     "noAccount": "Don't have an account?",
     "haveAccount": "Already have an account?",
     "confirmPassword": "Confirm Password",
@@ -86,13 +96,15 @@
       "forbidden": "You are not a player in this game!",
       "gameStatus": "Game has not yet started or is over.",
       "noGameStates":"Game was not populated with .gameStates collection.",
-      "alreadyDealt":"Cards are already dealt."
+      "alreadyDealt":"Cards are already dealt.",
+      "rankedRequiresTwoPlayers": "Only two-player games can be Ranked."
     }
   },
   "game": {
     "handSize": "Hand: {handSize} of {handLimit} cards",
     "revealedIcon": "Eye icon signifies the card is revealed",
     "frozenIcon": "Snowflake icon signifies the card is frozen",
+    "knownByIcon": "{name} has seen this card",
     "resolve": "Resolve",
     "scrap": "Scrap",
     "view": "View",
@@ -109,7 +121,7 @@
       "isChoosingFourDiscards": "{opponentUsername} Is Choosing Two Cards For You To Discard",
       "choosingFromScrap": "{opponentUsername} Is Choosing A Card From The Scrap Pile",
       "playingFromDeck": "{opponentUsername} Is Playing From The Deck",
-      "mustDiscardJack": "{opponentUsername} Must Discard A Jack",
+      "mustDiscardJack": "{opponentUsername} Must Discard A Jack Or Joker",
       "consideringStalemate": "{opponentUsername} Is Considering A Stalemate Request",
       "gameUnavailable": {
         "title": "Oops!",
@@ -167,17 +179,21 @@
         "chooseTwoTitle": "Choose Two",
         "cannotCounterTitle": "Cannot Counter",
         "selectCard": "Which Two would you like to counter with? (Click the card)",
-        "opponentPlayed": "Your opponent has played the ",
-        "oneOff": "as a one-off",
-        "target": "targeting ",
-        "toCounter": "to Counter",
         "counter": "counter",
+        "decline": "Decline",
         "playTwo": "Would you like to play a two to counter?",
         "cannotCounter": "You cannot Counter, because ",
         "reasons": {
-          "opponentWithQueen": "your opponent has a queen",
+          "playerWithQueen": "{player} has a queen",
           "noTwoPresent": "you do not have a two"
-        }
+        },
+        "oneOff": "{player} has played the {card} as a one-off",
+        "oneOffTargetingYou": "{player} has played the {card} as a one-off, targeting your {target}",
+        "oneOffTargetingPlayer": "{player} has played the {card} as a one-off, targeting {owner}'s {target}",
+        "oneOffAgainstYou": "{player} has played the {card} as a one-off against you",
+        "oneOffAgainstPlayer": "{player} has played the {card} as a one-off against {owner}",
+        "counterYours": "{player} has played the {card} to counter your {target}",
+        "counterPlayers": "{player} has played the {card} to counter {owner}'s {target}"
       },
       "threeDialog": {
         "title": "Select a Card from Scrap"
@@ -190,7 +206,7 @@
       },
       "sevenDoubleJacksDialog": {
         "title": "Select a card",
-        "cannotMove": "Oops! It seems like you can't play. Select a Jack to scrap.",
+        "cannotMove": "Oops! It seems like you can't play. Select a Jack or Joker to scrap.",
         "resolve": "Resolve"
       },
       "gameOverDialog": {
@@ -205,6 +221,7 @@
         "draw": "Stalemate",
         "p1Wins": "P1 Wins",
         "p2Wins": "P2 Wins",
+        "p3Wins": "P3 Wins",
         "match": "Match",
         "matchAgainst": "Match against",
         "yourGameAgainst": "your game against",
@@ -266,6 +283,10 @@
         "description": "Steal an opponent's point card",
         "disabled": "You cannot jack your opponent's points while they have a queen"
       },
+      "joker": {
+        "description": "Steal an opponent's Royal, or the top Jack or Joker of a stack",
+        "disabled": "No opponent has a Royal you can steal"
+      },
       "glasses": {
         "displayName": "Glasses",
         "description": "Your opponent plays open handed"
@@ -305,6 +326,22 @@
     "history": {
       "title": "History"
     },
+    "board": {
+      "you": "You",
+      "next": "next",
+      "prev": "prev",
+      "theirTurn": "Their turn",
+      "hand": "Hand",
+      "royals": "Royals",
+      "noneYet": "None yet",
+      "ofGoal": "/ {goal} points",
+      "showHistory": "Show game history",
+      "fourTarget": "Play your Four on {username}",
+      "glassesSeeYourHand": "{name}'s Glasses see your hand",
+      "glassesSeeTheirHand": "{name}'s Glasses see {owner}'s hand",
+      "seesYourHand": "sees your hand | see your hand",
+      "seesTheirHand": "sees this hand | see this hand"
+    },
     "playbackControls": {
       "play": "Play",
       "pause": "Pause",
@@ -322,8 +359,9 @@
         "notYourTurn": "It's not your turn!",
         "cardFrozen": "That card is frozen! You must wait a turn to play it.",
         "playFromHand": "You can only play a card that is in your hand",
+        "counterWithTwoOnly": "You can only counter with a Two",
         "blockedByQueen": "Your opponent's queen prevents you from targeting their other cards",
-        "blockedByMultipleQueens": "You cannot play a Targeted One-Off (Two, Nine) when your opponent has more than one Queen",
+        "blockedByMultipleQueens": "You cannot target your opponent's cards while they have more than one Queen",
         "notInMainPhase": "You can only do that in the main phase"
       },
       "draw": {
@@ -343,6 +381,10 @@
         "stealOnlyWithJack": "You can only steal your opponent's points with a jack",
         "stealOnlyPointCards": "You can only steal your opponent's point cards",
         "noJackWithQueen": "You cannot use a Jack while your opponent has a Queen."
+      },
+      "joker": {
+        "stealOnlyWithJoker": "You can only steal a Royal with a joker",
+        "stealOnlyRoyals": "A joker can only steal an opponent's Royal, or the top Jack or Joker of a stack"
       },
       "scuttle": {
         "rankTooLow": "You can only scuttle if your card's rank is higher, or the rank is the same, and your suit is higher (Clubs < Diamonds < Hearts < Spades)",
@@ -388,10 +430,10 @@
           "oneCardInDeck": "You cannot play a 7 as a ONE-OFF if it is the last card in the deck",
           "pickAndPlay": "You can only play cards from the top of the deck while resolving a seven.",
           "wrongPhase": "You can't play from the deck right now",
-          "mustBeDoubleJacks": "You can't discard from a seven unless both cards are jacks",
-          "jacksMustBeUnplayable": "You can't discard because the jacks can be played"
+          "mustBeDoubleJacks": "You can't discard from a seven unless both cards are jacks or jokers",
+          "jacksMustBeUnplayable": "You can't discard because one of the cards can be played"
         },
-        "onlyTopJack": "You can only target the top Jack of a stack"
+        "onlyTopJack": "You can only target the top Jack or Joker of a stack"
       }
     }
   },
@@ -416,12 +458,16 @@
     "playAiLink": "playing vs AI",
     "playAiContent2": "to learn the ropes and test your mettle.",
     "gameName": "Game Name",
+    "playerCount": "Players",
+    "oneVsOne": "1v1 (2P)",
+    "cutthroatThreePlayer": "Cutthroat (3P)",
       "join": "Join",
       "playVsAi": "Play VS AI",
       "failedToLoadGameList": "Failed to load game list. Please try again later.",
     "continue": "Continue",
     "archive": "Archive",
     "versus": "vs",
+    "and": "and",
     "archiveBlockedActive": "This game is still active and cannot be archived yet.",
     "archiveBlockedRanked": "Ranked games from this week's season cannot be archived.",
     "failedToArchiveGame": "Failed to archive game. Please try again later.",
@@ -520,8 +566,10 @@
       "rules": "The rules are the same as above with the following changes:",
       "rule1": "The win condition is reduced. Players need 14 points to win by default, 9 points with one King in play, 5 points with two Kings in play, and having 3 Kings in play immediately wins (goal becomes zero).",
       "rule2": "To start play, deal each player 5 cards and the player to the left of the dealer goes first. Which player is the dealer rotates clockwise each game.",
-      "rule3": "Shuffle two Jokers into the deck. Jokers count as Royals with the effect \"Steal target Royal\".",
-      "rule4": "The hand limit is reduced to 7 (from 8)."
+      "rule3": "Shuffle two Jokers into the deck. Jokers are Royals with the effect \"Steal target Royal\": play one on an opponent's King, Queen, Glasses Eight, or the top Jack or Joker of a stack to take control of it. A Joker played on a Jack or another Joker steals the whole stack, including the card underneath, so a Joker on a Jack that stole your points wins those points back.",
+      "rule4": "The hand limit is reduced to 7 (from 8).",
+      "rule5": "Glasses Eights are private: they show you every other player's hand, but nobody else sees those cards through your Glasses.",
+      "rule6": "When the deck runs out, hands stay hidden. Unlike 2-player Cuttle, cards in hand are not revealed. If all three players pass in a row, the game ends in a stalemate."
     },
     "4Players": {
       "title": "4 Player Cuttle: 2v2",
@@ -648,5 +696,74 @@
     "replay": "Replay",
     "linkedAccounts": "Linked Accounts",
     "failedToLoadGames": "Failed to load game history. Please try again later."
+  },
+  "emailPreference": {
+    "title": "Add Your Email",
+    "explanation": "Add an email to your account so you can reset a forgotten password and manage your account settings in the future.",
+    "emailLabel": "Preferred Email",
+    "promotionalLabel": "Send me news and updates about Cuttle",
+    "sendCode": "Send Code",
+    "sendCodeIn": "Send code in {time}",
+    "codeSent": "We sent a 6 digit code to {email}. Enter it below to confirm your email.",
+    "verify": "Verify",
+    "resend": "Resend Code",
+    "resendIn": "Resend in {time}",
+    "back": "Back",
+    "noThanks": "No Thanks",
+    "verified": "Your email has been saved",
+    "error": {
+      "invalidEmail": "Please enter a valid email",
+      "emailTaken": "This email is already in use",
+      "tooManyRequests": "Please wait before requesting another code",
+      "sendingPaused": "We can't send verification emails right now. Please try again later.",
+      "sendFailed": "We couldn't send your code. Please try again later.",
+      "verifyFailed": "We couldn't verify your code. Please try again.",
+      "invalidCode": "That code is incorrect",
+      "codeExpired": "That code has expired. Please request a new one.",
+      "noPendingEmail": "Please request a new code"
+    }
+  },
+  "forgotPassword": {
+    "title": "Reset Your Password",
+    "explanation": "Enter the email on your account and we'll send you a 6 digit code.",
+    "emailLabel": "Email",
+    "sendCode": "Send Code",
+    "sendCodeIn": "Send code in {time}",
+    "codeSent": "If an account uses {email}, we sent it a 6 digit code. Enter it below.",
+    "verify": "Verify",
+    "resend": "Resend Code",
+    "resendIn": "Resend in {time}",
+    "back": "Back",
+    "cancel": "Cancel",
+    "choosePassword": "Choose a new password for your account.",
+    "newPassword": "New Password",
+    "confirmPassword": "Confirm New Password",
+    "resetPassword": "Reset Password",
+    "success": "Your password has been reset",
+    "error": {
+      "invalidEmail": "Please enter a valid email",
+      "invalidCode": "That code is incorrect or has expired",
+      "invalidToken": "That request has expired. Please start again.",
+      "sendFailed": "We couldn't send your code. Please try again later.",
+      "sendingPaused": "We can't send emails right now. Please try again later.",
+      "resetFailed": "We couldn't reset your password. Please try again.",
+      "passwordTooShort": "Password must contain at least eight characters",
+      "passwordsMustMatch": "Passwords must match"
+    }
+  },
+  "forgotUsername": {
+    "title": "Find Your Username",
+    "explanation": "Enter the email on your account and we'll send you your username.",
+    "emailLabel": "Email",
+    "send": "Send Username",
+    "sent": "If an account uses {email}, we've sent the username to it. Check your inbox.",
+    "tryAnotherEmail": "Try a different email",
+    "cancel": "Cancel",
+    "done": "Done",
+    "error": {
+      "invalidEmail": "Please enter a valid email",
+      "sendFailed": "We couldn't send your username. Please try again later.",
+      "sendingPaused": "We can't send emails right now. Please try again later."
+    }
   }
 }

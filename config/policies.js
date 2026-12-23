@@ -26,8 +26,8 @@ module.exports.policies = {
     '*': false,
     signup: [ 'hasValidUsername', 'hasValidPassword', 'hasNoProfanity' ],
     login: [ 'hasValidUsername', 'hasPassword' ],
-    // reLogin does not require password intentionally-- if you are already logged in it will
-    // not require a password to validate the session
+    // reLogin does not require password intentionally-- if you are already logged in as the
+    // requested account it will not require a password to validate the session
     reLogin: [ 'hasValidUsername' ],
     logout: true,
     status: true,
@@ -38,6 +38,17 @@ module.exports.policies = {
     oAuthCallback: [ 'hasValidOAuthProvider', 'verifyOAuthSecretAndCode' ],
     oAuthCompleteRegistration: [ 'hasValidUsername', 'hasNoProfanity', 'hasValidOAuthProvider' ],
   },
+
+  'user-email/request-code': [ 'isLoggedIn', 'hasValidEmail' ],
+  'user-email/verify': [ 'isLoggedIn' ],
+
+  // Deliberately no isLoggedIn: a user resetting a password cannot log in
+  'password-reset/request-code': [ 'hasValidEmail' ],
+  'password-reset/verify-code': [ 'hasValidEmail' ],
+  'password-reset/reset': [ 'hasValidEmail', 'hasValidPassword' ],
+
+  // Deliberately no isLoggedIn: a user who can't remember their username can't log in
+  'username-recovery/request': [ 'hasValidEmail' ],
 
   'game/create': [ 'isLoggedIn', 'hasGameName', 'hasNoProfanity' ],
   'game/ai/create-vs-ai': [ 'isLoggedIn', 'isSocket' ],

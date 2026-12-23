@@ -5,7 +5,8 @@ const vue = require('eslint-plugin-vue');
 const vuetify = require('eslint-plugin-vuetify');
 const prettier = require('eslint-plugin-prettier');
 const noOnlyTests = require('eslint-plugin-no-only-tests');
-
+const tseslint = require('typescript-eslint');
+const vueParser = require('vue-eslint-parser');
 const normalizeGlobals = (input) =>
   Object.fromEntries(Object.entries(input || {}).map(([ key, value ]) => [ key.trim(), value ]));
 
@@ -32,6 +33,8 @@ const sailsGlobals = {
   UserSpectatingGame: true,
   GameStateRow: true,
   Identity: true,
+  EmailSend: true,
+  PendingAuthChange: true,
 };
 
 const clientFiles = '**/client/**/*.{j,t}s?(x)';
@@ -319,6 +322,31 @@ module.exports = [
     },
   },
   {
+    files: [ '**/*.vue' ],
+    plugins: {
+      '@typescript-eslint': tseslint.plugin,
+    },
+    languageOptions: {
+      parser: vueParser,
+      parserOptions: {
+        parser: tseslint.parser,
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+      },
+    },
+    rules: {
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrors: 'none',
+        },
+      ],
+    },
+  },
+  {
     files: [ 'src/App.vue' ],
     rules: {
       'vue/enforce-style-attribute': 'off',
@@ -360,6 +388,33 @@ module.exports = [
     rules: {
       'no-undef': 'error',
       'no-prototype-builtins': 'error',
+    },
+  },
+  {
+    // Must come after the apiFiles block, which also matches .ts files and enables no-undef.
+    // TypeScript reports undefined names itself, and no-undef doesn't know about global types.
+    files: [ '**/*.ts' ],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      parser: tseslint.parser,
+      parserOptions: {
+        sourceType: 'module',
+      },
+    },
+    plugins: {
+      '@typescript-eslint': tseslint.plugin,
+    },
+    rules: {
+      'no-undef': 'off',
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrors: 'none',
+        },
+      ],
     },
   },
   {

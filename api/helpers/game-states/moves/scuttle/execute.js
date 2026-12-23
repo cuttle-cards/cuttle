@@ -1,5 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
 
 module.exports = {
   friendlyName: 'Scuttle',
@@ -15,7 +14,7 @@ module.exports = {
     /**
      * @param { Object } requestedMove - Object describing the request to play scuttle
      * @param { String } requestMove.cardId - Card Played 
-     * @param { String } requestMove.targetId - Card Targeted
+     * @param { String } requestMove.targetId - Card Targeted, in any opponent's points
      * @param { MoveType.SCUTTLE } requestedMove.moveType - Specifies that this a scuttle
      */
     requestedMove: {
@@ -30,16 +29,22 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true, // synchronous helper
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     let result = _.cloneDeep(currentState);
 
     const { cardId, targetId } = requestedMove;
 
-    const player = playedBy ? result.p1 : result.p0;
-    const opponent = playedBy ? result.p0 : result.p1;
+    const player = result.players[playedBy];
+    // Located in result, so the opponent is the one this move changes
+    const { opponent } = sails.helpers.gameStates.locateTarget(result, playedBy, targetId);
 
     // remove playedCard from players hand
     const cardPlayedIndex = player.hand.findIndex(({ id }) => id === cardId);
@@ -53,7 +58,7 @@ module.exports = {
     result.scrap.push(playedCard, ...targetCard.attachments, targetCard);
     targetCard.attachments = [];
 
-    const playerMustDiscard = player.hand.length > HAND_LIMIT;
+    const playerMustDiscard = player.hand.length > ruleSet.handLimit;
 
     result = {
       ...result,

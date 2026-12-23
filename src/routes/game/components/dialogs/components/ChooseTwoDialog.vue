@@ -16,6 +16,7 @@
           :key="two.id"
           :suit="two.suit"
           :rank="two.rank"
+          :is-revealed="two.isRevealed"
           :data-counter-dialog-card="`${two.rank}-${two.suit}`"
           @click="counter(two)"
         />
@@ -56,10 +57,6 @@ export default {
     },
     // list of card objects for available twos
     twosInHand: {
-      type: Array,
-      required: true,
-    },
-    twosPlayed: {
       type: Array,
       required: true,
     },

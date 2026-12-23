@@ -1,6 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
-
 module.exports = {
   friendlyName: 'Resolve Five',
 
@@ -29,14 +27,19 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     const { cardId } = requestedMove;
     let result = _.cloneDeep(currentState);
 
-    const player = playedBy ? result.p1 : result.p0;
+    const player = result.players[playedBy];
     
     result.scrap.push(result.oneOff);
     result.discardedCards = [];
@@ -50,7 +53,7 @@ module.exports = {
 
     const cardsToDraw = Math.min(3, result.deck.length);
     player.hand.push(...result.deck.splice(0, cardsToDraw));
-    const playerMustDiscard = player.hand.length > HAND_LIMIT;
+    const playerMustDiscard = player.hand.length > ruleSet.handLimit;
 
     result = {
       ...result,

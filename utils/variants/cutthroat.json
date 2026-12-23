@@ -1,0 +1,9 @@
+{
+  "playerCount": 3,
+  "handLimit": 7,
+  "winThresholds": [ 14, 9, 5, 0 ],
+  "deal": [ 5, 5, 5 ],
+  "jokers": true,
+  "disallowedMoveTypes": [ "concede", "stalemateRequest", "stalemateAccept", "stalemateReject" ],
+  "revealHandsOnEmptyDeck": false
+}

@@ -9,31 +9,39 @@
     }"
     :elevation="elevation"
   >
-    <v-icon
-      v-if="isFrozen"
-      class="player-card-icon mr-1 mt-1"
-      color="frozen"
-      icon="mdi-snowflake"
-      :aria-label="$t('game.frozenIcon')"
-      aria-hidden="false"
-      role="img"
-    />
-    <v-icon
-      v-if="isRevealed"
-      class="player-card-icon revealed-icon mr-1 mt-1"
-      color="base-dark"
-      icon="mdi-eye"
-      :aria-label="$t('game.revealedIcon')"
-      aria-hidden="false"
-      role="img"
-      data-revealed-icon
-    />
-    <v-overlay
-      :model-value="isValidTarget"
-      contained
-      class="valid-move target-overlay"
-    />
-    <slot name="overlay" />
+    <div class="player-card-contents">
+      <GameCardIcons :is-frozen="isFrozen" :is-revealed="isRevealed" :known-by="knownBy" />
+      <v-overlay
+        :model-value="isValidTarget"
+        contained
+        class="valid-move target-overlay"
+      />
+      <slot name="overlay" />
+      <div class="card-face" :class="{ 'opponent-card-surface': animateFlip }">
+        <Transition
+          :name="animateFlip ? 'opponent-card-flip' : Transitions.CARD_FLIP"
+          :mode="animateFlip ? 'out-in' : undefined"
+        >
+          <img
+            v-if="isGlasses"
+            :src="`/img/cards/glasses-${suitName.toLowerCase()}.png`"
+            :alt="`Glasses - ${cardName}`"
+          >
+          <img
+            v-else-if="isBack"
+            src="/img/cards/card-back.png"
+            class="opponent-card-back"
+            alt="card back"
+          >
+          <img
+            v-else
+            :src="`/img/cards/card-${suit}-${rank}.svg`"
+            :alt="cardName"
+            class="face-card"
+          >
+        </Transition>
+      </div>
+    </div>
     <Transition :name="scuttledByTransition">
       <template v-if="scuttledBy">
         <img
@@ -43,33 +51,16 @@
         >
       </template>
     </Transition>
-    <Transition :name="Transitions.CARD_FLIP">
-      <img
-        v-if="isGlasses"
-        :src="`/img/cards/glasses-${suitName.toLowerCase()}.png`"
-        :alt="`Glasses - ${cardName}`"
-      >
-      <img
-        v-else-if="isBack"
-        src="/img/cards/card-back.png"
-        class="opponent-card-back"
-        alt="card back"
-      >
-      <img
-        v-else
-        :src="`/img/cards/card-${suit}-${rank}.svg`"
-        :alt="cardName"
-        class="face-card"
-      >
-    </Transition>
   </v-card>
 </template>
 
 <script>
 import Transitions from '_/utils/Transitions.json';
+import GameCardIcons from '@/routes/game/components/GameCardIcons.vue';
 
 export default {
   name: 'GameCard',
+  components: { GameCardIcons },
   props: {
     suit: {
       type: Number,
@@ -78,6 +69,10 @@ export default {
     rank: {
       type: Number,
       default: undefined,
+    },
+    animateFlip: {
+      type: Boolean,
+      default: false,
     },
     isSelected: {
       type: Boolean,
@@ -107,6 +102,11 @@ export default {
       type: Boolean,
       default: false,
     },
+    // The one player who privately knows this card, as { pNum, initial, color, name }
+    knownBy: {
+      type: Object,
+      default: null,
+    },
     scuttledBy: {
       type: Object,
       default: null,
@@ -115,6 +115,13 @@ export default {
       type: String,
       default: '',
       validator: (val) => [ '', 'player', 'opponent' ].includes(val),
+    },
+    // Which side a scuttling card slides in from, when the board knows the scuttler's seat. Takes
+    // precedence over controlledBy, which assumes one opponent above and the player below
+    scuttledFrom: {
+      type: String,
+      default: '',
+      validator: (val) => [ '', 'above', 'below' ].includes(val),
     },
     highElevation: {
       type: Boolean,
@@ -139,9 +146,17 @@ export default {
           return 'Hearts';
         case 3:
           return 'Spades';
+        // Jokers: XR and XB
+        case 4:
+          return 'Red';
+        case 5:
+          return 'Black';
         default:
           return 'Invalid Suit Error';
       }
+    },
+    isJoker() {
+      return this.rank === 14;
     },
     rankName() {
       switch (this.rank) {
@@ -176,6 +191,9 @@ export default {
       }
     },
     cardName() {
+      if (this.isJoker) {
+        return `${this.suitName} Joker`;
+      }
       return `${this.rankName} of ${this.suitName}`;
     },
     elevation() {
@@ -193,21 +211,38 @@ export default {
     isBack() {
       return !this.suit && !this.rank;
     },
-    scuttledByTransition() {
+    /**
+     * Which side the scuttling card comes from: scuttledFrom when the board names it, and otherwise
+     * the two-player board's other half, opposite whoever controls this card
+     */
+    scuttledFromSide() {
+      if (this.scuttledFrom) {
+        return this.scuttledFrom;
+      }
       switch (this.controlledBy) {
         case 'player':
-          return Transitions.SLIDE_UP;
+          return 'above';
         case 'opponent':
+          return 'below';
+        default:
+          return '';
+      }
+    },
+    scuttledByTransition() {
+      switch (this.scuttledFromSide) {
+        case 'above':
+          return Transitions.SLIDE_UP;
+        case 'below':
           return Transitions.SLIDE_DOWN;
         default:
           return '';
       }
     },
     scuttledByClass() {
-      switch (this.controlledBy) {
-        case 'player':
+      switch (this.scuttledFromSide) {
+        case 'above':
           return 'scuttled-by-card scuttled-by-opponent';
-        case 'opponent':
+        case 'below':
           return 'scuttled-by-card scuttled-by-player';
         default:
           return '';
@@ -240,12 +275,27 @@ export default {
     height: calc(20vh / 1.45);
   }
 
+  // Layout containment and v-card's z-index make this card a stacking context, trapping the
+  // scuttling image below the sibling jacks. While scuttled, drop that context on the root and
+  // isolate the rest of the card instead, so the card face stays below the jacks while the
+  // scuttling image's z-index paints it above them.
+  &:has(.scuttled-by-card) {
+    z-index: auto;
+    contain: style;
+
+    .player-card-contents {
+      isolation: isolate;
+    }
+  }
+
   & .scuttled-by-card {
     height: 95%;
     left: 16px;
     transition: opacity var(--duration-slow) ease, transform var(--duration-slow) ease;
     position: absolute;
     z-index: 1;
+    // Let clicks through to the target's jacks now that the scuttling card paints over them
+    pointer-events: none;
     &.scuttled-by-opponent {
       top: -42px;
     }
@@ -254,18 +304,28 @@ export default {
     }
   }
 }
-.player-card-icon {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1;
+// Wait for both halves of this card's flip before fading in its eye. The eye is GameCardIcons', but
+// the flip is this card's, so the rule lives here
+.player-card:has(.opponent-card-flip-leave-active, .opponent-card-flip-enter-active) :deep(.revealed-icon) {
+  opacity: 0;
+  transition: none;
 }
-/* Sits top right, clear of the rank. The disc matches the card face exactly, so it only shows on a
-   card that is frozen as well as revealed -- one a nine bounced back to hand -- where it masks the
-   frozen tint behind the glyph. 50% keeps that mask a circle instead of a cream square */
-.revealed-icon {
-  background: rgb(var(--v-theme-base-light));
-  border-radius: 50%;
+// No box of its own, so cards that don't flip lay out their face exactly as before
+.card-face {
+  display: contents;
+}
+// Keep the slot occupied while out-in swaps the face at the edge of the flip.
+.opponent-card-surface {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1.45;
+  perspective: 800px;
+
+  & img {
+    height: 100%;
+    object-fit: fill;
+    backface-visibility: hidden;
+  }
 }
 .opponent-card-back {
   border-radius: 5px;

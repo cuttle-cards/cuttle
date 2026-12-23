@@ -54,10 +54,11 @@ module.exports = {
   reLogin: async function (req, res) {
     try {
       const { username, password } = req.body;
-      const { loggedIn } = req.session;
+      const { loggedIn, usr } = req.session;
       const user = await userAPI.findUserByUsername(username);
-      // Validate password if not logged in -- will error if incorrect
-      if (!loggedIn) {
+      // A session may re-assert the account it already holds without a password. Any other
+      // account needs its password, just as a fresh login does -- will error if incorrect
+      if (!loggedIn || usr !== user.id) {
         await passwordAPI.checkPass(password, user.encryptedPassword);
       }
 
@@ -87,13 +88,18 @@ module.exports = {
 
     try {
       // If the user is logged in, see if we can find them first to verify they exist
-      const { username, identities } = await User.findOne({ id }).populate('identities');
-      return res.ok({
+      const { username, identities, email, promotional } = await User.findOne({ id }).populate('identities');
+      // customToJSON keeps email and promotional off every serialized user record, so this
+      // action sends the user their own explicitly
+      const status = {
         id,
         username,
         authenticated,
-        identities
-      });
+        identities,
+        email: email ?? null,
+        promotional,
+      };
+      return res.ok(status);
     } catch (err) {
       // Something happened and we couldn't verify the user, log them out
       await sails.helpers.logout(req);

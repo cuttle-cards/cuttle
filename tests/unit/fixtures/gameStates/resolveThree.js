@@ -2,6 +2,7 @@ import MoveType from '../../../../utils/MoveType.json';
 import GamePhase from '../../../../utils/GamePhase.json';
 import GameStatus from '../../../../utils/GameStatus.json';
 import { gameFixture } from '../Game';
+import { STANDARD } from '../../../../utils/variants';
 import { Card } from '../Card';
 
 const gameStateRow = {
@@ -20,6 +21,12 @@ const gameStateRow = {
   p1Hand: [ 'TD' ],
   p1Points: [ 'AH' ],
   p1FaceCards: [],
+  p0SeenCards: [],
+  p1SeenCards: [],
+  p2Hand: null,
+  p2Points: null,
+  p2FaceCards: null,
+  p2SeenCards: null,
   deck: [
     'AC', '2C', '3C', '4C', '5C', '6C', '7C', '8C', '9C', 'TC', 'JC', 'QC', 'KC',
     'AD', '2D', '3D', '4D', '5D', '6D', '7D', '8D', '9D', 'JD', 'QD', 'KD',
@@ -30,6 +37,7 @@ const gameStateRow = {
   oneOff: null,
   oneOffTarget: null,
   oneOffTargetType: null,
+  oneOffTargetPNum: null,
   twos: [],
   resolved: '3S',
   gameId: 1,
@@ -46,16 +54,18 @@ export const resolveThree = {
     revealedCards: [],
     turn: 1,
     phase: GamePhase.MAIN,
-    p0: {
-      hand: [ Card.TEN_OF_HEARTS ],
-      points: [],
-      faceCards: [],
-    },
-    p1: {
-      hand: [ Card.TEN_OF_DIAMONDS ],
-      points: [ Card.ACE_OF_HEARTS ],
-      faceCards: [],
-    },
+    players: [
+      {
+        hand: [ Card.TEN_OF_HEARTS ],
+        points: [],
+        faceCards: [],
+      },
+      {
+        hand: [ Card.TEN_OF_DIAMONDS ],
+        points: [ Card.ACE_OF_HEARTS ],
+        faceCards: [],
+      },
+    ],
     deck: [
       Card.ACE_OF_CLUBS, Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, 
       Card.FIVE_OF_CLUBS, Card.SIX_OF_CLUBS, Card.SEVEN_OF_CLUBS, Card.EIGHT_OF_CLUBS, 
@@ -76,6 +86,7 @@ export const resolveThree = {
     oneOff: null,
     oneOffTarget: null,
     oneOffTargetType: null,
+    oneOffTargetPNum: null,
     twos: [],
     resolved: Card.THREE_OF_SPADES,
     gameId: 1,
@@ -148,8 +159,10 @@ export const resolveThree = {
       spectatingUsers: [],
       name: 'Test Game',
       status: GameStatus.STARTED,
+      ruleSet: STANDARD,
       p0Ready: true,
       p1Ready: true,
+      p2Ready: false,
       p0Rematch: null,
       p1Rematch: null,
       rematchGame: null,
@@ -159,8 +172,10 @@ export const resolveThree = {
       oneOff: null,
       oneOffTarget: null,
       oneOffTargetType: null,
+      oneOffTargetPNum: null,
       fourRevealedCards: [],
       turn: 1,
+      activePlayerPNum: 1,
       log: [ 'myUsername took the 10♥️ from the Scrap pile to their hand.' ],
       chat: [],
       isRanked: false,
@@ -194,4 +209,23 @@ export const resolveThree = {
       winner: null,
     },
   },
+};
+
+// Unpacking fills in the owner of every card in a hand or on the field from its column
+export const resolveThreeUnpackedGameState = {
+  ...resolveThree.gameState,
+  players: [
+    {
+      hand: [ { ...Card.TEN_OF_HEARTS, owner: 0 } ],
+      points: [],
+      faceCards: [],
+      seenCards: [],
+    },
+    {
+      hand: [ { ...Card.TEN_OF_DIAMONDS, owner: 1 } ],
+      points: [ { ...Card.ACE_OF_HEARTS, owner: 1 } ],
+      faceCards: [],
+      seenCards: [],
+    },
+  ],
 };

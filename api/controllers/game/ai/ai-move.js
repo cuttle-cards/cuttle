@@ -5,10 +5,19 @@ const ForbiddenError = require('../../../errors/forbiddenError');
 const BadRequestError = require('../../../errors/badRequestError');
 const ConflictError = require('../../../errors/conflictError');
 const GameStatus = require('../../../../utils/GameStatus.json');
+const { resolveRuleSet } = require('../../../../utils/variants');
 
 module.exports = async function (req, res) {
   let game;
-  const { saveGamestate, publishGameState, unpackGamestate, updateRevealedCards } = sails.helpers.gameStates;
+  const {
+    saveGamestate,
+    publishGameState,
+    unpackGamestate,
+    updateRevealedCards,
+    countPasses,
+    checkGameStateForWin,
+    finishGame,
+  } = sails.helpers.gameStates;
   try {
     ///////////////////////////
     // Fetch and format data //
@@ -26,7 +35,8 @@ module.exports = async function (req, res) {
       throw new BadRequestError('This game is pvp!');
     }
 
-    const gameState = unpackGamestate(game.gameStates.at(-1));
+    const ruleSet = resolveRuleSet(game);
+    const gameState = unpackGamestate(game.gameStates.at(-1), ruleSet);
     // Game must be in progress
     if (!game?.gameStates?.length || !gameState) {
       throw new BadRequestError('Game has not yet started');
@@ -52,14 +62,20 @@ module.exports = async function (req, res) {
     ///////////////////////////////
     // Execute & Publish Changes //
     ///////////////////////////////
-    const aiState = sails.helpers.gameStates.ai.chooseAiMove(gameState, playedBy, game.gameStates);
+    const aiState = sails.helpers.gameStates.ai.chooseAiMove(gameState, playedBy, game.gameStates, ruleSet);
     if (!aiState) {
       throw new BadRequestError('AI has no legal moves!');
     }
-    const updatedState = updateRevealedCards(gameState, aiState);
-    const gameStateRow = await saveGamestate(updatedState);
+    const updatedState = updateRevealedCards(gameState, aiState, ruleSet);
+    const gameStateRow = await saveGamestate(updatedState, ruleSet);
     game.gameStates.push(gameStateRow);
-    await publishGameState(game, { ...updatedState, id: gameStateRow.id });
+    const newGameState = { ...updatedState, id: gameStateRow.id };
+
+    // If this move ended the game, record it before publishing
+    const victory = checkGameStateForWin(newGameState, countPasses(game.gameStates, newGameState), ruleSet);
+    const currentMatch = victory.gameOver ? await finishGame(game, victory) : undefined;
+
+    await publishGameState(game, newGameState, ruleSet, currentMatch);
 
     //////////////////////////
     // Unlock & Respond 200 //

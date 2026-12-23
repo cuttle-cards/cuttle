@@ -1,33 +1,34 @@
 import { Card } from '../../Card';
 import GamePhase from '../../../../../utils/GamePhase.json';
 import MoveType from '../../../../../utils/MoveType.json';
-import TargetType from '../../../../../utils/TargetType.json';
 import { omit } from 'lodash';
 
 const gameState = {
-  p0: {
-    hand: [
-      Card.ACE_OF_SPADES,
-      Card.THREE_OF_HEARTS,
-      Card.SEVEN_OF_DIAMONDS,
-      Card.JACK_OF_HEARTS,
-      Card.QUEEN_OF_DIAMONDS,
-      Card.KING_OF_CLUBS,
-    ],
-    points: [
-      Card.TEN_OF_SPADES,
-      Card.EIGHT_OF_DIAMONDS,
-    ],
-    faceCards: [ Card.KING_OF_SPADES ],
-  },
-  p1: {
-    hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
-    points: [       {
-      ...Card.TEN_OF_HEARTS,
-      attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
-    }, Card.ACE_OF_CLUBS ],
-    faceCards: [ Card.KING_OF_HEARTS ],
-  },
+  players: [
+    {
+      hand: [
+        Card.ACE_OF_SPADES,
+        Card.THREE_OF_HEARTS,
+        Card.SEVEN_OF_DIAMONDS,
+        Card.JACK_OF_HEARTS,
+        Card.QUEEN_OF_DIAMONDS,
+        Card.KING_OF_CLUBS,
+      ],
+      points: [
+        Card.TEN_OF_SPADES,
+        Card.EIGHT_OF_DIAMONDS,
+      ],
+      faceCards: [ Card.KING_OF_SPADES ],
+    },
+    {
+      hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
+      points: [       {
+        ...Card.TEN_OF_HEARTS,
+        attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
+      }, Card.ACE_OF_CLUBS ],
+      faceCards: [ Card.KING_OF_HEARTS ],
+    },
+  ],
   deck: [ Card.TWO_OF_CLUBS, Card.JACK_OF_DIAMONDS,
     Card.SEVEN_OF_CLUBS,
     Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS,
@@ -120,8 +121,8 @@ const sevenDiscardMoveBodies = [
 ];
 
 const sevenOneOffMoveBodies = [
-  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'KH', targetType: TargetType.faceCard, isValid: true },
-  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'JC', targetType: TargetType.jack, isValid: true },
+  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'KH', isValid: true },
+  { moveType: MoveType.SEVEN_ONE_OFF, playedBy: 0, cardId: '2C', targetId: 'JC', isValid: true },
 ];
 
 const validMoveBodies = [

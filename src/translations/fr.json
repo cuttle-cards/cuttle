@@ -13,7 +13,7 @@
     "cancel": "Annuler",
     "ranked": "Classée",
     "casual": "Classique",
-    "your": "ton",
+    "rankedOnlyOneVsOne": "Seules les parties 1v1 peuvent être classées",
     "close": "Fermer",
     "click": "Cliquez sur",
     "playerReady": {
@@ -22,9 +22,19 @@
       "readyAlt": "Face de la carte -- {playerUsername} est prêt",
       "rematchAlt": "Face de la carte -- {playerUsername} veut une revanche"
     },
-    "profile": "Mon profil"
+    "profile": "Mon profil",
+    "cutthroat": {
+      "label": "Coupe gorge",
+      "ariaLabel": "Coupe gorge à {count} joueurs",
+      "title": "Coupe gorge : {count} joueurs",
+      "pointsToWin": "Points pour gagner : {thresholds}, moins avec chaque Roi",
+      "handLimit": "Limite de main : {limit}",
+      "jokers": "Deux Jokers dans le paquet"
+    }
   },
   "login": {
+    "forgotPassword": "Mot de passe oublié ?",
+    "forgotUsername": "Nom d'utilisateur oublié ?",
     "noAccount": "Vous n'avez pas de compte?",
     "haveAccount": "Vous avez déjà un compte?",
     "confirmPassword": "Confirmer le mot de passe",
@@ -86,13 +96,15 @@
       "forbidden": "Vous n'êtes pas un joueur dans ce jeu !",
       "gameStatus": "Le jeu n'a pas encore commencé ou est terminé.",
       "noGameStates": "Le jeu n'a pas été peuplé avec la collection .gameStates.",
-      "alreadyDealt": "Les cartes sont déjà distribuées."
+      "alreadyDealt": "Les cartes sont déjà distribuées.",
+      "rankedRequiresTwoPlayers": "Seules les parties à deux joueurs peuvent être en mode Classée."
     }
   },
   "game": {
     "handSize": "Main : {handSize} cartes sur {handLimit}",
     "revealedIcon": "L'icône d'œil indique que la carte est révélée",
     "frozenIcon": "L'icône de flocon de neige indique que la carte est gelée",
+    "knownByIcon": "{name} a vu cette carte",
     "resolve": "Résoudre",
     "scrap": "Écarter",
     "view": "Regarder",
@@ -109,7 +121,7 @@
       "isChoosingFourDiscards": "{opponentUsername} Choisit Deux Cartes Que Vous Devez Défausser",
       "choosingFromScrap": "{opponentUsername} Choisit une Carte de la Pile de Défausse",
       "playingFromDeck": "{opponentUsername} Joue Depuis le Paquet",
-      "mustDiscardJack": "{opponentUsername} Doit Défausser un Valet",
+      "mustDiscardJack": "{opponentUsername} Doit Défausser un Valet ou un Joker",
       "consideringStalemate": "{opponentUsername} Envisage une Demande de Match Nul",
       "gameUnavailable": {
         "title": "Oops!",
@@ -167,17 +179,21 @@
         "chooseTwoTitle": "Choisissez un deux",
         "cannotCounterTitle": "Impossible de contrer",
         "selectCard": "Avec quel deux souhaitez-vous contrer? (Cliquez sur la carte)",
-        "opponentPlayed": "Votre adversaire a joué le ",
-        "oneOff": "comme un éphémère",
-        "target": "ciblant ",
-        "toCounter": "contrer",
         "counter": "contrer",
+        "decline": "Refuser",
         "playTwo": "Voulez-vous jouer un deux pour contrer?",
-        "cannotCounter": "Vous ne pouvez pas contrer, parce que",
+        "cannotCounter": "Vous ne pouvez pas contrer, parce que ",
         "reasons": {
-          "opponentWithQueen": "votre adversaire a une reine.",
-          "noTwoPresent": "vous n'avez pas de deux."
-        }
+          "playerWithQueen": "{player} a une reine",
+          "noTwoPresent": "vous n'avez pas de deux"
+        },
+        "oneOff": "{player} a joué le {card} comme un éphémère",
+        "oneOffTargetingYou": "{player} a joué le {card} comme un éphémère, ciblant votre {target}",
+        "oneOffTargetingPlayer": "{player} a joué le {card} comme un éphémère, ciblant le {target} de {owner}",
+        "oneOffAgainstYou": "{player} a joué le {card} comme un éphémère contre vous",
+        "oneOffAgainstPlayer": "{player} a joué le {card} comme un éphémère contre {owner}",
+        "counterYours": "{player} a joué le {card} pour contrer votre {target}",
+        "counterPlayers": "{player} a joué le {card} pour contrer le {target} de {owner}"
       },
       "threeDialog": {
         "title": "Sélectionnez une carte dans la défausse"
@@ -190,7 +206,7 @@
       },
       "sevenDoubleJacksDialog": {
         "title": "Sélectionnez une carte",
-        "cannotMove": "On dirait bien que vous ne pouvez pas jouer. Sélectionnez un valet à défausser.",
+        "cannotMove": "On dirait bien que vous ne pouvez pas jouer. Sélectionnez un valet ou un joker à défausser.",
         "resolve": "Continuer"
       },
       "gameOverDialog": {
@@ -205,6 +221,7 @@
         "draw": "Match nul",
         "p1Wins": "P1 Gagne",
         "p2Wins": "P2 Gagne le Match",
+        "p3Wins": "P3 Gagne",
         "match": "Match",
         "matchAgainst": "Match contre",
         "yourGameAgainst": "ton match contre",
@@ -266,6 +283,10 @@
         "description": "Vole une carte à points de votre adversaire",
         "disabled": "Impossible de voler une carte à points quand elle est protégée par une Reine"
       },
+      "joker": {
+        "description": "Vole une Figure adverse, ou le Valet ou le joker du dessus d'une pile",
+        "disabled": "Aucun adversaire n'a de Figure que vous pouvez voler"
+      },
       "glasses": {
         "displayName": "Lunettes",
         "description": "L'adversaire joue avec sa main ouverte."
@@ -304,6 +325,22 @@
     "history": {
       "title": "Historique"
     },
+    "board": {
+      "you": "Vous",
+      "next": "suivant",
+      "prev": "précédent",
+      "theirTurn": "Son tour",
+      "hand": "Main",
+      "royals": "Figures",
+      "noneYet": "Aucune",
+      "ofGoal": "/ {goal} points",
+      "showHistory": "Afficher l'historique de la partie",
+      "fourTarget": "Jouer votre Quatre contre {username}",
+      "glassesSeeYourHand": "Les Lunettes de {name} voient votre main",
+      "glassesSeeTheirHand": "Les Lunettes de {name} voient la main de {owner}",
+      "seesYourHand": "voit votre main | voient votre main",
+      "seesTheirHand": "voit cette main | voient cette main"
+    },
     "playbackControls": {
       "play": "Lecture",
       "pause": "Pause",
@@ -321,8 +358,9 @@
         "notYourTurn": "Ce n'est pas votre tour !",
         "cardFrozen": "Cette carte est gelée ! Vous ne pourrez la jouer qu'au prochain tour.",
         "playFromHand": "Vous ne pouez jouer que des cartes de votre main.",
+        "counterWithTwoOnly": "Vous ne pouvez contrer qu'avec un Deux",
         "blockedByQueen": "La Dame de votre adversaire empêche ses autres cartes d'être ciblées.",
-        "blockedByMultipleQueens": "Impossible de jouer une capacité cible (2 ou 9) quand votre adversaire a plus d'une dame.",
+        "blockedByMultipleQueens": "Impossible de cibler les cartes de votre adversaire quand il a plus d'une dame.",
         "notInMainPhase": "Vous ne pouvez faire cela qu'en phase principale"
       },
       "draw": {
@@ -342,6 +380,10 @@
         "stealOnlyWithJack": "Vous ne pouvez voler une carte points de votre adversaire qu'avec un Valet.",
         "stealOnlyPointCards": "Seules les cartes à points peuvent être volées.",
         "noJackWithQueen": "Vous ne pouvez pas jouer un Valet car votre adversaire a une Reine."
+      },
+      "joker": {
+        "stealOnlyWithJoker": "Vous ne pouvez voler une Figure qu'avec un joker",
+        "stealOnlyRoyals": "Un joker ne peut voler qu'une Figure adverse, ou le Valet ou le joker du dessus d'une pile"
       },
       "scuttle": {
         "rankTooLow": "Pour faire un scuttle, votre carte doit être d'un rang ou une couleur plus élevé que la carte ciblée. (trèfle < carreau < coeur < pique)",
@@ -387,10 +429,10 @@
           "oneCardInDeck": "Impossible de jouer la capacité du Sept si c'était la dernière carte de la pioche.",
           "pickAndPlay": "Après avoir joué un Sept, vous ne pouvez jouer qu'une carte de la pioche.",
           "wrongPhase": "Vous ne pouvez pas jouer depuis le paquet pour le moment",
-          "mustBeDoubleJacks": "Vous ne pouvez pas défausser depuis un sept sauf si les deux cartes sont des valets",
-          "jacksMustBeUnplayable": "Vous ne pouvez pas défausser parce que les valets peuvent être joués"
+          "mustBeDoubleJacks": "Vous ne pouvez pas défausser depuis un sept sauf si les deux cartes sont des valets ou des jokers",
+          "jacksMustBeUnplayable": "Vous ne pouvez pas défausser parce qu'une des cartes peut être jouée"
         },
-        "onlyTopJack": "Vous ne pouvez cibler que le Valet du dessus d'une pile"
+        "onlyTopJack": "Vous ne pouvez cibler que le Valet ou le joker du dessus d'une pile"
       }
     }
   },
@@ -415,12 +457,16 @@
     "playAiLink": "jouer contre l'IA",
     "playAiContent2": "pour apprendre les bases et tester votre courage.",
     "gameName": "Nom de la partie",
+    "playerCount": "Joueurs",
+    "oneVsOne": "1v1 (2P)",
+    "cutthroatThreePlayer": "Coupe gorge (3P)",
     "join": "Rejoindre",
     "playVsAi": "Jouer contre l'IA",
     "failedToLoadGameList": "Impossible de charger les parties. Veuillez réessayer plus tard.",
     "continue": "Continuer",
     "archive": "Archiver",
     "versus": "contre",
+    "and": "et",
     "archiveBlockedActive": "Cette partie est encore active et ne peut pas encore être archivée.",
     "archiveBlockedRanked": "Les parties classées de cette semaine ne peuvent pas être archivées.",
     "failedToArchiveGame": "Impossible d'archiver la partie. Veuillez réessayer plus tard.",
@@ -519,8 +565,10 @@
       "rules": "Les règles sont les mêmes que ci-dessus mais avec les modifications suivantes:",
       "rule1": "La condition de victoire est réduite. Les joueurs ont besoin de 14 points pour gagner par défaut, de 9 points avec un roi en jeu ou de 5 points avec deux rois. 3 rois en jeu vous fait gagner immédiatement (l'objectif étant de zéro point).",
       "rule2": "Un joueur distribue 5 cartes à chacun et le joueur à sa gauche commence. Les joueurs distribue à tour de rôle et dans le sens horaire.",
-      "rule3": "Se joue avec un paquet de 54 cartes comprenant les deux jokers qui ont la capacité de voler une carte Figure active à un adversaire.",
-      "rule4": "Votre main est limitée à 7 cartes (au lien de 8)."
+      "rule3": "Se joue avec un paquet de 54 cartes comprenant les deux jokers. Les jokers sont des Figures dont l'effet est de voler une Figure ciblée : jouez-en un sur le Roi, la Reine ou le Huit en Lunettes d'un adversaire, ou sur le Valet ou le joker du dessus d'une pile, pour en prendre le contrôle. Un joker joué sur un Valet ou un autre joker vole toute la pile, y compris la carte en dessous : un joker sur un Valet qui vous a volé des points vous rend donc ces points.",
+      "rule4": "Votre main est limitée à 7 cartes (au lien de 8).",
+      "rule5": "Les Huit en Lunettes sont privés : ils vous montrent la main de chaque autre joueur, mais personne d'autre ne voit ces cartes grâce à vos Lunettes.",
+      "rule6": "Lorsque la pioche est épuisée, les mains restent cachées. Contrairement au Cuttle à 2 joueurs, les cartes en main ne sont pas révélées. Si les trois joueurs passent à la suite, la partie se termine par un pat."
     },
     "4Players": {
       "title": "Cuttle à 4 joueurs: 2v2",
@@ -647,5 +695,74 @@
     "replay": "Rejouer",
     "linkedAccounts": "Comptes liés",
     "failedToLoadGames": "Impossible de charger l'historique des parties. Veuillez réessayer plus tard."
+  },
+  "emailPreference": {
+    "title": "Ajoutez Votre E-mail",
+    "explanation": "Ajoutez un e-mail à votre compte pour pouvoir réinitialiser un mot de passe oublié et gérer les paramètres de votre compte à l'avenir.",
+    "emailLabel": "E-mail Préféré",
+    "promotionalLabel": "M'envoyer des nouvelles et des mises à jour sur Cuttle",
+    "sendCode": "Envoyer Le Code",
+    "sendCodeIn": "Envoyer le code dans {time}",
+    "codeSent": "Nous avons envoyé un code à 6 chiffres à {email}. Saisissez-le ci-dessous pour confirmer votre e-mail.",
+    "verify": "Vérifier",
+    "resend": "Renvoyer Le Code",
+    "resendIn": "Renvoyer dans {time}",
+    "back": "Retour",
+    "noThanks": "Non Merci",
+    "verified": "Votre e-mail a été enregistré",
+    "error": {
+      "invalidEmail": "Veuillez saisir un e-mail valide",
+      "emailTaken": "Cet e-mail est déjà utilisé",
+      "tooManyRequests": "Veuillez patienter avant de demander un autre code",
+      "sendingPaused": "Nous ne pouvons pas envoyer d'e-mails de vérification pour le moment. Veuillez réessayer plus tard.",
+      "sendFailed": "Nous n'avons pas pu envoyer votre code. Veuillez réessayer plus tard.",
+      "verifyFailed": "Nous n'avons pas pu vérifier votre code. Veuillez réessayer.",
+      "invalidCode": "Ce code est incorrect",
+      "codeExpired": "Ce code a expiré. Veuillez en demander un nouveau.",
+      "noPendingEmail": "Veuillez demander un nouveau code"
+    }
+  },
+  "forgotPassword": {
+    "title": "Réinitialiser votre mot de passe",
+    "explanation": "Saisissez l'e-mail de votre compte et nous vous enverrons un code à 6 chiffres.",
+    "emailLabel": "E-mail",
+    "sendCode": "Envoyer le code",
+    "sendCodeIn": "Envoyer le code dans {time}",
+    "codeSent": "Si un compte utilise {email}, nous lui avons envoyé un code à 6 chiffres. Saisissez-le ci-dessous.",
+    "verify": "Vérifier",
+    "resend": "Renvoyer le code",
+    "resendIn": "Renvoyer dans {time}",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "choosePassword": "Choisissez un nouveau mot de passe pour votre compte.",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le nouveau mot de passe",
+    "resetPassword": "Réinitialiser le mot de passe",
+    "success": "Votre mot de passe a été réinitialisé",
+    "error": {
+      "invalidEmail": "Veuillez saisir un e-mail valide",
+      "invalidCode": "Ce code est incorrect ou a expiré",
+      "invalidToken": "Cette demande a expiré. Veuillez recommencer.",
+      "sendFailed": "Nous n'avons pas pu envoyer votre code. Veuillez réessayer plus tard.",
+      "sendingPaused": "Nous ne pouvons pas envoyer d'e-mails pour le moment. Veuillez réessayer plus tard.",
+      "resetFailed": "Nous n'avons pas pu réinitialiser votre mot de passe. Veuillez réessayer.",
+      "passwordTooShort": "Le mot de passe doit contenir au moins huit caractères",
+      "passwordsMustMatch": "Les mots de passe doivent correspondre"
+    }
+  },
+  "forgotUsername": {
+    "title": "Retrouver votre nom d'utilisateur",
+    "explanation": "Saisissez l'e-mail de votre compte et nous vous enverrons votre nom d'utilisateur.",
+    "emailLabel": "E-mail",
+    "send": "Envoyer le nom d'utilisateur",
+    "sent": "Si un compte utilise {email}, nous lui avons envoyé le nom d'utilisateur. Consultez votre boîte de réception.",
+    "tryAnotherEmail": "Essayer un autre e-mail",
+    "cancel": "Annuler",
+    "done": "Terminé",
+    "error": {
+      "invalidEmail": "Veuillez saisir un e-mail valide",
+      "sendFailed": "Nous n'avons pas pu envoyer votre nom d'utilisateur. Veuillez réessayer plus tard.",
+      "sendingPaused": "Nous ne pouvons pas envoyer d'e-mails pour le moment. Veuillez réessayer plus tard."
+    }
   }
 }

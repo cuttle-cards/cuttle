@@ -15,13 +15,14 @@ module.exports = {
     let result = _.cloneDeep(currentState);
 
     // Scrap all points and all their attachments
-    for (let card of [ ...currentState.p0.points, ...currentState.p1.points ]) {
+    for (let card of currentState.players.flatMap(({ points }) => points)) {
       result.scrap.push(card, ...card.attachments);
       card.attachments = [];
     }
 
-    result.p0.points = [];
-    result.p1.points = [];
+    result.players.forEach((player) => {
+      player.points = [];
+    });
 
     return exits.success(result);
   },

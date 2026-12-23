@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div id="game-unavailable-view">
     <!-- Reauthenticate-->
     <template v-if="mustReauthenticate">
       <ReauthenticateDialog v-model="mustReauthenticate" />
@@ -37,3 +37,14 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+/* GameView shows this in place of a board, so it keeps the board's background behind its dialogs */
+#game-unavailable-view {
+  width: 100%;
+  height: 100%;
+  background-image: url('/img/game/board-background.webp');
+  background-size: cover;
+  background-position: center;
+}
+</style>

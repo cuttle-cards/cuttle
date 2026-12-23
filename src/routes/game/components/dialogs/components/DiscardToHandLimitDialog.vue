@@ -7,7 +7,7 @@
   >
     <template #body>
       <p class="mb-4">
-        {{ t('game.dialogs.discardToHandLimit.body', {handLimit: HAND_LIMIT}) }}
+        {{ t('game.dialogs.discardToHandLimit.body', {handLimit: gameStore.handLimit}) }}
       </p>
       <!-- Cards in hand -->
       <div class="d-flex flex-wrap card-container">
@@ -16,8 +16,10 @@
           :key="card.id"
           :suit="card.suit"
           :rank="card.rank"
+          :is-revealed="card.isRevealed"
+          :known-by="markFor(card)"
           :data-discard-hand-limit-card="`${card.rank}-${card.suit}`"
-          :class="{ 'is-selected': selectedIds.includes(card.id) }"
+          :class="{ 'is-selected': isSelected(card.id) }"
           @click="selectCard(card.id)"
         />
       </div>
@@ -37,12 +39,13 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
-import { storeToRefs } from 'pinia';
-import { useGameStore, HAND_LIMIT } from '@/stores/game.js';
+import { computed } from 'vue';
+import { useGameStore } from '@/stores/game.js';
 import { useI18n } from 'vue-i18n';
 import BaseDialog from '@/components/BaseDialog.vue';
 import GameCard from '@/routes/game/components/GameCard.vue';
+import { useSelectCards } from '@/composables/useSelectCards';
+import { useKnownByMark } from '@/routes/game/composables/useKnownByMark';
 
 const props = defineProps({
   modelValue: {
@@ -55,35 +58,27 @@ const emit = defineEmits([ 'discard' ]);
 
 const { t } = useI18n();
 const gameStore = useGameStore();
-const { player } = storeToRefs(gameStore);
-
-const selectedIds = ref([]);
+const { markFor } = useKnownByMark();
 
 const show = computed({
   get: () => props.modelValue,
   set: () => {},
 });
 
-const hand = computed(() => player.value.hand);
-const discardCount = computed(() => Math.max(0, hand.value.length - HAND_LIMIT));
-const readyToDiscard = computed(() => selectedIds.value.length === discardCount.value);
-
-function selectCard(cardId) {
-  const idx = selectedIds.value.indexOf(cardId);
-  if (idx !== -1) {
-    selectedIds.value.splice(idx, 1);
-  } else {
-    selectedIds.value.push(cardId);
-    if (selectedIds.value.length > discardCount.value) {
-      selectedIds.value.splice(0, 1);
-    }
-  }
-}
+const hand = computed(() => gameStore.player.hand);
+const discardCount = computed(() => Math.max(0, hand.value.length - gameStore.handLimit));
+const {
+  selectedIds,
+  isSelected,
+  ready: readyToDiscard,
+  selectCard,
+  clear,
+} = useSelectCards(discardCount);
 
 function discard() {
   if (readyToDiscard.value) {
     emit('discard', [ ...selectedIds.value ]);
-    selectedIds.value = [];
+    clear();
   }
 }
 </script>

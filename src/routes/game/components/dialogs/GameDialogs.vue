@@ -5,17 +5,17 @@
       :one-off="gameStore.oneOff"
       :target="gameStore.oneOffTarget"
       :twos-in-hand="twosInHand"
-      :twos-played="twosPlayed"
+      :last-in-line="gameStore.lastInLineToCounter"
       @resolve="resolve"
       @counter="counter($event)"
     />
     <CannotCounterDialog
       :model-value="showCannotCounterDialog"
       :one-off="gameStore.oneOff"
-      :opponent-queen-count="gameStore.opponentQueenCount"
-      :player-two-count="playerTwoCount"
-      :twos-played="twosPlayed"
+      :opponent-queen-count="stackTopQueenCount"
       :target="gameStore.oneOffTarget"
+      :stack-top-username="stackTopUsername"
+      :last-in-line="gameStore.lastInLineToCounter"
       @resolve="resolve"
     />
 
@@ -85,7 +85,6 @@ export default {
     OpponentRequestedStalemateDialog,
     FiveDialog
   },
-
   emits: [ 'clear-selection', 'handle-error' ],
   computed: {
     ...mapStores(useGameStore, useAuthStore),
@@ -110,8 +109,8 @@ export default {
     pickingFromScrap() {
       return this.gameStore.pickingFromScrap;
     },
-    playerTwoCount() {
-      return this.twoCount(this.gameStore.player);
+    stackTopUsername() {
+      return this.gameStore.playerAt(this.gameStore.stackTopPNum)?.username ?? '';
     },
     scrap() {
       return this.gameStore.scrap;
@@ -119,22 +118,21 @@ export default {
     secondCard() {
       return this.gameStore.secondCard;
     },
+    // A Queen belonging to whoever played the top of the stack blocks every counter, as the server checks
+    stackTopQueenCount() {
+      return this.gameStore.queenCountOf(this.gameStore.stackTopPNum);
+    },
     showCannotCounterDialog() {
       return (
         (this.myTurnToCounter && !this.hasTwoInHand) ||
-        (this.myTurnToCounter && this.hasTwoInHand && this.gameStore.opponentQueenCount > 0)
+        (this.myTurnToCounter && this.hasTwoInHand && this.stackTopQueenCount > 0)
       );
     },
     showCounterDialog() {
-      return this.myTurnToCounter && this.hasTwoInHand && this.gameStore.opponentQueenCount === 0;
+      return this.myTurnToCounter && this.hasTwoInHand && this.stackTopQueenCount === 0;
     },
     showSevenDoubleJacksDialog() {
-      return (
-        this.gameStore.playingFromDeck &&
-        this.topCard.rank === 11 &&
-        (!this.secondCard || this.secondCard.rank === 11) &&
-        (this.gameStore.opponentPointTotal === 0 || this.gameStore.opponentQueenCount > 0)
-      );
+      return this.gameStore.playingFromDeck && this.gameStore.mustDiscardFromSeven(this.gameStore.myPNum);
     },
     stalemate() {
       return this.gameStore.gameIsOver && this.gameStore.winnerPNum === null;
@@ -147,9 +145,6 @@ export default {
     },
     twosInHand() {
       return this.gameStore.player.hand.filter((card) => card.rank === 2);
-    },
-    twosPlayed() {
-      return this.gameStore.twos;
     },
   },
   methods: {
@@ -184,8 +179,13 @@ export default {
     handleError() {
       this.$emit('handle-error');
     },
+    // Passing on a counter: only the last in line may resolve, and anyone before them declines (3c).
+    // At two players the one opponent is always last in line
     resolve() {
-      this.gameStore.requestResolve().then(this.clearSelection)
+      const request = this.gameStore.lastInLineToCounter
+        ? this.gameStore.requestResolve()
+        : this.gameStore.requestDeclineCounter();
+      request.then(this.clearSelection)
         .catch(this.handleError);
     },
     resolveThree(cardId) {
@@ -199,13 +199,6 @@ export default {
       this.gameStore.requestResolveSevenDoubleJacks({ cardId, index })
         .then(this.clearSelection)
         .catch(this.handleError);
-    },
-    /**
-     * @returns number of queens a given player has
-     * @param player is the player object
-     */
-    twoCount(player) {
-      return player.faceCards.reduce((twoCount, card) => twoCount + (card.rank === 2 ? 1 : 0), 0);
     },
   },
 };

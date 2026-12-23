@@ -11,14 +11,14 @@
         icon
         variant="text"
         color="base-light"
-        size="x-large"
+        size="72"
         data-cy="cancel-move"
         aria-label="Cancel Move"
         @click="$emit('cancel')"
       >
         <v-icon
           icon="mdi-close"
-          size="x-large" 
+          size="56"
           aria-hidden="true"
         />
       </v-btn>
@@ -74,10 +74,6 @@ export default {
       type: Boolean,
       required: true,
     },
-    opponentQueenCount: {
-      type: Number,
-      required: true,
-    },
     frozenId: {
       type: Number,
       default: null,
@@ -91,7 +87,7 @@ export default {
       default: null,
     },
   },
-  emits: [ 'points', 'faceCard', 'scuttle', 'jack', 'oneOff', 'targetedOneOff', 'cancel' ],
+  emits: [ 'points', 'faceCard', 'scuttle', 'jack', 'joker', 'oneOff', 'targetedOneOff', 'cancel' ],
   setup() {
     const { t } = useI18n();
     return { t };
@@ -128,7 +124,7 @@ export default {
     scuttleMove() {
       const scuttleDisabled = this.allMovesAreDisabled || !this.hasValidScuttleTarget;
       let scuttleDisabledExplanation = this.t('game.moves.scuttle.disabled');
-      if (this.gameStore.opponent.points.length === 0) {
+      if (this.gameStore.opponents.every(({ points }) => points.length === 0)) {
         scuttleDisabledExplanation = this.t('game.moves.scuttle.disabledNoPoints');
       }
       if (this.allMovesAreDisabled) {
@@ -178,31 +174,30 @@ export default {
       let oneOffDisabled = this.allMovesAreDisabled;
       let oneOffDisabledExplanation = this.disabledText;
       if (!this.allMovesAreDisabled) {
-        if (this.opponentQueenCount >= 2) {
+        /**
+         * Whether a board holds anything this one-off could hit, before the Queens are considered.
+         * A Two hits a face card or the top stealer on a point card. A Nine hits any card, including a
+         * top stealer, and a stealer only ever sits on a card already in points or face cards
+         */
+        const hasTarget = ({ points, faceCards }) => {
+          if (this.selectedCard.rank === 2) {
+            return faceCards.length > 0 || points.some((pointCard) => pointCard.attachments.length > 0);
+          }
+          return points.length > 0 || faceCards.length > 0;
+        };
+        const boardsWithTargets = this.gameStore.opponents.filter(hasTarget);
+        // A board with two or more Queens can't be targeted at all
+        const isProtected = (opponent) => this.gameStore.queenCountOf(opponent.pNum) >= 2;
+        if (boardsWithTargets.length === 0) {
+          oneOffDisabled = true;
+          oneOffDisabledExplanation = this.t(
+            this.selectedCard.rank === 2
+              ? 'game.moves.disabledMove.noRoyals'
+              : 'game.moves.disabledMove.noRoyalsOrPoints',
+          );
+        } else if (boardsWithTargets.every(isProtected)) {
           oneOffDisabled = true;
           oneOffDisabledExplanation = this.t('game.moves.disabledMove.multipleQueens', { rank: this.selectedCard.rank });
-        } else {
-          let validTargetExists;
-          // Twos
-          if (this.selectedCard.rank === 2) {
-            const numOpFaceCards = this.gameStore.opponent.faceCards.length;
-            const numOpJacks = this.gameStore.opponent.points.reduce((jackCount, pointCard) => {
-              return jackCount + pointCard.attachments.length;
-            }, 0);
-            const numTotalTargets = numOpFaceCards + numOpJacks;
-            validTargetExists = numTotalTargets >= 1;
-            if (!validTargetExists) {
-              oneOffDisabled = true;
-              oneOffDisabledExplanation = this.t('game.moves.disabledMove.noRoyals');
-            }
-          } else {
-            const numValidTargets =
-              this.gameStore.opponent.points.length + this.gameStore.opponent.faceCards.length;
-            if (numValidTargets === 0) {
-              oneOffDisabled = true;
-              oneOffDisabledExplanation = this.t('game.moves.disabledMove.noRoyalsOrPoints');
-            }
-          }
         }
       }
       return {
@@ -217,7 +212,8 @@ export default {
       let ableToJack = false;
       let disabledExplanation = '';
       if (!this.allMovesAreDisabled) {
-        ableToJack = this.opponentQueenCount === 0;
+        // A jack needs a board with no Queen to take from
+        ableToJack = this.gameStore.opponents.some(({ pNum }) => this.gameStore.queenCountOf(pNum) === 0);
         disabledExplanation = this.t('game.moves.jack.disabled');
       } else {
         disabledExplanation = this.disabledText;
@@ -228,6 +224,18 @@ export default {
         moveDescription: this.t('game.moves.jack.description'),
         disabled: !ableToJack || this.allMovesAreDisabled,
         disabledExplanation,
+      };
+    },
+    jokerMove() {
+      // A joker needs a Royal, or the top stealer of a stack, that some opponent's Queens leave open
+      const ableToJoker =
+        !this.allMovesAreDisabled && this.gameStore.hasStealTargets(this.gameStore.myPNum, this.selectedCard);
+      return {
+        displayName: this.t('game.moves.royal.displayName'),
+        eventName: 'joker',
+        moveDescription: this.t('game.moves.joker.description'),
+        disabled: !ableToJoker,
+        disabledExplanation: this.allMovesAreDisabled ? this.disabledText : this.t('game.moves.joker.disabled'),
       };
     },
 
@@ -275,6 +283,8 @@ export default {
               disabledExplanation: this.disabledText,
             },
           ];
+        case 14:
+          return [ this.jokerMove ];
       }
       return [];
     },
@@ -286,8 +296,8 @@ export default {
       if (this.selectedCard.rank >= 11) {
         return false;
       }
-      // Return true iff at least one opponent point card is scuttleable w/ selected card
-      return this.gameStore.opponent.points.some((opponentPointCard) => {
+      // Return true iff at least one point card on any opponent's board is scuttleable w/ selected card
+      return this.gameStore.opponents.flatMap(({ points }) => points).some((opponentPointCard) => {
         return (
           this.selectedCard.rank > opponentPointCard.rank ||
           (this.selectedCard.rank === opponentPointCard.rank &&

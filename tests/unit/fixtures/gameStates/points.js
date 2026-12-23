@@ -3,6 +3,7 @@ import GamePhase from '../../../../utils/GamePhase.json';
 import MoveType from '../../../../utils/MoveType.json';
 import GameStatus from '../../../../utils/GameStatus.json';
 import { gameFixture } from '../Game';
+import { STANDARD } from '../../../../utils/variants';
 
 const gameStateRow = {
   p0Hand: [ 'AS' ],
@@ -24,6 +25,7 @@ const gameStateRow = {
   oneOff: null,
   oneOffTarget: null,
   oneOffTargetType: null,
+  oneOffTargetPNum: null,
   resolved: null,
   gameId: 1,
   playedBy: 0,
@@ -33,24 +35,40 @@ const gameStateRow = {
   targetCard: null,
 };
 
+// gameStateRow is in the legacy format, which is still read but no longer written, and predates the
+// seenCards and third-seat columns. Packing gameState writes the same stack with explicit owners,
+// empty seenCards, and null in every third-seat column
+const packedGameStateRow = {
+  ...gameStateRow,
+  p0Points: [ 'TS', '8D-p0(JS-p1,JC)' ],
+  p0SeenCards: [],
+  p1SeenCards: [],
+  p2Hand: null,
+  p2Points: null,
+  p2FaceCards: null,
+  p2SeenCards: null,
+};
+
 export const points = {
   gameState: {
-    p0: {
-      hand: [ Card.ACE_OF_SPADES ],
-      points: [
-        Card.TEN_OF_SPADES,
-        {
-          ...Card.EIGHT_OF_DIAMONDS,
-          attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
-        },
-      ],
-      faceCards: [ Card.KING_OF_SPADES ],
-    },
-    p1: {
-      hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
-      points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS ],
-      faceCards: [],
-    },
+    players: [
+      {
+        hand: [ Card.ACE_OF_SPADES ],
+        points: [
+          Card.TEN_OF_SPADES,
+          {
+            ...Card.EIGHT_OF_DIAMONDS,
+            attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
+          },
+        ],
+        faceCards: [ Card.KING_OF_SPADES ],
+      },
+      {
+        hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS ],
+        points: [ Card.TEN_OF_HEARTS, Card.ACE_OF_CLUBS ],
+        faceCards: [],
+      },
+    ],
     deck: [ Card.SEVEN_OF_SPADES, Card.SEVEN_OF_CLUBS,
       Card.TWO_OF_CLUBS, Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS,
       Card.EIGHT_OF_CLUBS, Card.NINE_OF_CLUBS, Card.TEN_OF_CLUBS, Card.QUEEN_OF_CLUBS, Card.KING_OF_CLUBS,
@@ -72,6 +90,7 @@ export const points = {
     oneOff: null,
     oneOffTarget: null,
     oneOffTargetType: null,
+    oneOffTargetPNum: null,
     resolved: null,
     playedCard: Card.TEN_OF_SPADES,
     gameId: 1,
@@ -83,11 +102,14 @@ export const points = {
   },
 
   gameStateRow: gameStateRow,
+  packedGameStateRow,
 
   game: {
     ...gameFixture,
     gameStates: [ gameStateRow ],
+    // p0 won: the move endpoint records the winner (finishGame) before the socket event is created
     status: GameStatus.FINISHED,
+    winner: gameFixture.p0.id,
   },
 
   socket: {
@@ -134,9 +156,12 @@ export const points = {
       ],
       name: 'Test Game',
       chat: [],
+      activePlayerPNum: 1,
       status: 3,
+      ruleSet: STANDARD,
       p0Ready: true,
       p1Ready: true,
+      p2Ready: false,
       p0Rematch: null,
       p1Rematch: null,
       phase: GamePhase.MAIN,
@@ -162,6 +187,7 @@ export const points = {
             p1: gameFixture.p1.id,
             p1Ready: true,
             p1Rematch: null,
+            p2Ready: false,
             rematchGame: null,
             spectatingUsers: [],
             status: 3,
@@ -196,6 +222,7 @@ export const points = {
       oneOff: null,
       oneOffTarget: null,
       oneOffTargetType: null,
+      oneOffTargetPNum: null,
       fourRevealedCards: [],
       lastEvent: {
         change: MoveType.POINTS,
@@ -234,6 +261,7 @@ export const points = {
             p1: gameFixture.p1.id,
             p1Ready: true,
             p1Rematch: null,
+            p2Ready: false,
             rematchGame: null,
             spectatingUsers: [],
             status: 3,
@@ -246,4 +274,30 @@ export const points = {
       },
     },
   },
+};
+
+// Unpacking fills in the owner of every card in a hand or on the field from its column
+export const pointsUnpackedGameState = {
+  ...points.gameState,
+  players: [
+    {
+      hand: [ { ...Card.ACE_OF_SPADES, owner: 0 } ],
+      points: [
+        { ...Card.TEN_OF_SPADES, owner: 0 },
+        {
+          ...Card.EIGHT_OF_DIAMONDS,
+          owner: 0,
+          attachments: [ { ...Card.JACK_OF_SPADES, owner: 1 }, { ...Card.JACK_OF_CLUBS, owner: 0 } ],
+        },
+      ],
+      faceCards: [ { ...Card.KING_OF_SPADES, owner: 0 } ],
+      seenCards: [],
+    },
+    {
+      hand: [ { ...Card.ACE_OF_HEARTS, owner: 1 }, { ...Card.ACE_OF_DIAMONDS, owner: 1 } ],
+      points: [ { ...Card.TEN_OF_HEARTS, owner: 1 }, { ...Card.ACE_OF_CLUBS, owner: 1 } ],
+      faceCards: [],
+      seenCards: [],
+    },
+  ],
 };

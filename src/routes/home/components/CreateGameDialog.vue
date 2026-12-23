@@ -29,25 +29,50 @@
         {{ t('home.playAiContent2') }}
       </h4>
       <v-form id="create-game-form" @submit.prevent="submitNewGame">
-        <div class="d-flex align-center">
-          <StatsScoringDialog :show-button-text="false" />
-          <v-switch
-            v-model="isRanked"
-            class="d-flex align-center"
-            :label="isRanked ? t('global.ranked') : t('global.casual')"
-            data-cy="create-game-ranked-switch"
-            color="primary"
-          />
-        </div>
         <v-text-field
           v-model="gameName"
           name="game-name"
+          class="mt-4"
           autofocus
           :disabled="loading"
           :label="t('home.gameName')"
           variant="outlined"
           data-cy="game-name-input"
         />
+        <v-radio-group
+          v-model="playerCount"
+          :label="t('home.playerCount')"
+          :disabled="loading"
+          inline
+          hide-details
+          color="primary"
+          data-cy="create-game-player-count"
+        >
+          <v-radio
+            :label="t('home.oneVsOne')"
+            :value="2"
+            data-cy="player-count-2"
+          />
+          <v-radio
+            :label="t('home.cutthroatThreePlayer')"
+            :value="3"
+            data-cy="player-count-3"
+          />
+        </v-radio-group>
+        <div class="d-flex align-start">
+          <div class="ranked-info">
+            <StatsScoringDialog :show-button-text="false" />
+          </div>
+          <v-switch
+            :model-value="isRanked"
+            :label="isRanked ? t('global.ranked') : t('global.casual')"
+            :disabled="!canBeRanked"
+            :messages="canBeRanked ? [] : t('global.rankedOnlyOneVsOne')"
+            data-cy="create-game-ranked-switch"
+            color="primary"
+            @update:model-value="setRankedPreference"
+          />
+        </div>
       </v-form>
     </template>
     <template #actions>
@@ -75,79 +100,87 @@
   </BaseDialog>
 </template>
 
-<script>
-import { mapStores } from 'pinia';
-import { useGameListStore } from '@/stores/gameList';
+<script setup>
+import { ref, computed, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { useGameListStore } from '@/stores/gameList';
 import BaseDialog from '@/components/BaseDialog.vue';
 import StatsScoringDialog from '@/components/StatsScoringDialog.vue';
 import { getLocalStorage, setLocalStorage, LS_PREFERS_RANKED_NAME } from '_/utils/local-storage-utils.js';
 
-export default {
-  name: 'CreateGameDialog',
-  components: { StatsScoringDialog, BaseDialog },
-  emits: [ 'error' ],
-  setup() {
-    const { t } = useI18n();
-    return { t };
-  },
-  data() {
-    return {
-      show: false,
-      gameName: '',
-      loading: false,
-      isRanked: false,
-    };
-  },
-  computed: {
-    ...mapStores(useGameListStore),
-  },
-  watch: {
-    isRanked(isRanked) {
-      this.setRankedPreference(isRanked);
-    },
-  },
-  created() {
-    this.isRanked = this.getRankedPreference();
-  },
-  methods: {
-    submitNewGame() {
-      this.loading = true;
-      this.gameListStore
-        .requestCreateGame({
-          gameName: this.gameName,
-          isRanked: this.isRanked,
-        })
-        .then((res) => {
-          const { gameId } = res;
-          this.$router.push(`/lobby/${gameId}`);
-        })
-        .catch(this.handleError);
-    },
-    async submitAiGame() {
-      try {
-        const gameId = await this.gameListStore.requestCreateAIGame();
-        this.$router.push(`/ai/${gameId}`);
-      } catch (err) {
-        this.handleError(err);
-      }
-    },
-    cancelCreateGame() {
-      this.gameName = '';
-      this.loading = false;
-      this.show = false;
-    },
-    handleError(err) {
-      this.$emit('error', err);
-      this.cancelCreateGame();
-    },
-    setRankedPreference(prefersRanked) {
-      setLocalStorage(LS_PREFERS_RANKED_NAME, prefersRanked === true);
-      this.isRanked = prefersRanked;
-    },
-    getRankedPreference() {
-      return getLocalStorage(LS_PREFERS_RANKED_NAME) === 'true';
-    },
-  },
-};
+const DEFAULT_PLAYER_COUNT = 2;
+
+const emit = defineEmits([ 'error' ]);
+
+const { t } = useI18n();
+const router = useRouter();
+const gameListStore = useGameListStore();
+
+const show = ref(false);
+const gameName = ref('');
+const loading = ref(false);
+const playerCount = ref(DEFAULT_PLAYER_COUNT);
+const isRanked = ref(getLocalStorage(LS_PREFERS_RANKED_NAME) === 'true');
+
+// Only two-player games can be ranked. Mirrors canBeRanked in utils/variants; the server enforces it
+const canBeRanked = computed(() => playerCount.value === 2);
+
+// Picking more players turns ranked off; going back leaves it off until the player turns it on.
+// The saved preference only changes when the player flips the switch themselves
+watch(canBeRanked, (rankable) => {
+  if (!rankable) {
+    isRanked.value = false;
+  }
+});
+
+function setRankedPreference(prefersRanked) {
+  isRanked.value = prefersRanked === true;
+  setLocalStorage(LS_PREFERS_RANKED_NAME, isRanked.value);
+}
+
+function cancelCreateGame() {
+  gameName.value = '';
+  playerCount.value = DEFAULT_PLAYER_COUNT;
+  loading.value = false;
+  show.value = false;
+}
+
+function handleError(err) {
+  emit('error', err);
+  cancelCreateGame();
+}
+
+async function submitNewGame() {
+  loading.value = true;
+  try {
+    const { gameId } = await gameListStore.requestCreateGame({
+      gameName: gameName.value,
+      isRanked: canBeRanked.value && isRanked.value,
+      playerCount: playerCount.value,
+    });
+    router.push(`/lobby/${gameId}`);
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+async function submitAiGame() {
+  try {
+    const gameId = await gameListStore.requestCreateAIGame();
+    router.push(`/ai/${gameId}`);
+  } catch (err) {
+    handleError(err);
+  }
+}
 </script>
+
+<style scoped>
+/* As tall as the switch's control row (Vuetify's default density), so the info button stays
+   centered on the switch rather than on the switch and its message together */
+.ranked-info {
+  display: flex;
+  align-items: center;
+  height: 56px;
+}
+</style>

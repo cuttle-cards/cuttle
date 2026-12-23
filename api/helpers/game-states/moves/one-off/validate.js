@@ -1,5 +1,8 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
+const TargetType = require('../../../../../utils/TargetType.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { whoseTurn } = require('../../../../../utils/variants');
+const { targetBlockedReason } = require('../../../../../utils/game-utils');
 
 module.exports = {
   friendlyName: 'Validate request to play one-off',
@@ -16,8 +19,8 @@ module.exports = {
      * @param { Object } requestedMove - Object describing the request to play points
      * @param { MoveType.ONE_OFF } requestedMove.moveType
      * @param { String } requestedMove.cardId - Card Played for points
-     * @param { String } [ requestedMove.targetId ] - OPTIONAL target of one-off used for 2's and 9's
-     * @param { 'point' | 'faceCard' | 'jack' } [ requestedMove.targetType ] - OPTIONAL where one-off target is located
+     * @param { String } [ requestedMove.targetId ] - Target card of 2's and 9's, on any opponent's board
+     * @param { Number } [ requestedMove.targetPNum ] - Opponent whose hand a 4 discards from. Required for 4's
      */
     requestedMove: {
       type: 'ref',
@@ -33,17 +36,21 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      const player = playedBy ? currentState.p1 : currentState.p0;
-      const opponent = playedBy ? currentState.p0 : currentState.p1;
+      const player = currentState.players[playedBy];
 
       const playedCard = player.hand.find(({ id }) => id === requestedMove.cardId);
 
-      if (currentState.turn % 2 !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 
@@ -63,6 +70,11 @@ module.exports = {
         throw new BadRequestError('game.snackbar.global.cardFrozen');
       }
 
+      // Twos and nines name a card, whose board says who they target; the rest target nobody
+      if (playedCard.rank !== 4 && requestedMove.targetPNum !== undefined) {
+        throw new BadRequestError('Only a four names a target player');
+      }
+
       switch (playedCard.rank) {
         // Ace and Six are always allowed
         case 1:
@@ -72,50 +84,23 @@ module.exports = {
         // 2 and 9 require legal target
         case 2:
         case 9: {
-          const targetCard = sails.helpers.gameStates.findTargetCard(
-            requestedMove.targetId,
-            requestedMove.targetType,
-            opponent,
-          );
+          const target = sails.helpers.gameStates.locateTarget(currentState, playedBy, requestedMove.targetId);
           // Must have target
-          if (!targetCard) {
-            throw new BadRequestError(`Can't find the ${requestedMove.targetId} on opponent's board`);
+          if (!target) {
+            throw new BadRequestError(`Can't find the ${requestedMove.targetId} on an opponent's board`);
           }
+          const { card: targetCard, targetType, opponent } = target;
 
-          if (playedCard.rank === 2 && ![ 'faceCard', 'jack' ].includes(requestedMove.targetType)) {
+          if (playedCard.rank === 2 && targetType === TargetType.point) {
             throw new BadRequestError('Twos can only target royals or glasses');
           }
 
-          // Only the top attachment can be targeted. Each jack's owner is derived from its
-          // position in the stack, so removing a buried one silently reassigns the jacks above
-          // it -- and with them, control of the point card.
-          if (
-            requestedMove.targetType === 'jack' &&
-            !sails.helpers.gameStates.isTopJack(requestedMove.targetId, opponent)
-          ) {
-            throw new BadRequestError('game.snackbar.oneOffs.onlyTopJack');
+          // Only the top stealer of a stack, and nothing past the opponent's queens
+          const blockedReason = targetBlockedReason(opponent, targetCard);
+          if (blockedReason) {
+            throw new BadRequestError(blockedReason);
           }
-
-          const queenCount = opponent.faceCards.filter((faceCard) => faceCard.rank === 12).length;
-
-          // Legal if not blocked by opponent's queen(s)
-          switch (queenCount) {
-            // No queens => always allowed
-            case 0:
-              return exits.success();
-
-            // One queen => can only target the queen
-            case 1: {
-              if (targetCard.rank !== 12) {
-                throw new BadRequestError('game.snackbar.global.blockedByQueen');
-              }
-              return exits.success();
-            }
-
-            // 2+ queens => Can't target at all
-            default:
-              throw new BadRequestError('game.snackbar.global.blockedByMultipleQueens');
-          }
+          return exits.success();
         }
 
         // Three requires non-three card(s) in scrap
@@ -127,7 +112,9 @@ module.exports = {
 
         // Fours discard at random, so an empty hand just discards nothing. The arm has to
         // stay: the default below rejects any rank that isn't explicitly allowed here.
+        // The victim must still be an opponent
         case 4:
+          sails.helpers.gameStates.validateTargetPNum(currentState, requestedMove, playedBy);
           return exits.success();
 
         // Five and sevens require cards in deck

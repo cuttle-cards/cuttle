@@ -1,5 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
 
 module.exports = {
   friendlyName: 'Play a Jack via a seven',
@@ -24,30 +23,38 @@ module.exports = {
     },
     playedBy: {
       type: 'number',
-      description: '0 or 1 for whether p0 or p1 is making the move',
+      description: 'The pNum of the player making the move',
       required: true,
     },
     priorStates: {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
 
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     let result = _.cloneDeep(currentState);
 
     const { cardId, targetId } = requestedMove;
 
-    const player = playedBy ? result.p1 : result.p0;
-    const opponent = playedBy ? result.p0 : result.p1;
+    const player = result.players[playedBy];
+    // Located in result, so the opponent is the one this move changes
+    const { opponent } = sails.helpers.gameStates.locateTarget(result, playedBy, targetId);
 
     const cardIndex = result.deck.findIndex(({ id }) => id === cardId);
     const targetIndex = opponent.points.findIndex(({ id }) => id === targetId);
 
     // Remove card from the deck
     const [ playedCard ] = result.deck.splice(cardIndex, 1);
+    // Cards played from the deck reach the field without passing through a hand, so record the owner here
+    playedCard.owner = playedBy;
 
     // Remove target card from opponent's points
     const [ targetCard ] = opponent.points.splice(targetIndex, 1);
@@ -61,7 +68,7 @@ module.exports = {
     const { oneOff } = result;
     result.scrap.push(oneOff);
 
-    const playerMustDiscard = player.hand.length > HAND_LIMIT;
+    const playerMustDiscard = player.hand.length > ruleSet.handLimit;
 
     result = {
       ...result,

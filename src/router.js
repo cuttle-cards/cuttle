@@ -100,6 +100,41 @@ const getGameState = async (to) => {
 };
 
 /**
+ * A spectate query with any missing or invalid gameStateIndex and pNum filled in from the loaded
+ * game, or null if the query needs nothing. Needs the game loaded: the state index defaults from
+ * its status, and which seats are valid depends on its seat count. Exported for the
+ * ReauthenticateDialog, which loads the game after setupSpectate has had to skip this
+ */
+export const spectateQueryDefaults = (query) => {
+  const gameStore = useGameStore();
+  const authStore = useAuthStore();
+  const gameStateIndex = Number(query.gameStateIndex);
+  const isValidGameStateIndex = Number.isInteger(gameStateIndex) && gameStateIndex >= -1;
+  const isValidPNum = gameStore.isValidSeat(Number(query.pNum));
+
+  if (isValidGameStateIndex && isValidPNum) {
+    return null;
+  }
+
+  const updatedQuery = { ...query };
+  if (!isValidGameStateIndex) {
+    // Default to latest gameState if game is ongoing, and to the first state otherwise
+    updatedQuery.gameStateIndex = gameStore.status === GameStatus.STARTED ? -1 : 0;
+  }
+
+  if (!isValidPNum) {
+    // Check if user was a player in this game
+    const userPNum = gameStore.players.findIndex(({ username }) => username === authStore.username);
+    const userWasPlayer = userPNum !== -1;
+    const gameIsComplete = [ GameStatus.FINISHED, GameStatus.ARCHIVED ].includes(gameStore.status);
+
+    updatedQuery.pNum = userWasPlayer && gameIsComplete ? userPNum : 0;
+  }
+
+  return updatedQuery;
+};
+
+/**
  * Loads the requested game before entering /spectate/:gameId. Exported so GameView
  * can re-run it on beforeRouteUpdate: route-level guards don't fire when only the
  * gameId param changes, which browser back/forward between games of a match does.
@@ -109,43 +144,19 @@ export const setupSpectate = async (to) => {
   const authStore = useAuthStore();
   const gameId = Number(to.params.gameId);
   const gameStateIndex = Number(to.query.gameStateIndex);
-  const isValidGameStateIndex = Number.isInteger(gameStateIndex) && gameStateIndex >= -1;
-
-  const pNum = Number(to.query.pNum);
-  const isValidPNum = pNum === 0 || pNum === 1;
 
   try {
     await gameStore.requestSpectate(gameId, gameStateIndex, to);
 
-    const updatedQuery = { ...to.query };
-    let needsRedirect = false;
-
-    if (!isValidGameStateIndex) {
-      needsRedirect = true;
-      // Default to latest gameState if game is ongoing
-      if (gameStore.status === GameStatus.STARTED) {
-        updatedQuery.gameStateIndex = -1;
-      } else {
-        // Default to first state otherwise
-        updatedQuery.gameStateIndex = 0;
-      }
+    // A 401 leaves the store empty and shows the ReauthenticateDialog, which reloads the game in
+    // place and fills in the query then. Filling it in from the empty store would lose the link's
+    // seat and state
+    if (authStore.mustReauthenticate) {
+      return;
     }
 
-    if (!isValidPNum) {
-      needsRedirect = true;
-      // Check if user was a player in this game
-      const userPNum = gameStore.players.findIndex(({ username }) => username === authStore.username);
-      const userWasPlayer = userPNum !== -1;
-      const gameIsComplete = [ GameStatus.FINISHED, GameStatus.ARCHIVED ].includes(gameStore.status);
-
-      if (userWasPlayer && gameIsComplete) {
-        updatedQuery.pNum = userPNum;
-      } else {
-        updatedQuery.pNum = 0;
-      }
-    }
-
-    if (needsRedirect) {
+    const updatedQuery = spectateQueryDefaults(to.query);
+    if (updatedQuery) {
       return {
         ...to,
         query: updatedQuery,

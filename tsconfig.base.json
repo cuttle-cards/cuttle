@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "_/*": ["./*"],
+      "@/*": ["./src/*"]
+    },
+    "skipLibCheck": true
+  }
+}

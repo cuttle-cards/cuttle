@@ -3,30 +3,32 @@ import GamePhase from '../../../../../utils/GamePhase.json';
 import MoveType from '../../../../../utils/MoveType.json';
 
 const gameState = {
-  p0: {
-    hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS, Card.SEVEN_OF_SPADES, Card.FOUR_OF_HEARTS ],
-    points: [
-      {
-        ...Card.EIGHT_OF_DIAMONDS,
-        attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
-      },
-    ],
-    faceCards: [ Card.KING_OF_SPADES ],
-  },
-  p1: {
-    hand: [
-      Card.TWO_OF_CLUBS,
-      Card.TWO_OF_DIAMONDS,
-      Card.ACE_OF_SPADES,
-      Card.THREE_OF_HEARTS,
-      Card.SEVEN_OF_DIAMONDS,
-      Card.JACK_OF_HEARTS,
-      Card.QUEEN_OF_DIAMONDS,
-      Card.KING_OF_CLUBS,
-    ],
-    points: [ Card.TEN_OF_HEARTS, Card.TEN_OF_SPADES ],
-    faceCards: [],
-  },
+  players: [
+    {
+      hand: [ Card.ACE_OF_HEARTS, Card.ACE_OF_DIAMONDS, Card.SEVEN_OF_SPADES, Card.FOUR_OF_HEARTS ],
+      points: [
+        {
+          ...Card.EIGHT_OF_DIAMONDS,
+          attachments: [ Card.JACK_OF_SPADES, Card.JACK_OF_CLUBS ],
+        },
+      ],
+      faceCards: [ Card.KING_OF_SPADES ],
+    },
+    {
+      hand: [
+        Card.TWO_OF_CLUBS,
+        Card.TWO_OF_DIAMONDS,
+        Card.ACE_OF_SPADES,
+        Card.THREE_OF_HEARTS,
+        Card.SEVEN_OF_DIAMONDS,
+        Card.JACK_OF_HEARTS,
+        Card.QUEEN_OF_DIAMONDS,
+        Card.KING_OF_CLUBS,
+      ],
+      points: [ Card.TEN_OF_HEARTS, Card.TEN_OF_SPADES ],
+      faceCards: [],
+    },
+  ],
   deck: [ Card.SEVEN_OF_CLUBS,
     Card.THREE_OF_CLUBS, Card.FOUR_OF_CLUBS, Card.FIVE_OF_CLUBS,
     Card.EIGHT_OF_CLUBS, Card.NINE_OF_CLUBS, Card.TEN_OF_CLUBS, Card.QUEEN_OF_CLUBS,

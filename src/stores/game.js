@@ -8,12 +8,11 @@ import { io } from '@/plugins/sails.js';
 import MoveType from '../../utils/MoveType.json';
 import GameStatus from '../../utils/GameStatus.json';
 import GamePhase from '../../utils/GamePhase.json';
-import GameConstants from '../../utils/GameConstants.json';
+import STANDARD_RULES from '../../utils/variants/standard.json';
 import { sleep } from '../util/sleep';
 import { handleInGameEvents } from '@/plugins/sockets/inGameEvents';
 import { ROUTE_NAME_VS_AI } from '@/router';
-
-export const { HAND_LIMIT } = GameConstants;
+import { stealTargetIds } from '@/routes/game/three-player/seats';
 
 /**
  * @returns number of queens a given player has
@@ -26,25 +25,29 @@ function queenCount(player) {
   return player?.faceCards?.reduce((queenCount, card) => queenCount + (card.rank === 12 ? 1 : 0), 0) ?? 0;
 }
 
+const kingCount = (player) => player?.faceCards?.filter((card) => card.rank === 13).length ?? 0;
+const pointTotal = (player) => player?.points?.reduce((total, card) => total + card.rank, 0) || 0;
+
 const compareByRankThenSuit = (card1, card2) => card1.rank - card2.rank || card1.suit - card2.suit;
 
-const setPlayers = (player) => {
-  /**
-   * Leaves a hand holding hidden cards in the order the server sent it. Hidden cards have no rank
-   * or suit, so there is no ordering that covers a partly revealed hand: sorting one would compare
-   * the revealed cards to each other while every comparison against a hidden card came back equal,
-   * and adjacent revealed cards would jump position at the moment they were revealed.
-   */
-  const sortCards = (cards) => {
-    if (cards?.some(({ isHidden }) => isHidden)) {
-      return cards;
-    }
-    return cards?.sort(compareByRankThenSuit);
-  };
+/**
+ * Leaves a hand holding hidden cards in the order the server sent it. Hidden cards have no rank
+ * or suit, so there is no ordering that covers a partly revealed hand: sorting one would compare
+ * the revealed cards to each other while every comparison against a hidden card came back equal,
+ * and adjacent revealed cards would jump position at the moment they were revealed.
+ */
+const sortCards = (cards) => {
+  if (cards?.some(({ isHidden }) => isHidden)) {
+    return cards;
+  }
+  return cards?.sort(compareByRankThenSuit);
+};
 
+const setPlayers = (player) => {
   return {
     ...player,
-    hand: sortCards(player.hand)?.map((card) => createGameCard(card)),
+    // updateBoard sorts the hand, once it knows whose hand it is
+    hand: player.hand?.map((card) => createGameCard(card)),
     points: sortCards(player.points)?.map((card) => createGameCard(card)),
     faceCards: sortCards(player.faceCards)?.map((card) => createGameCard(card)),
   };
@@ -66,8 +69,13 @@ class GameCard {
     this.suit = card.suit;
     this.rank = card.rank;
     this.isFrozen = card.isFrozen;
+    // The pNum of the player who played the card, e.g. whose Two a counter is
+    this.owner = card.owner;
     // Both players have seen this card, so it shows face up in a hidden hand or on the deck
     this.isRevealed = card.isRevealed;
+    // The pNums of the players who have privately seen this card, through Glasses. Only sent for your
+    // own hand (every hand for a spectator), and never at two players
+    this.knownBy = card.knownBy;
     this.name = str_rank + str_suit;
     this.attachments = card.attachments?.map((attachment) => createGameCard(attachment));
   }
@@ -85,6 +93,7 @@ const createGameCard = (card) => {
 
 export const useGameStore = defineStore('game', () => {
   // State
+  let pendingSpectateLoads = 0;
   const id = ref(null);
   const chat = ref([]);
   const deck = ref([]);
@@ -92,8 +101,10 @@ export const useGameStore = defineStore('game', () => {
   const name = ref(null);
   const p0Ready = ref(false);
   const p1Ready = ref(false);
+  const p2Ready = ref(false);
   const p0Rematch = ref(null);
   const p1Rematch = ref(null);
+  const p2Rematch = ref(null);
   const rematchGameId = ref(null);
   const phase = ref(null);
   const passes = ref(0);
@@ -101,12 +112,18 @@ export const useGameStore = defineStore('game', () => {
   const spectatingUsers = ref([]);
   const scrap = ref([]);
   const turn = ref(0);
+  // Who may move next, as the server reports it
+  const activePlayerPNum = ref(null);
   const twos = ref([]);
   const oneOff = ref(null);
   const oneOffTarget = ref(null);
+  // The pNum a pending Two, Four or Nine acts on. Stays set while a four's victim reveals and discards
+  const oneOffTargetPNum = ref(null);
   // Cards the victim of a four revealed, from which the four's player chooses two to discard
   const fourRevealedCards = ref([]);
   const isRanked = ref(false);
+  // The rule set the server resolved for this game, or null until a game arrives
+  const gameRuleSet = ref(null);
 
   // Threes
   const lastEventPlayerChoosing = ref(false);
@@ -139,13 +156,52 @@ export const useGameStore = defineStore('game', () => {
   // Computed (getters)
   const isVsAi = computed(() => route.name === ROUTE_NAME_VS_AI);
 
+  // The rule set this game is played under, as the server resolved it. Standard until a game arrives
+  const ruleSet = computed(() => gameRuleSet.value ?? STANDARD_RULES);
+  const handLimit = computed(() => ruleSet.value.handLimit);
+  // How many seats the game has, filled or not
+  const seatCount = computed(() => ruleSet.value.playerCount);
+
+  /**
+   * Points a player with kingCount Kings needs to win. A player with more Kings than the win table
+   * covers needs its last entry. Mirrors pointsToWin in utils/variants
+   */
+  function pointsToWin(kingCount) {
+    const { winThresholds } = ruleSet.value;
+    return winThresholds[Math.min(kingCount, winThresholds.length - 1)];
+  }
+
+  /**
+   * The player in seat pNum, or null if the seat is empty. Seats are read from each player's pNum,
+   * which every payload sends, never from their place in players: a lobby with an empty seat lists
+   * only the seated players
+   */
+  function playerAt(pNum) {
+    return players.value.find((seatedPlayer) => seatedPlayer.pNum === pNum) ?? null;
+  }
+  function pointTotalOf(pNum) {
+    return pointTotal(playerAt(pNum));
+  }
+  function queenCountOf(pNum) {
+    return queenCount(playerAt(pNum));
+  }
+  // Points the player in seat pNum needs to win, with the Kings they have now
+  function pointsToWinFor(pNum) {
+    return pointsToWin(kingCount(playerAt(pNum)));
+  }
+
+  // Whether pNum names one of this game's seats, filled or not. Spectators pick their seat with it
+  function isValidSeat(pNum) {
+    return Number.isInteger(pNum) && pNum >= 0 && pNum < seatCount.value;
+  }
+
   const myPNum = computed(() => {
-    const userPNum = players.value.findIndex(({ username }) => username === authStore.username);
+    const userPNum = players.value.find(({ username }) => username === authStore.username)?.pNum ?? -1;
 
     if (gameHistoryStore.isSpectating) {
       const queryPNum = Number(route.query.pNum);
-      // If valid pNum, return
-      if (queryPNum === 0 || queryPNum === 1) {
+      // A spectator watches from the seat the URL names, if the game has it
+      if (isValidSeat(queryPNum)) {
         return queryPNum;
       }
 
@@ -161,38 +217,94 @@ export const useGameStore = defineStore('game', () => {
 
     return userPNum > -1 ? userPNum : null;
   });
-  const player = computed(() => players.value[myPNum.value]);
-  const playerPointTotal = computed(
-    () => player.value?.points?.reduce((total, card) => total + card.rank, 0) || 0,
-  );
+  const player = computed(() => playerAt(myPNum.value) ?? undefined);
+  const playerPointTotal = computed(() => pointTotal(player.value));
   const playerQueenCount = computed(() => queenCount(player.value));
   const playerUsername = computed(() => player.value?.username ?? null);
-  const opponent = computed(() => {
-    if (players.value.length < 2) {
-      return null;
+  /**
+   * Every other seated player, clockwise from you, so opponents[0] acts next after you. At two
+   * players it holds the sole opponent once they have joined
+   */
+  const opponents = computed(() => {
+    if (myPNum.value === null) {
+      return [];
     }
-
-    const opponentIndex = (myPNum.value + 1) % 2;
-    return players.value[opponentIndex];
+    const seatsAfterMe = (pNum) => (pNum - myPNum.value + seatCount.value) % seatCount.value;
+    return players.value
+      .filter(({ pNum }) => pNum !== myPNum.value)
+      .sort((a, b) => seatsAfterMe(a.pNum) - seatsAfterMe(b.pNum));
   });
-  const opponentIsReady = computed(() => {
-    if (!opponent.value) {
-      return null;
-    }
-
-    return myPNum.value === 0 ? p1Ready.value : p0Ready.value;
-  });
-  const opponentUsername = computed(() => opponent.value?.username ?? null);
-  const opponentPointTotal = computed(
-    () => opponent.value?.points?.reduce((total, card) => total + card.rank, 0) || 0,
+  // Each seat's readiness in the lobby, by pNum
+  const readiness = [ p0Ready, p1Ready, p2Ready ];
+  function isReady(pNum) {
+    return readiness[pNum]?.value ?? false;
+  }
+  const allPlayersReady = computed(() =>
+    Array.from({ length: seatCount.value }, (_, pNum) => pNum).every((pNum) => isReady(pNum)),
   );
-  const opponentQueenCount = computed(() => queenCount(opponent.value));
+  // Each seat's answer to a rematch, by pNum: true to play again, false to leave, null until they answer
+  const rematchAnswers = [ p0Rematch, p1Rematch, p2Rematch ];
+  function rematchOf(pNum) {
+    return rematchAnswers[pNum]?.value ?? null;
+  }
+  // Sets every seat's rematch answer at once, e.g. when the server starts the rematch
+  function setEveryRematch(rematch) {
+    rematchAnswers.forEach((answer) => {
+      answer.value = rematch;
+    });
+  }
+  const seatPNums = computed(() => Array.from({ length: seatCount.value }, (_, pNum) => pNum));
+  // A rematch starts only once every seat accepts, and is off once any seat declines
+  const everyoneWantsRematch = computed(() => seatPNums.value.every((pNum) => rematchOf(pNum) === true));
+  const someoneDeclinedRematch = computed(() => seatPNums.value.some((pNum) => rematchOf(pNum) === false));
   const playerWins = computed(() => gameIsOver.value && winnerPNum.value === myPNum.value);
   const resolvingSeven = computed(() => phase.value === GamePhase.RESOLVING_SEVEN);
   const showingSevenReveal = ref(false);
   const firstCardRevealed = ref(true);
   const secondCardRevealed = ref(true);
-  const isPlayersTurn = computed(() => turn.value % 2 === myPNum.value);
+  // The pNum of the player whose turn it is, as on the server: p0 always starts and turns pass to every
+  // seat in order. Counts the seats from the rule set, not the players listed. Null until a game arrives
+  const whoseTurn = computed(() => (players.value.length ? turn.value % seatCount.value : null));
+  const isPlayersTurn = computed(() => whoseTurn.value !== null && whoseTurn.value === myPNum.value);
+
+  // The players a move involves. The overlays and dialogs both boards share read these rather than a
+  // single opponent, since at three players they can be different people
+
+  // Who may move next, as the server reports it: whom a waiting overlay names
+  const activePlayer = computed(() => playerAt(activePlayerPNum.value));
+  // Whoever's turn it is, which makes them the caster of a pending one-off
+  const turnPlayer = computed(() => playerAt(whoseTurn.value));
+  // Who a pending Two, Four or Nine acts on, such as the four's victim
+  const oneOffTargetPlayer = computed(() => playerAt(oneOffTargetPNum.value));
+  /**
+   * Who played the top of the stack: the owner of the last Two, or the one-off's caster when nobody
+   * has countered. Their Queens decide whether a counter is allowed, as the server checks
+   */
+  const stackTopPNum = computed(() => twos.value.at(-1)?.owner ?? whoseTurn.value);
+  /**
+   * Whether the player in seat pNum could play a stealer: some other seat has a card it may target.
+   * A jack needs a point card on a board with no Queen; a joker needs a Royal or the top stealer of a
+   * stack, under the graded Queen rule
+   * @param {number} pNum the seat that would play it
+   * @param {{ rank: number }} stealer the jack or joker; a jack when omitted
+   */
+  function hasStealTargets(pNum, stealer = { rank: 11 }) {
+    return players.value.some(
+      (seatedPlayer) => seatedPlayer.pNum !== pNum && stealTargetIds(seatedPlayer, stealer).length > 0,
+    );
+  }
+  /**
+   * Whether the player in seat pNum, resolving a Seven, can play neither revealed card, and so must
+   * scrap one. Every other card can at least be played for points or as a Royal, so only stealers
+   * (jacks and jokers) can be unplayable, as the server's seven-discard checks
+   */
+  function mustDiscardFromSeven(pNum) {
+    const revealed = [ topCard.value, secondCard.value ].filter(Boolean);
+    return (
+      revealed.length > 0 &&
+      revealed.every((card) => [ 11, 14 ].includes(card.rank) && !hasStealTargets(pNum, card))
+    );
+  }
   const hasGlassesEight = computed(() => {
     const faceCards = player.value?.faceCards ?? [];
     return faceCards.some((card) => card.rank === 8);
@@ -201,29 +313,32 @@ export const useGameStore = defineStore('game', () => {
     if (myPNum.value === null) {
       return false;
     }
-    const key = myPNum.value === 0 ? p0Rematch : p1Rematch;
-    return key.value;
+    return rematchOf(myPNum.value);
   });
-  const opponentWantsRematch = computed(() => {
-    if (myPNum.value === null) {
-      return false;
-    }
-    const key = myPNum.value === 0 ? p1Rematch : p0Rematch;
-    return key.value;
-  });
-  const opponentDeclinedRematch = computed(() => opponentWantsRematch.value === false);
-  const someoneDeclinedRematch = computed(
-    () => iWantRematch.value === false || opponentDeclinedRematch.value,
+  // Whether any other player has left rather than rematch, which ends the rematch for you too
+  const otherPlayerDeclinedRematch = computed(() =>
+    seatPNums.value.some((pNum) => pNum !== myPNum.value && rematchOf(pNum) === false),
   );
+  // Counter priority passes clockwise, which the server works out from the stack and the last mover
   const waitingForOpponentToCounter = computed(() => {
     const counteringPhase = phase.value === GamePhase.COUNTERING;
-    const numTwosIsEven = twos.value.length % 2 === 0;
-    return counteringPhase && isPlayersTurn.value === numTwosIsEven;
+    return counteringPhase && activePlayerPNum.value !== null && activePlayerPNum.value !== myPNum.value;
   });
   const myTurnToCounter = computed(() => {
     const counteringPhase = phase.value === GamePhase.COUNTERING;
-    const numTwosIsEven = twos.value.length % 2 === 0;
-    return counteringPhase && isPlayersTurn.value !== numTwosIsEven;
+    return counteringPhase && activePlayerPNum.value !== null && activePlayerPNum.value === myPNum.value;
+  });
+  /**
+   * Whether whoever may counter now is the last in line, so that passing resolves the one-off rather
+   * than declining it to the next player. Mirrors counterPriority in utils/variants: candidates are
+   * asked clockwise from whoever played the top of the stack, who is never asked, so the holder is
+   * last when the next seat clockwise is that player. Always true at two players
+   */
+  const lastInLineToCounter = computed(() => {
+    if (activePlayerPNum.value === null) {
+      return false;
+    }
+    return (activePlayerPNum.value + 1) % seatCount.value === stackTopPNum.value;
   });
   const waitingForOpponentToPickFromScrap = computed(
     () => phase.value === GamePhase.RESOLVING_THREE && !isPlayersTurn.value,
@@ -244,12 +359,20 @@ export const useGameStore = defineStore('game', () => {
         return false;
     }
   });
-  // A four's victim reveals three cards on the four player's turn...
+  // A four's victim reveals three cards on the four player's turn. The server makes the victim the
+  // active player, so everyone else waits: the four's player and, at three players, the bystander,
+  // whose turn it isn't either but whose hand the four never touched...
   const revealingForFour = computed(
-    () => phase.value === GamePhase.RESOLVING_FOUR_REVEAL && !isPlayersTurn.value,
+    () =>
+      phase.value === GamePhase.RESOLVING_FOUR_REVEAL &&
+      activePlayerPNum.value !== null &&
+      activePlayerPNum.value === myPNum.value,
   );
   const waitingForOpponentToRevealForFour = computed(
-    () => phase.value === GamePhase.RESOLVING_FOUR_REVEAL && isPlayersTurn.value,
+    () =>
+      phase.value === GamePhase.RESOLVING_FOUR_REVEAL &&
+      activePlayerPNum.value !== null &&
+      activePlayerPNum.value !== myPNum.value,
   );
   // ...then the four's player chooses two of them for the victim to discard
   const choosingFourDiscards = computed(
@@ -285,6 +408,7 @@ export const useGameStore = defineStore('game', () => {
    * this, so incoming moves can't redraw the board they deliberately stopped on.
    */
   function updateBoard(newGame) {
+    const wasShowingOpponentHand = showOpponentHand.value;
     lastEventChange.value = newGame.lastEvent?.change ?? null;
     lastEventOneOffRank.value = newGame.lastEvent?.oneOff?.rank ?? null;
     const lastEventPlayer = newGame.lastEvent?.pNum;
@@ -294,20 +418,35 @@ export const useGameStore = defineStore('game', () => {
     lastEventPlayedBy.value = newGame.lastEvent?.pNum ?? null;
     id.value = newGame.id ?? id.value;
     turn.value = newGame.turn ?? turn.value;
+    activePlayerPNum.value = newGame.activePlayerPNum ?? null;
     deck.value = newGame.deck?.map((card) => createGameCard(card)) ?? deck.value;
     scrap.value = newGame.scrap?.map((card) => createGameCard(card)) ?? scrap.value;
     name.value = newGame.name ?? name.value;
     p0Ready.value = newGame.p0Ready ?? p0Ready.value;
     p1Ready.value = newGame.p1Ready ?? p1Ready.value;
+    p2Ready.value = newGame.p2Ready ?? p2Ready.value;
+    gameRuleSet.value = newGame.ruleSet ?? gameRuleSet.value;
     passes.value = newGame.passes ?? passes.value;
-    const previousOpponentHand = opponent.value?.hand ?? [];
-    players.value = newGame.players?.map((player) => setPlayers(player)) ?? players.value;
-    if (opponent.value?.hand) {
-      opponent.value.hand = assignHandKeys(previousOpponentHand, opponent.value.hand);
+    if (newGame.players) {
+      // Each seat's hand before the update, by pNum, so its slots carry over to the same seat
+      const previousHands = new Map(players.value.map(({ pNum, hand }) => [ pNum, hand ?? [] ]));
+      players.value = newGame.players.map((player) => setPlayers(player));
+      // A seated player sees the opponent's hand in the server's order, so a revealed card never
+      // jumps. Their own hand, and both hands for a spectator, stay sorted
+      const isSeated = !gameHistoryStore.isSpectating && pendingSpectateLoads === 0 && myPNum.value !== null;
+      const turnedFaceDown = wasShowingOpponentHand && !showOpponentHand.value;
+      // Both hands get keys, since a spectator's opponent can switch seats once the spectate url loads
+      players.value.forEach((player) => {
+        if (player.hand) {
+          const hand = isSeated && player.pNum !== myPNum.value ? player.hand : sortCards(player.hand);
+          player.hand = assignHandKeys(previousHands.get(player.pNum) ?? [], hand, turnedFaceDown);
+        }
+      });
     }
     twos.value = newGame.twos?.map((card) => createGameCard(card)) ?? twos.value;
     oneOff.value = createGameCard(newGame.oneOff) ?? null;
     oneOffTarget.value = createGameCard(newGame.oneOffTarget) ?? null;
+    oneOffTargetPNum.value = newGame.oneOffTargetPNum ?? null;
     fourRevealedCards.value = newGame.fourRevealedCards?.map((card) => createGameCard(card)) ?? [];
     isRanked.value = newGame.isRanked ?? isRanked.value;
     currentMatch.value = newGame.currentMatch ?? currentMatch.value;
@@ -322,8 +461,9 @@ export const useGameStore = defineStore('game', () => {
   function updateGameMetadata(newGame) {
     log.value = cloneDeep(newGame.log) ?? log.value;
     spectatingUsers.value = newGame.spectatingUsers ?? spectatingUsers.value;
-    p0Rematch.value = newGame.p0Rematch ?? null;
-    p1Rematch.value = newGame.p1Rematch ?? null;
+    rematchAnswers.forEach((answer, pNum) => {
+      answer.value = newGame[`p${pNum}Rematch`] ?? null;
+    });
     rematchGameId.value = newGame.rematchGame ?? null;
     status.value = newGame.status ?? GameStatus.ARCHIVED;
     gameHistoryStore.gameStates = newGame.gameStates ?? [];
@@ -336,7 +476,7 @@ export const useGameStore = defineStore('game', () => {
     updateBoard(newGame);
     updateGameMetadata(newGame);
   }
-  function opponentJoined(newPlayer) {
+  function playerJoined(newPlayer) {
     players.value.push(cloneDeep(newPlayer));
     players.value.sort((player, opponent) => player.pNum - opponent.pNum);
   }
@@ -351,8 +491,9 @@ export const useGameStore = defineStore('game', () => {
     name.value = null;
     p0Ready.value = false;
     p1Ready.value = false;
-    p0Rematch.value = null;
-    p1Rematch.value = null;
+    p2Ready.value = false;
+    gameRuleSet.value = null;
+    setEveryRematch(null);
     rematchGameId.value = null;
     phase.value = null;
     passes.value = 0;
@@ -360,9 +501,11 @@ export const useGameStore = defineStore('game', () => {
     spectatingUsers.value = [];
     scrap.value = [];
     turn.value = 0;
+    activePlayerPNum.value = null;
     twos.value = [];
     oneOff.value = null;
     oneOffTarget.value = null;
+    oneOffTargetPNum.value = null;
     fourRevealedCards.value = [];
     isRanked.value = false;
     lastEventPlayerChoosing.value = false;
@@ -382,20 +525,17 @@ export const useGameStore = defineStore('game', () => {
     gameHistoryStore.isPlaying = false;
   }
   function updateReady(pNumArg) {
-    if (pNumArg === 0) {
-      p0Ready.value = !p0Ready.value;
-    } else {
-      p1Ready.value = !p1Ready.value;
+    const seatReady = readiness[pNumArg];
+    if (seatReady) {
+      seatReady.value = !seatReady.value;
     }
   }
-  function opponentLeft() {
-    const opponentPnum = opponent.value.pNum;
-    if (opponentPnum === 0) {
-      p0Ready.value = false;
-    } else {
-      p1Ready.value = false;
+  // Empties seat pNum: its player leaves players, and its readiness clears
+  function playerLeft(pNum) {
+    if (readiness[pNum]) {
+      readiness[pNum].value = false;
     }
-    players.value = players.value.filter((player) => player.pNum === myPNum.value);
+    players.value = players.value.filter((seatedPlayer) => seatedPlayer.pNum !== pNum);
   }
   async function setGameOver({ gameOver, conceded: c, winner, currentMatch: cm }) {
     await sleep(1000);
@@ -405,10 +545,8 @@ export const useGameStore = defineStore('game', () => {
     currentMatch.value = cm;
   }
   function setRematch({ pNum: p, rematch }) {
-    if (p === 0) {
-      p0Rematch.value = rematch;
-    } else {
-      p1Rematch.value = rematch;
+    if (rematchAnswers[p]) {
+      rematchAnswers[p].value = rematch;
     }
   }
   async function processScuttle({ game, playedCard, targetCard, playedBy }) {
@@ -416,15 +554,15 @@ export const useGameStore = defineStore('game', () => {
       updateGame(game);
       return;
     }
-    const scuttlingPlayer = players.value[playedBy];
-    const scuttledPlayer = players.value[(playedBy + 1) % 2];
-    const playedCardIndex = scuttlingPlayer.hand.findIndex((card) => card.id === playedCard.id);
-    const targetCardIndex = scuttledPlayer.points.findIndex((card) => card.id === targetCard.id);
-
-    if (targetCardIndex === -1) {
+    const scuttlingPlayer = playerAt(playedBy);
+    // The victim is whoever holds the target card, which a scuttle at three seats can take from either opponent
+    const scuttledPlayer = players.value.find(({ points }) => points?.some((card) => card.id === targetCard.id));
+    if (!scuttlingPlayer || !scuttledPlayer) {
       updateGame(game);
       return;
     }
+    const playedCardIndex = scuttlingPlayer.hand.findIndex((card) => card.id === playedCard.id);
+    const targetCardIndex = scuttledPlayer.points.findIndex((card) => card.id === targetCard.id);
 
     if (playedCardIndex !== -1) {
       scuttlingPlayer.hand.splice(playedCardIndex, 1);
@@ -440,7 +578,8 @@ export const useGameStore = defineStore('game', () => {
    * the deck while every other row keeps its usual direction.
    */
   function findFieldZone(cardId) {
-    const sides = [ [ 'player', player.value ], [ 'opponent', opponent.value ] ];
+    // Every opponent's rows share the opponent zone names; a seat-based board scopes them to its seat
+    const sides = [ [ 'player', player.value ], ...opponents.value.map((opponent) => [ 'opponent', opponent ]) ];
     for (const [ side, fieldPlayer ] of sides) {
       if (!fieldPlayer) {
         continue;
@@ -451,7 +590,9 @@ export const useGameStore = defineStore('game', () => {
       if (fieldPlayer.points?.some(({ id }) => id === cardId)) {
         return `${side}Points`;
       }
-      if (fieldPlayer.points?.some(({ attachments }) => attachments?.some(({ id }) => id === cardId))) {
+      // A stealer (jack or joker) in a stack, on a point card or a Royal
+      const stacks = [ ...(fieldPlayer.points ?? []), ...(fieldPlayer.faceCards ?? []) ];
+      if (stacks.some(({ attachments }) => attachments?.some(({ id }) => id === cardId))) {
         return `${side}Jacks`;
       }
     }
@@ -459,8 +600,8 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /**
-   * Removes a card from either player's points or face cards, including jacks attached to a
-   * point card. Lets a card play its exit before the server state is applied.
+   * Removes a card from any player's points or face cards, including stealers (jacks and jokers)
+   * attached to either. Lets a card play its exit before the server state is applied.
    */
   function removeCardFromField(cardId) {
     players.value.forEach((fieldPlayer) => {
@@ -470,6 +611,7 @@ export const useGameStore = defineStore('game', () => {
       const faceCardIndex = fieldPlayer.faceCards?.findIndex(({ id }) => id === cardId) ?? -1;
       if (faceCardIndex > -1) {
         fieldPlayer.faceCards.splice(faceCardIndex, 1);
+        return;
       }
 
       const pointIndex = fieldPlayer.points?.findIndex(({ id }) => id === cardId) ?? -1;
@@ -478,10 +620,10 @@ export const useGameStore = defineStore('game', () => {
         return;
       }
 
-      fieldPlayer.points?.forEach((pointCard) => {
-        const jackIndex = pointCard.attachments?.findIndex(({ id }) => id === cardId) ?? -1;
-        if (jackIndex > -1) {
-          pointCard.attachments.splice(jackIndex, 1);
+      [ ...(fieldPlayer.points ?? []), ...(fieldPlayer.faceCards ?? []) ].forEach((base) => {
+        const stealerIndex = base.attachments?.findIndex(({ id }) => id === cardId) ?? -1;
+        if (stealerIndex > -1) {
+          base.attachments.splice(stealerIndex, 1);
         }
       });
     });
@@ -551,10 +693,11 @@ export const useGameStore = defineStore('game', () => {
    * So the slots are carried instead. A card that was already in the hand keeps the slot it held,
    * which covers the cards that stay put while others leave. Everything else -- a card that has
    * just been revealed, or just been drawn -- takes a slot that held a face-down card, which is
-   * what lets a revealed card keep the node its placeholder occupied. Slots left over belonged to
+   * what lets a revealed card keep the node its placeholder occupied, and a hand turned face down
+   * again keeps its slots too. Slots left over belonged to
    * cards that are now gone, and releasing them is what animates those cards out of the hand.
    */
-  function assignHandKeys(previousHand, nextHand) {
+  function assignHandKeys(previousHand, nextHand, turnedFaceDown = false) {
     const taken = new Set();
     const keptKeys = nextHand.map((card) => {
       const previous =
@@ -566,22 +709,35 @@ export const useGameStore = defineStore('game', () => {
       return null;
     });
     // Read the free keys out before assigning any, since a hand can be rebuilt from its own cards
-    const freeKeys = previousHand
-      .filter(({ isHidden, handKey }) => isHidden && handKey !== undefined && !taken.has(handKey))
+    const vacated = previousHand.filter(({ handKey }) => handKey !== undefined && !taken.has(handKey));
+    // When the hand stops being shown (e.g. a fixture removes the glasses), its face-down cards reuse
+    // the face-up slots. Matching counts alone would also catch a revealed card leaving as one is drawn
+    const unkeyed = nextHand.filter((card, index) => keptKeys[index] === null);
+    const turnedOver = turnedFaceDown
+      && unkeyed.length === vacated.length
+      && unkeyed.every(({ isHidden }) => isHidden);
+    const freeKeys = vacated
+      .filter(({ isHidden }) => turnedOver || isHidden)
       .map(({ handKey }) => handKey);
     nextHand.forEach((card, index) => {
-      card.handKey = keptKeys[index] ?? freeKeys.shift() ?? `opponent_hand_${nextHandKey++}`;
+      card.handKey = keptKeys[index] ?? freeKeys.shift() ?? `hand_${nextHandKey++}`;
     });
     return nextHand;
   }
   /**
-   * Swaps the opponent's discarded cards into their hand so they can animate out of it. A revealed
+   * Swaps an opponent's discarded cards into their hand so they can animate out of it. A revealed
    * card is already face up in the hand, so it is left where it sits and animates out from there;
    * any other discard takes the place of one of the anonymous hidden cards, which only ever come
    * off the end of the hand.
    */
-  function showOpponentDiscards(discardedCards) {
-    const hand = [ ...opponent.value.hand ];
+  function showOpponentDiscards(pNum, discardedCards) {
+    // Legacy rows of a four can lack its target, which at two players is always the sole opponent
+    const soleOpponent = opponents.value.length === 1 ? opponents.value[0] : null;
+    const discardingPlayer = (pNum ?? null) === null ? soleOpponent : playerAt(pNum);
+    if (!discardingPlayer?.hand) {
+      return;
+    }
+    const hand = [ ...discardingPlayer.hand ];
     const hiddenDiscards = [];
     discardedCards.forEach((discardedCard) => {
       if (hand.some(({ id }) => id === discardedCard.id)) {
@@ -593,23 +749,26 @@ export const useGameStore = defineStore('game', () => {
       }
       hiddenDiscards.push(discardedCard);
     });
-    opponent.value.hand = assignHandKeys(opponent.value.hand, [ ...hand, ...hiddenDiscards ]);
+    discardingPlayer.hand = assignHandKeys(discardingPlayer.hand, [ ...hand, ...hiddenDiscards ]);
   }
   async function processFours(discardedCards, game) {
+    // The four's victim, read before the resolved state lands: the server clears it once the four resolves
+    const victimPNum = oneOffTargetPNum.value;
     phase.value = GamePhase.MAIN;
     // A four against an empty hand discards nothing, and create-socket-events sends null
     // rather than an empty array, so this has to guard the way processFives does
     if (discardedCards?.length && !showOpponentHand.value) {
-      showOpponentDiscards(discardedCards);
+      showOpponentDiscards(victimPNum, discardedCards);
       await sleep(1000);
     }
     updateGame(game);
   }
-  async function processFives(discardedCards, game) {
+  // fivePlayerPNum is the five's caster, who discards from their own hand
+  async function processFives(discardedCards, game, fivePlayerPNum) {
     phase.value = GamePhase.MAIN;
     if (discardedCards?.length && !showOpponentHand.value) {
       await sleep(1000);
-      showOpponentDiscards(discardedCards);
+      showOpponentDiscards(fivePlayerPNum, discardedCards);
       await sleep(1000);
     }
     updateGame(game);
@@ -646,7 +805,9 @@ export const useGameStore = defineStore('game', () => {
       case 'untargetedOneOff':
       case 'targetedOneOff':
       case 'jack':
+      case 'joker':
       case 'counter':
+      case 'declineCounter':
       case 'resolve':
       case 'resolveThree':
       case 'resolveFour':
@@ -658,6 +819,7 @@ export const useGameStore = defineStore('game', () => {
       case 'seven/scuttle':
       case 'seven/faceCard':
       case 'seven/jack':
+      case 'seven/joker':
       case 'seven/untargetedOneOff':
       case 'seven/targetedOneOff':
       case 'pass':
@@ -726,6 +888,7 @@ export const useGameStore = defineStore('game', () => {
   }
   async function requestSpectate(gameId, gameStateIndex = 0, route = null) {
     const slug = `${gameId}/spectate?gameStateIndex=${gameStateIndex}`;
+    pendingSpectateLoads++;
     try {
       resetState();
       const res = await makeSocketRequest(slug, {}, 'POST', true);
@@ -737,7 +900,8 @@ export const useGameStore = defineStore('game', () => {
       const isValidGameStateIndex = Number.isInteger(gameStateIndex) && gameStateIndex >= -1;
       const entersAtLiveEdge = !isValidGameStateIndex || gameStateIndex === -1;
       gameHistoryStore.isPlaying = status.value === GameStatus.STARTED && entersAtLiveEdge;
-      return handleInGameEvents(res.body, route);
+      // The event handler can update the board again before the route commits.
+      return await handleInGameEvents(res.body, route);
     } catch (err) {
       if (authStore.mustReauthenticate) {
         id.value = gameId;
@@ -749,6 +913,8 @@ export const useGameStore = defineStore('game', () => {
       }
       const message = err?.message ?? err?.body?.message ?? err ?? `Unable to spectate game ${gameId}`;
       throw new Error(message);
+    } finally {
+      pendingSpectateLoads--;
     }
   }
   async function requestSpectateLeave() {
@@ -825,18 +991,26 @@ export const useGameStore = defineStore('game', () => {
     const { cardId, targetId } = cardData;
     await makeSocketRequest('scuttle', { moveType, cardId, targetId });
   }
-  async function requestPlayOneOff(cardIdArg) {
+  // targetPNum names a four's victim, and is left out for every other untargeted one-off
+  async function requestPlayOneOff(cardIdArg, targetPNum) {
     const moveType = MoveType.ONE_OFF;
-    await makeSocketRequest('untargetedOneOff', { moveType, cardId: cardIdArg });
+    await makeSocketRequest('untargetedOneOff', {
+      moveType,
+      cardId: cardIdArg,
+      ...(targetPNum !== undefined && { targetPNum }),
+    });
     return Promise.resolve();
   }
-  async function requestPlayTargetedOneOff({ cardId, targetId, pointId, targetType }) {
+  async function requestPlayTargetedOneOff({ cardId, targetId }) {
     const moveType = MoveType.ONE_OFF;
-    await makeSocketRequest('targetedOneOff', { moveType, cardId, targetId, pointId, targetType });
+    await makeSocketRequest('targetedOneOff', { moveType, cardId, targetId });
   }
   async function requestPlayJack({ cardId, targetId }) {
     const moveType = MoveType.JACK;
     await makeSocketRequest('jack', { moveType, cardId, targetId });
+  }
+  async function requestPlayJoker({ cardId, targetId }) {
+    await makeSocketRequest('joker', { moveType: MoveType.JOKER, cardId, targetId });
   }
   // Legacy: only reachable from the four-discard dialog, which only appears when replaying a
   // pre-3.0.0 game. The server no longer accepts the move and answers 400.
@@ -879,6 +1053,11 @@ export const useGameStore = defineStore('game', () => {
     const moveType = MoveType.COUNTER;
     await makeSocketRequest('counter', { moveType, cardId: twoId });
   }
+  // Passes the chance to counter to the next in line. Only someone before the last in line may decline
+  async function requestDeclineCounter() {
+    const moveType = MoveType.DECLINE_COUNTER;
+    await makeSocketRequest('declineCounter', { moveType });
+  }
   async function requestPlayPointsSeven({ cardId, index }) {
     await makeSocketRequest('seven/points', { moveType: MoveType.SEVEN_POINTS, cardId, index });
   }
@@ -888,22 +1067,28 @@ export const useGameStore = defineStore('game', () => {
   async function requestPlayJackSeven({ cardId, index, targetId }) {
     await makeSocketRequest('seven/jack', { moveType: MoveType.SEVEN_JACK, cardId, index, targetId });
   }
+  async function requestPlayJokerSeven({ cardId, index, targetId }) {
+    await makeSocketRequest('seven/joker', { moveType: MoveType.SEVEN_JOKER, cardId, index, targetId });
+  }
   async function requestResolveSevenDoubleJacks({ cardId, index }) {
     await makeSocketRequest('seven/jack', { moveType: MoveType.SEVEN_DISCARD, cardId, index });
   }
   async function requestPlayFaceCardSeven({ index, cardId }) {
     await makeSocketRequest('seven/faceCard', { moveType: MoveType.SEVEN_FACE_CARD, cardId, index });
   }
-  async function requestPlayOneOffSeven({ cardId, index }) {
-    await makeSocketRequest('seven/untargetedOneOff', { moveType: MoveType.SEVEN_ONE_OFF, cardId, index });
+  async function requestPlayOneOffSeven({ cardId, index, targetPNum }) {
+    await makeSocketRequest('seven/untargetedOneOff', {
+      moveType: MoveType.SEVEN_ONE_OFF,
+      cardId,
+      index,
+      ...(targetPNum !== undefined && { targetPNum }),
+    });
   }
-  async function requestPlayTargetedOneOffSeven({ cardId, index, targetId, pointId, targetType }) {
+  async function requestPlayTargetedOneOffSeven({ cardId, index, targetId }) {
     await makeSocketRequest('seven/targetedOneOff', {
       moveType: MoveType.SEVEN_ONE_OFF,
       cardId,
       targetId,
-      pointId,
-      targetType,
       index,
     });
   }
@@ -945,8 +1130,10 @@ export const useGameStore = defineStore('game', () => {
     name,
     p0Ready,
     p1Ready,
+    p2Ready,
     p0Rematch,
     p1Rematch,
+    p2Rematch,
     rematchGameId,
     phase,
     passes,
@@ -959,6 +1146,7 @@ export const useGameStore = defineStore('game', () => {
     secondCard,
     oneOff,
     oneOffTarget,
+    oneOffTargetPNum,
     fourRevealedCards,
     isRanked,
     lastEventPlayerChoosing,
@@ -976,29 +1164,45 @@ export const useGameStore = defineStore('game', () => {
     status,
     // Getters
     isVsAi,
+    ruleSet,
+    handLimit,
+    pointsToWin,
     myPNum,
     player,
     playerPointTotal,
     playerQueenCount,
     playerUsername,
-    opponent,
-    opponentIsReady,
-    opponentUsername,
-    opponentPointTotal,
-    opponentQueenCount,
+    seatCount,
+    isValidSeat,
+    playerAt,
+    pointTotalOf,
+    queenCountOf,
+    pointsToWinFor,
+    opponents,
+    isReady,
+    allPlayersReady,
+    rematchOf,
+    everyoneWantsRematch,
     playerWins,
     resolvingSeven,
     showingSevenReveal,
     firstCardRevealed,
     secondCardRevealed,
+    whoseTurn,
     isPlayersTurn,
+    activePlayer,
+    turnPlayer,
+    oneOffTargetPlayer,
+    stackTopPNum,
+    hasStealTargets,
+    mustDiscardFromSeven,
     hasGlassesEight,
     iWantRematch,
-    opponentWantsRematch,
-    opponentDeclinedRematch,
+    otherPlayerDeclinedRematch,
     someoneDeclinedRematch,
     waitingForOpponentToCounter,
     myTurnToCounter,
+    lastInLineToCounter,
     waitingForOpponentToPickFromScrap,
     pickingFromScrap,
     showResolveFour,
@@ -1018,13 +1222,14 @@ export const useGameStore = defineStore('game', () => {
     updateGame,
     updateBoard,
     updateGameMetadata,
-    opponentJoined,
+    playerJoined,
     removeSpectator,
     resetState,
     updateReady,
-    opponentLeft,
+    playerLeft,
     setGameOver,
     setRematch,
+    setEveryRematch,
     processScuttle,
     processNines,
     processThrees,
@@ -1049,6 +1254,7 @@ export const useGameStore = defineStore('game', () => {
     requestPlayOneOff,
     requestPlayTargetedOneOff,
     requestPlayJack,
+    requestPlayJoker,
     requestDiscard,
     requestRevealFour,
     requestDiscardFour,
@@ -1057,9 +1263,11 @@ export const useGameStore = defineStore('game', () => {
     requestResolveThree,
     requestResolveFive,
     requestCounter,
+    requestDeclineCounter,
     requestPlayPointsSeven,
     requestScuttleSeven,
     requestPlayJackSeven,
+    requestPlayJokerSeven,
     requestResolveSevenDoubleJacks,
     requestPlayFaceCardSeven,
     requestPlayOneOffSeven,

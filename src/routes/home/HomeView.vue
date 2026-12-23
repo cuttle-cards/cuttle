@@ -1,5 +1,6 @@
 <template>
-  <AnnouncementDialog :announcement="announcementData" />
+  <AnnouncementDialog v-model:open="announcementOpen" :announcement="announcementData" />
+  <EmailPreferenceDialog :waiting="announcementOpen || oAuthSignup" />
   <OauthSignupDialog v-model="oAuthSignup" />
   <div class="h-100 bg-base-dark">
     <v-container id="home-container" class="container">
@@ -64,7 +65,8 @@
                       :is-ranked="game.isRanked"
                       :can-archive="game.canArchive"
                       :updated-at="game.updatedAt"
-                      :opponent="game.opponent"
+                      :rule-set="game.ruleSet"
+                      :opponents="game.opponents"
                       @error="handleError"
                     />
                   </div>
@@ -80,6 +82,7 @@
                     :status="game.status"
                     :num-players="game.numPlayers"
                     :is-ranked="game.isRanked"
+                    :rule-set="game.ruleSet"
                     @error="handleSubscribeError(game.id, $event)"
                   />
                 </div>
@@ -100,6 +103,7 @@
                     :status="game.status"
                     :num-players="game.numPlayers"
                     :is-ranked="game.isRanked"
+                    :rule-set="game.ruleSet"
                     :disable-spectate="game.isOver"
                     @error="handleError"
                   />
@@ -166,6 +170,7 @@ import GameStatus from '_/utils/GameStatus.json';
 import AnnouncementDialog from './components/announcementDialog/AnnouncementDialog.vue';
 import { announcementData } from './components/announcementDialog/data/announcementData';
 import OauthSignupDialog from '@/routes/home/components/OauthSignupDialog.vue';
+import EmailPreferenceDialog from '@/routes/home/components/EmailPreferenceDialog.vue';
 
 const TABS = {
   PLAY: '/',
@@ -179,6 +184,7 @@ export default {
     CreateGameDialog,
     AnnouncementDialog,
     OauthSignupDialog,
+    EmailPreferenceDialog,
   },
   setup() {
     // Vuetify has its own translation layer that isn't very good
@@ -193,9 +199,11 @@ export default {
       TABS,
       GAME_LIST_ITEM_MODE,
       announcementData,
-      tab: TABS.PLAY,
+      // Read the tab from the url up front, so the user can switch tabs while the list loads
+      tab: this.$route.path,
       loadingData: true,
       oAuthSignup: false,
+      announcementOpen: false,
     };
   },
   computed: {
@@ -220,6 +228,10 @@ export default {
     $route: {
       immediate: true,
       handler() {
+        // `/` and `/spectate-list` reuse this component, so keep the tab in sync when moving between them
+        if (Object.values(TABS).includes(this.$route.path)) {
+          this.tab = this.$route.path;
+        }
         if (this.$route.query?.error) {
           this.handleSubscribeError(Number(this.$route.query.gameId), this.t(this.$route.query.error));
           this.$router.replace('/');
@@ -238,7 +250,6 @@ export default {
       this.snackbarStore.alert(this.t('home.failedToLoadGameList'));
     } finally {
       this.loadingData = false;
-      this.tab = this.$route.path;
     }
   },
   methods: {

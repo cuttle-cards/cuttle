@@ -1,4 +1,5 @@
 const TargetType = require('../../../../../utils/TargetType.json');
+const { controllerOf, findStack } = require('../../../../../utils/game-utils');
 
 module.exports = {
   friendlyName: 'Resolve Nine One-Off',
@@ -11,18 +12,12 @@ module.exports = {
       description: 'The latest GameState before the nine puts the target card on top of the deck',
       required: true,
     },
-    playedBy: {
-      type: 'number',
-      description: 'Player number of player requesting move.',
-    }
   },
   sync: true, // synchronous helper
-  fn: ({ currentState, playedBy }, exits) => {
+  fn: ({ currentState }, exits) => {
     const result = _.cloneDeep(currentState);
 
-    // the user who played the one off is the opposite of the one who is resolving it. 
-    const opponent = playedBy ? result.p1 : result.p0;
-    const player = playedBy ? result.p0 : result.p1;
+    const opponent = result.players[result.oneOffTargetPNum];
 
     // Cards go onto the deck face down, and the deck is drawn from the front
     const topDeck = (card) => result.deck.unshift({ ...card, attachments: [] });
@@ -43,27 +38,24 @@ module.exports = {
       return exits.success(result);
     }
 
-    // TargetType = jack
-    // Find card that the jack is attached to
-    const targetIndex = opponent.points.findIndex(({ attachments }) =>
-      attachments.some(({ id }) => id === result.oneOffTarget.id));
-    if (targetIndex < 0) {
+    // TargetType = jack or joker
+    // Find the stack the stealer is attached to
+    const stack = findStack(opponent, result.oneOffTarget.id);
+    if (!stack) {
       return exits.success(result);
     }
-    const [ targetCard ] = opponent.points.splice(targetIndex, 1);
+    const { column, index, base } = stack;
+    opponent[column].splice(index, 1);
 
-    // Both one-off validators reject any jack target that isn't the top of its stack,
-    // so the targeted jack is the last attachment
-    const jack = targetCard.attachments.pop();
+    // Both one-off validators reject any stealer that isn't the top of its stack,
+    // so the targeted stealer is the last attachment
+    const stealer = base.attachments.pop();
 
-    // Card the jack was stealing goes back to other player
-    player.points.push(
-      {
-        ...targetCard,
-      });
+    // Card the stealer was stealing goes back to the next stealer down, or to its owner
+    result.players[controllerOf(base)][column].push(base);
 
-    // Put the jack on top of the deck
-    topDeck(jack);
+    // Put the stealer on top of the deck
+    topDeck(stealer);
     return exits.success(result);
   },
 };

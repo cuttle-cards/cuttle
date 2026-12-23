@@ -119,7 +119,14 @@ const multiplayer = {
     title: 'rules.3Players.title',
     text: 'rules.3Players.text',
     rulesDifference: 'rules.3Players.rules',
-    rules: [ 'rules.3Players.rule1', 'rules.3Players.rule2', 'rules.3Players.rule3', 'rules.3Players.rule4' ],
+    rules: [
+      'rules.3Players.rule1',
+      'rules.3Players.rule2',
+      'rules.3Players.rule3',
+      'rules.3Players.rule4',
+      'rules.3Players.rule5',
+      'rules.3Players.rule6',
+    ],
   },
   '4Players': {
     title: 'rules.4Players.title',

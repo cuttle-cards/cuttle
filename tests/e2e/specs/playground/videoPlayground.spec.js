@@ -282,6 +282,39 @@ describe('Video Playground', () => {
     cy.get('[data-opponent-point-card=5-1]').click();
   });
 
+  it('Scuttles a jacked point card', () => {
+    cy.loadGameFixture(0, {
+      p0Hand: [ Card.TEN_OF_SPADES, Card.NINE_OF_CLUBS ],
+      p0Points: [ Card.EIGHT_OF_HEARTS ],
+      p0FaceCards: [],
+      p1Hand: [ Card.JACK_OF_CLUBS, Card.THREE_OF_DIAMONDS ],
+      p1Points: [],
+      p1FaceCards: [],
+    });
+    markClipStart();
+
+    cy.wait(1500);
+    // START RECORDING //
+
+    // Player plays the nine of clubs for points
+    cy.get('[data-player-hand-card=9-0]').click();
+    cy.wait(800);
+    cy.get('[data-move-choice=points]').click();
+    cy.wait(1200);
+
+    // Opponent steals the eight of hearts with the jack of clubs, leaving it jacked on their board
+    cy.playJackOpponent(Card.JACK_OF_CLUBS, Card.EIGHT_OF_HEARTS);
+    cy.wait(2500);
+
+    // Player scuttles the jacked eight of hearts with the ten of spades
+    cy.get('[data-player-hand-card=10-3]').click();
+    cy.wait(800);
+    cy.get('[data-move-choice=scuttle]').click();
+    cy.wait(1200);
+    cy.get('[data-opponent-point-card=8-2]').click();
+    cy.wait(3500);
+  });
+
   it('Jacks', () => {
     cy.loadGameFixture(0, {
       p0Hand: [ Card.ACE_OF_SPADES, Card.SIX_OF_SPADES, Card.JACK_OF_CLUBS, Card.JACK_OF_DIAMONDS ],
@@ -801,7 +834,7 @@ describe('Video Playground', () => {
     playerPointsWithDelay(Card.ACE_OF_SPADES);
 
     // Opponent answers by topdecking the glasses
-    cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.EIGHT_OF_HEARTS, 'faceCard');
+    cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.EIGHT_OF_HEARTS);
     cy.get('#cannot-counter-dialog').should('be.visible');
     cy.wait(2000);
     cy.get('[data-cy=cannot-counter-resolve]').click();

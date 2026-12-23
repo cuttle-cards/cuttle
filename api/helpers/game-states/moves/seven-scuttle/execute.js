@@ -1,5 +1,4 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
-const { HAND_LIMIT } = require('../../../../../utils/GameConstants.json');
 
 module.exports = {
   friendlyName: 'Seven Scuttle',
@@ -15,7 +14,7 @@ module.exports = {
     /**
      * @param { Object } requestedMove - Object describing the request to scuttle from the top of the deck
      * @param { String } requestedMove.cardId - Card Played 
-     * @param { String } requestedMove.targetId - Card Targeted
+     * @param { String } requestedMove.targetId - Card Targeted, in any opponent's points
      * @param { MoveType.SEVEN_SCUTTLE } requestedMove.moveType - Specifies that this a sevenScuttle
      */
     requestedMove: {
@@ -30,15 +29,21 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
-  fn: ({ currentState, requestedMove, playedBy }, exits) => {
+  fn: ({ currentState, requestedMove, playedBy, ruleSet }, exits) => {
     const { cardId, targetId } = requestedMove;
     let result = _.cloneDeep(currentState);
 
-    const player = playedBy ? result.p1 : result.p0;
-    const opponent = playedBy ? result.p0 : result.p1;
+    const player = result.players[playedBy];
+    // Located in result, so the opponent is the one this move changes
+    const { opponent } = sails.helpers.gameStates.locateTarget(result, playedBy, targetId);
 
     // Remove playedCard from the top of the deck
     const cardIndex = result.deck.findIndex(({ id }) => id === cardId);
@@ -53,7 +58,7 @@ module.exports = {
     result.scrap.push(oneOff, targetCard, ...targetCard.attachments, playedCard);
     targetCard.attachments = [];
 
-    const playerMustDiscard = player.hand.length > HAND_LIMIT;
+    const playerMustDiscard = player.hand.length > ruleSet.handLimit;
 
     result = {
       ...result,

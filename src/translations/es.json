@@ -13,7 +13,7 @@
     "cancel": "Cancelar",
     "ranked": "Competitivo",
     "casual": "Amistoso",
-    "your": "tu",
+    "rankedOnlyOneVsOne": "Solo las partidas 1v1 pueden ser competitivas",
     "close": "Cerrar",
     "click": "Hacer clic",
     "playerReady": {
@@ -22,9 +22,19 @@
       "readyAlt": "Frente de la tarjeta -- {playerUsername} está listo",
       "rematchAlt": "Frente de la tarjeta -- {playerUsername} quiere revancha"
     },
-    "profile": "Mi perfil"
+    "profile": "Mi perfil",
+    "cutthroat": {
+      "label": "Cutthroat",
+      "ariaLabel": "Cutthroat para {count} jugadores",
+      "title": "Cutthroat: {count} jugadores",
+      "pointsToWin": "Puntos para ganar: {thresholds}, menos con cada Rey",
+      "handLimit": "Límite de mano: {limit}",
+      "jokers": "Dos Comodines en el mazo"
+    }
   },
   "login": {
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "forgotUsername": "¿Olvidaste tu nombre de usuario?",
     "noAccount": "¿No tienes una cuenta?",
     "haveAccount": "¿Ya tienes una cuenta?",
     "confirmPassword": "Confirmar contraseña",
@@ -86,13 +96,15 @@
       "forbidden": "¡No eres un jugador en este juego!",
       "gameStatus": "El juego aún no ha comenzado o ya ha terminado.",
       "noGameStates": "El juego no se ha poblado con la colección .gameStates.",
-      "alreadyDealt": "Las cartas ya están repartidas."
+      "alreadyDealt": "Las cartas ya están repartidas.",
+      "rankedRequiresTwoPlayers": "Solo las partidas de dos jugadores pueden ser en modo Competitivo."
     }
   },
   "game": {
     "handSize": "Mano: {handSize} de {handLimit} cartas",
     "revealedIcon": "El icono de ojo indica que la carta está revelada",
     "frozenIcon": "El icono de copo de nieve indica que la carta está bloqueada",
+    "knownByIcon": "{name} ha visto esta carta",
     "resolve": "Resolver",
     "scrap": "Descartar",
     "view": "Ver",
@@ -109,7 +121,7 @@
       "isChoosingFourDiscards": "{opponentUsername} Está Eligiendo Dos Cartas Para Que Descartes",
       "choosingFromScrap": "{opponentUsername} Está Eligiendo una Carta del Montón de Descarte",
       "playingFromDeck": "{opponentUsername} Está Jugando Desde el Mazo",
-      "mustDiscardJack": "{opponentUsername} Debe Descartar una Jota",
+      "mustDiscardJack": "{opponentUsername} Debe Descartar una Jota o un Comodín",
       "consideringStalemate": "{opponentUsername} Está Considerando una Petición de Empate",
       "gameUnavailable": {
         "title": "¡Ups!",
@@ -167,17 +179,21 @@
         "chooseTwoTitle": "Elige dos",
         "cannotCounterTitle": "No se puede contrarrestar",
         "selectCard": "¿Con qué Dos te gustaría contrarrestar? (Haz clic en la carta)",
-        "opponentPlayed": "Tu rival ha jugado ",
-        "oneOff": "como una habilidad Única",
-        "target": "con el objetivo ",
-        "toCounter": "para contrarrestar",
         "counter": "contrarrestar",
+        "decline": "Rechazar",
         "playTwo": "¿Te gustaría jugar un Dos para contrarrestar?",
         "cannotCounter": "No puedes contrarrestar porque ",
         "reasons": {
-          "opponentWithQueen": "tu rival tiene una Reina",
+          "playerWithQueen": "{player} tiene una Reina",
           "noTwoPresent": "no tienes un Dos"
-        }
+        },
+        "oneOff": "{player} ha jugado {card} como una habilidad Única",
+        "oneOffTargetingYou": "{player} ha jugado {card} como una habilidad Única, con el objetivo de tu {target}",
+        "oneOffTargetingPlayer": "{player} ha jugado {card} como una habilidad Única, con el objetivo de {target} de {owner}",
+        "oneOffAgainstYou": "{player} ha jugado {card} como una habilidad Única contra ti",
+        "oneOffAgainstPlayer": "{player} ha jugado {card} como una habilidad Única contra {owner}",
+        "counterYours": "{player} ha jugado {card} para contrarrestar tu {target}",
+        "counterPlayers": "{player} ha jugado {card} para contrarrestar {target} de {owner}"
       },
       "threeDialog": {
         "title": "Seleccione una carta del mazo de descarte"
@@ -190,7 +206,7 @@
       },
       "sevenDoubleJacksDialog": {
         "title": "Selecciona una carta",
-        "cannotMove": "Parece que no puedes jugar. Selecciona una de las Sotas para descartarla.",
+        "cannotMove": "Parece que no puedes jugar. Selecciona una Sota o un comodín para descartarlo.",
         "resolve": "Resolver"
       },
       "gameOverDialog": {
@@ -205,6 +221,7 @@
         "draw": "empate",
         "p1Wins": "P1 Gana",
         "p2Wins": "P2 Gana",
+        "p3Wins": "P3 Gana",
         "match": "el Partida",
         "matchAgainst": "Partida contra",
         "yourGameAgainst": "tu partida contra",
@@ -266,6 +283,10 @@
         "description": "Roba una carta de puntos del rival y colócala en tu campo",
         "disabled": "No puedes robar una carta de puntos del rival mientras tenga una Reina"
       },
+      "joker": {
+        "description": "Roba una Figura de un rival, o la Jota o el comodín superior de una pila",
+        "disabled": "Ningún rival tiene una Figura que puedas robar"
+      },
       "glasses": {
         "displayName": "Gafas",
         "description": "Revela las cartas de tu rival"
@@ -304,6 +325,22 @@
     "history": {
       "title": "Historial"
     },
+    "board": {
+      "you": "Tú",
+      "next": "siguiente",
+      "prev": "anterior",
+      "theirTurn": "Su turno",
+      "hand": "Mano",
+      "royals": "Figuras",
+      "noneYet": "Ninguna aún",
+      "ofGoal": "/ {goal} puntos",
+      "showHistory": "Mostrar historial de la partida",
+      "fourTarget": "Jugar tu Cuatro contra {username}",
+      "glassesSeeYourHand": "Las Gafas de {name} ven tu mano",
+      "glassesSeeTheirHand": "Las Gafas de {name} ven la mano de {owner}",
+      "seesYourHand": "ve tu mano | ven tu mano",
+      "seesTheirHand": "ve esta mano | ven esta mano"
+    },
     "playbackControls": {
       "play": "Reproducir",
       "pause": "Pausa",
@@ -321,8 +358,9 @@
         "notYourTurn": "¡No es tu turno!",
         "cardFrozen": "¡Esa carta está bloqueada! Debes esperar a tu turno para jugarla.",
         "playFromHand": "Solo puedes jugar una carta que se encuentre en tu mano",
+        "counterWithTwoOnly": "Solo puedes contrarrestar con un Dos",
         "blockedByQueen": "La Reina de tu oponente evita que puedas seleccionar como objetivo sus otras cartas",
-        "blockedByMultipleQueens": "No puedes jugar una carta de habilidad única con objetivo (Dos, Nueve) cuando tu oponente tiene más de una reina",
+        "blockedByMultipleQueens": "No puedes seleccionar las cartas de tu oponente mientras tenga más de una reina",
         "notInMainPhase": "Solo puedes hacer eso en la fase principal"
       },
       "draw": {
@@ -342,6 +380,10 @@
         "stealOnlyWithJack": "Solo puedes robar los puntos de tu oponente con una Sota",
         "stealOnlyPointCards": "Solo puedes robar las cartas de puntos de tu oponente",
         "noJackWithQueen": "No puedes usar una Sota mientras tu oponente tiene una Reina."
+      },
+      "joker": {
+        "stealOnlyWithJoker": "Solo puedes robar una Figura con un comodín",
+        "stealOnlyRoyals": "Un comodín solo puede robar una Figura de un oponente, o la Jota o el comodín superior de una pila"
       },
       "scuttle": {
         "rankTooLow": "Solo puedes hundir si el rango de tu carta es mayor, o si el rango es igual y tu palo es mayor (Tréboles < Diamantes < Corazones < Picas)",
@@ -387,10 +429,10 @@
           "oneCardInDeck": "No puedes jugar un 7 como carta de habilidad única si es la última carta del mazo",
           "pickAndPlay": "Solo puedes jugar las cartas superiores del mazo mientras se resuelve un Siete",
           "wrongPhase": "No puedes jugar desde el mazo en este momento",
-          "mustBeDoubleJacks": "No puedes descartar desde un siete a menos que ambas cartas sean jotas",
-          "jacksMustBeUnplayable": "No puedes descartar porque las jotas se pueden jugar"
+          "mustBeDoubleJacks": "No puedes descartar desde un siete a menos que ambas cartas sean jotas o comodines",
+          "jacksMustBeUnplayable": "No puedes descartar porque una de las cartas se puede jugar"
         },
-        "onlyTopJack": "Solo puedes seleccionar la Jota superior de una pila"
+        "onlyTopJack": "Solo puedes seleccionar la Jota o el comodín superior de una pila"
       }
     }
   },
@@ -415,12 +457,16 @@
     "playAiLink": "jugar contra la IA",
     "playAiContent2": "para aprender y poner a prueba tus habilidades.",
     "gameName": "Nombre de la partida",
+    "playerCount": "Jugadores",
+    "oneVsOne": "1v1 (2P)",
+    "cutthroatThreePlayer": "Cutthroat (3P)",
     "join": "Unirse",
     "playVsAi": "Jugar contra la IA",
     "failedToLoadGameList": "No se pudieron cargar las partidas. Inténtalo de nuevo más tarde.",
     "continue": "Continuar",
     "archive": "Archivar",
     "versus": "vs",
+    "and": "y",
     "archiveBlockedActive": "Esta partida sigue activa y aún no se puede archivar.",
     "archiveBlockedRanked": "Las partidas clasificatorias de esta semana no se pueden archivar.",
     "failedToArchiveGame": "No se pudo archivar la partida. Inténtalo de nuevo más tarde.",
@@ -519,8 +565,10 @@
       "rules": "Las reglas son las mismas que las anteriores con los siguientes cambios:",
       "rule1": "La condición de victoria se reduce. Los jugadores necesitan 14 puntos para ganar de forma predeterminada, 9 puntos con un Rey en juego, 5 con dos Reyes en juego, y con 3 Reyes en juego se gana inmediatamente (el objetivo se convierte en cero).",
       "rule2": "Para comenzar a jugar, reparte 5 cartas a cada jugador y el jugador a la izquierda quien reparte juega primero. El jugador que reparte gira en el sentido de las agujas del reloj en cada partida.",
-      "rule3": "Baraja dos comodines (Jokers) en el mazo. Los comodines cuentan como Figuras con el efecto \"Roba una Figura objetivo\", similar a la Sota.",
-      "rule4": "El límite de cartas en la mano se reduce a 7 (de 8)."
+      "rule3": "Baraja dos comodines (Jokers) en el mazo. Los comodines son Figuras con el efecto \"Roba una Figura objetivo\": juega uno sobre el Rey, la Reina o las Gafas (Ocho) de un rival, o sobre la Sota o el comodín superior de una pila, para tomar su control. Un comodín jugado sobre una Sota u otro comodín roba la pila entera, incluida la carta de debajo, así que un comodín sobre una Sota que te robó puntos te los devuelve.",
+      "rule4": "El límite de cartas en la mano se reduce a 7 (de 8).",
+      "rule5": "Las Gafas (Ocho) son privadas: te muestran la mano de cada uno de los demás jugadores, pero nadie más ve esas cartas a través de tus Gafas.",
+      "rule6": "Cuando se acaba el mazo, las manos siguen ocultas. A diferencia de Cuttle a 2 jugadores, las cartas en mano no se revelan. Si los tres jugadores pasan seguidos, la partida termina en tablas."
     },
     "4Players": {
       "title": "Cuttle de 4 jugadores: 2v2",
@@ -647,5 +695,74 @@
     "replay": "Repetir",
     "linkedAccounts": "Cuentas vinculadas",
     "failedToLoadGames": "No se pudo cargar el historial de partidas. Inténtalo de nuevo más tarde."
+  },
+  "emailPreference": {
+    "title": "Agrega Tu Correo",
+    "explanation": "Agrega un correo a tu cuenta para poder restablecer una contraseña olvidada y administrar la configuración de tu cuenta en el futuro.",
+    "emailLabel": "Correo Preferido",
+    "promotionalLabel": "Envíenme noticias y novedades sobre Cuttle",
+    "sendCode": "Enviar Código",
+    "sendCodeIn": "Enviar código en {time}",
+    "codeSent": "Enviamos un código de 6 dígitos a {email}. Ingrésalo abajo para confirmar tu correo.",
+    "verify": "Verificar",
+    "resend": "Reenviar Código",
+    "resendIn": "Reenviar en {time}",
+    "back": "Atrás",
+    "noThanks": "No, Gracias",
+    "verified": "Tu correo ha sido guardado",
+    "error": {
+      "invalidEmail": "Ingresa un correo válido",
+      "emailTaken": "Este correo ya está en uso",
+      "tooManyRequests": "Espera antes de solicitar otro código",
+      "sendingPaused": "No podemos enviar correos de verificación en este momento. Inténtalo de nuevo más tarde.",
+      "sendFailed": "No pudimos enviar tu código. Inténtalo de nuevo más tarde.",
+      "verifyFailed": "No pudimos verificar tu código. Inténtalo de nuevo.",
+      "invalidCode": "El código es incorrecto",
+      "codeExpired": "El código ha expirado. Solicita uno nuevo.",
+      "noPendingEmail": "Solicita un nuevo código"
+    }
+  },
+  "forgotPassword": {
+    "title": "Restablecer tu contraseña",
+    "explanation": "Introduce el correo de tu cuenta y te enviaremos un código de 6 dígitos.",
+    "emailLabel": "Correo electrónico",
+    "sendCode": "Enviar código",
+    "sendCodeIn": "Enviar código en {time}",
+    "codeSent": "Si una cuenta usa {email}, le enviamos un código de 6 dígitos. Introdúcelo abajo.",
+    "verify": "Verificar",
+    "resend": "Reenviar código",
+    "resendIn": "Reenviar en {time}",
+    "back": "Atrás",
+    "cancel": "Cancelar",
+    "choosePassword": "Elige una nueva contraseña para tu cuenta.",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Confirmar nueva contraseña",
+    "resetPassword": "Restablecer contraseña",
+    "success": "Tu contraseña ha sido restablecida",
+    "error": {
+      "invalidEmail": "Introduce un correo electrónico válido",
+      "invalidCode": "Ese código es incorrecto o ha caducado",
+      "invalidToken": "Esa solicitud ha caducado. Vuelve a empezar.",
+      "sendFailed": "No pudimos enviar tu código. Inténtalo de nuevo más tarde.",
+      "sendingPaused": "No podemos enviar correos ahora mismo. Inténtalo de nuevo más tarde.",
+      "resetFailed": "No pudimos restablecer tu contraseña. Inténtalo de nuevo.",
+      "passwordTooShort": "La contraseña debe contener al menos ocho caracteres",
+      "passwordsMustMatch": "Las contraseñas deben coincidir"
+    }
+  },
+  "forgotUsername": {
+    "title": "Encuentra tu nombre de usuario",
+    "explanation": "Introduce el correo de tu cuenta y te enviaremos tu nombre de usuario.",
+    "emailLabel": "Correo electrónico",
+    "send": "Enviar nombre de usuario",
+    "sent": "Si una cuenta usa {email}, le enviamos el nombre de usuario. Revisa tu bandeja de entrada.",
+    "tryAnotherEmail": "Probar con otro correo",
+    "cancel": "Cancelar",
+    "done": "Listo",
+    "error": {
+      "invalidEmail": "Introduce un correo electrónico válido",
+      "sendFailed": "No pudimos enviar tu nombre de usuario. Inténtalo de nuevo más tarde.",
+      "sendingPaused": "No podemos enviar correos ahora mismo. Inténtalo de nuevo más tarde."
+    }
   }
 }

@@ -18,6 +18,18 @@ module.exports.routes = {
   '/api/user/logout': 'userController.logout',
   '/api/user/status': 'userController.status',
 
+  // User email
+  'POST /api/user/email/request-code': 'user-email/request-code',
+  'POST /api/user/email/verify': 'user-email/verify',
+
+  // Password reset. Unauthenticated by design: the user can't log in
+  'POST /api/user/password/forgot': 'password-reset/request-code',
+  'POST /api/user/password/verify-code': 'password-reset/verify-code',
+  'POST /api/user/password/reset': 'password-reset/reset',
+
+  // Username recovery. Unauthenticated by design: the user can't log in
+  'POST /api/user/username/forgot': 'username-recovery/request',
+
   // OAuth
   'GET /api/user/:provider/redirect': 'OAuthController.oAuthRedirect',
   'GET /api/user/:provider/callback': 'OAuthController.oAuthCallback',

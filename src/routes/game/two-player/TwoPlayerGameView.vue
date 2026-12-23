@@ -1,0 +1,925 @@
+<template>
+  <div id="game-view-wrapper">
+    <div
+      id="game-menu-wrapper"
+      class="d-flex flex-column flex-sm-row align-center"
+      :class="{ 'is-spectating': isSpectating }"
+    >
+      <SpectatorListMenu :spectating-users="spectatingUsers" :vuetify-display="$vuetify" />
+      <GameMenu :is-spectating="isSpectating" @handle-error="handleError" />
+      <v-icon
+        v-if="$vuetify.display.xs"
+        color="white"
+        icon="mdi-account-clock"
+        size="large"
+        data-cy="history-drawer-button"
+        :aria-label="t('game.board.showHistory')"
+        aria-hidden="false"
+        role="button"
+        @click.stop="showHistoryDrawer = !showHistoryDrawer"
+      />
+    </div>
+
+    <!-- Mobile History Drawer -->
+    <HistoryDrawer v-if="$vuetify.display.xs" v-model="showHistoryDrawer" />
+
+    <!-- Opponent Hand -->
+    <div class="opponent-hand-container">
+      <div id="opponent-hand" class="d-flex flex-column justify-start align-center px-2 pb-2 mx-auto">
+        <div class="user-cards-grid-container">
+          <UsernameToolTip id="opponent-username-container" :username="opponentUsername" />
+          <div class="opponent-cards-container">
+            <div id="opponent-hand-cards" class="d-flex justify-center align-start">
+              <!-- One list for hidden and revealed cards. handKey keeps a card on the same node when revealed -->
+              <div v-if="$vuetify.display.xs" class="opponent-hand-wrapper">
+                <!-- No v-slide-group-item: it renders no element, so the cards couldn't animate -->
+                <v-slide-group :show-arrows="true" :class="{ 'fit-hidden-hand': !showOpponentHand }">
+                  <TransitionGroup :name="Transitions.SLIDE_UP">
+                    <GameCard
+                      v-for="card in opponent.hand"
+                      :key="card.handKey"
+                      :suit="card.suit ?? undefined"
+                      :rank="card.rank ?? undefined"
+                      :is-revealed="card.isRevealed"
+                      :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
+                      class="opponent-hand-card"
+                      animate-flip
+                    />
+                  </TransitionGroup>
+                </v-slide-group>
+              </div>
+              <TransitionGroup
+                v-else
+                tag="div"
+                :name="Transitions.SLIDE_UP"
+                class="opponent-hand-wrapper"
+              >
+                <GameCard
+                  v-for="card in opponent.hand"
+                  :key="card.handKey"
+                  :suit="card.suit ?? undefined"
+                  :rank="card.rank ?? undefined"
+                  :is-revealed="card.isRevealed"
+                  :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
+                  class="opponent-hand-card"
+                  animate-flip
+                />
+              </TransitionGroup>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Opponent Score -->
+    <h3 id="opponent-score" class="mb-3">
+      <span>{{ t('game.score.points') }}: {{ opponentPointTotal }}</span>
+      <ScoreGoalToolTip
+        :king-count="opponentKingCount"
+        :points-to-win="opponentPointsToWin"
+        :is-player="false"
+      />
+    </h3>
+
+    <!-- Draw / Scrap Piles -->
+    <div class="deck-container">
+      <div id="field-left">
+        <DeckPile
+          :top-card-is-selected="topCardIsSelected"
+          :second-card-is-selected="secondCardIsSelected"
+          @draw="drawCard"
+          @select-top-card="selectTopCard"
+          @select-second-card="selectSecondCard"
+        />
+        <ScrapPile :scrap="scrap" />
+      </div>
+    </div>
+
+    <!-- Field -->
+    <div class="field-container">
+      <div id="field" class="d-flex justify-center align-center p-2 mx-auto">
+        <div id="field-center">
+          <div id="opponent-field">
+            <TransitionGroup :name="opponentPointsTransition" tag="div" class="field-points">
+              <div
+                v-for="card in opponent.points"
+                :key="card.id"
+                class="field-point-container"
+              >
+                <GameCard
+                  :suit="faceDownWhenTopdecked(card).suit"
+                  :rank="faceDownWhenTopdecked(card).rank"
+                  :is-valid-target="validTargetIds.includes(card.id)"
+                  :data-opponent-point-card="`${card.rank}-${card.suit}`"
+                  controlled-by="opponent"
+                  :scuttled-by="card.scuttledBy"
+                  @click="targetPointCard(card.id)"
+                />
+                <TransitionGroup :name="opponentJacksTransition" tag="div" class="jacks-container">
+                  <GameCard
+                    v-for="jack in card.attachments"
+                    :key="jack.id"
+                    :suit="faceDownWhenTopdecked(jack).suit"
+                    :rank="faceDownWhenTopdecked(jack).rank"
+                    :is-jack="true"
+                    :is-valid-target="validTargetIds.includes(jack.id)"
+                    :data-opponent-face-card="`${jack.rank}-${jack.suit}`"
+                    @click="targetFaceCard(jack.id)"
+                  />
+                </TransitionGroup>
+              </div>
+            </TransitionGroup>
+            <TransitionGroup :name="opponentFaceCardsTransition" tag="div" class="field-effects">
+              <GameCard
+                v-for="card in opponent.faceCards"
+                :key="card.id"
+                :suit="faceDownWhenTopdecked(card).suit"
+                :rank="faceDownWhenTopdecked(card).rank"
+                :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
+                :is-valid-target="validTargetIds.includes(card.id)"
+                :data-opponent-face-card="`${card.rank}-${card.suit}`"
+                @click="targetFaceCard(card.id)"
+              />
+            </TransitionGroup>
+          </div>
+          <v-divider light />
+          <div id="player-field" class="mb-4">
+            <TransitionGroup :name="playerPointsTransition" tag="div" class="field-points">
+              <div
+                v-for="card in gameStore.player.points"
+                :key="card.id"
+                class="field-point-container"
+              >
+                <GameCard
+                  :suit="faceDownWhenTopdecked(card).suit"
+                  :rank="faceDownWhenTopdecked(card).rank"
+                  :jacks="card.attachments"
+                  :data-player-point-card="`${card.rank}-${card.suit}`"
+                  :scuttled-by="card.scuttledBy"
+                  controlled-by="player"
+                />
+                <TransitionGroup :name="playerJacksTransition" tag="div" class="jacks-container">
+                  <GameCard
+                    v-for="jack in card.attachments"
+                    :key="jack.id"
+                    :suit="faceDownWhenTopdecked(jack).suit"
+                    :rank="faceDownWhenTopdecked(jack).rank"
+                    :is-jack="true"
+                    :data-player-face-card="`${jack.rank}-${jack.suit}`"
+                  />
+                </TransitionGroup>
+              </div>
+            </TransitionGroup>
+            <TransitionGroup :name="playerFaceCardsTransition" tag="div" class="field-effects">
+              <GameCard
+                v-for="card in gameStore.player.faceCards"
+                :key="card.id"
+                :suit="faceDownWhenTopdecked(card).suit"
+                :rank="faceDownWhenTopdecked(card).rank"
+                :is-glasses="card.rank === 8 && !isTopdeckedCard(card)"
+                :data-player-face-card="`${card.rank}-${card.suit}`"
+              />
+            </TransitionGroup>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div v-if="$vuetify.display.smAndUp" class="history-container">
+      <div id="field-right">
+        <div id="history" class="d-flex flex-column justify-start align-center elevation-10">
+          <h3 class="history-title">
+            {{ $t('game.history.title') }}
+          </h3>
+          <v-divider />
+          <HistoryLog id="history-logs" />
+        </div>
+      </div>
+    </div>
+
+    <h3 id="player-score">
+      <span>{{ t('game.score.points') }}: {{ gameStore.playerPointTotal }}</span>
+      <ScoreGoalToolTip
+        :king-count="playerKingCount"
+        :points-to-win="playerPointsToWin"
+        :is-player="true"
+      />
+      <span
+        id="turn-indicator"
+        class="ml-2"
+        :class="{ 'text-black': gameStore.isPlayersTurn, 'text-white': !gameStore.isPlayersTurn }"
+      >
+        {{ turnText }}
+      </span>
+    </h3>
+
+    <!-- Player Hand -->
+    <div class="player-hand-container">
+      <div id="player-hand">
+        <div
+          v-if="!targeting"
+          id="player-hand-cards"
+          class="user-cards-grid-container"
+          :class="{ 'my-turn': gameStore.isPlayersTurn }"
+        >
+          <UsernameToolTip
+            v-if="$vuetify.display.smAndUp && !gameHistoryStore.showPlaybackControls"
+            id="player-username-container"
+            key="player-username"
+            :username="gameStore.playerUsername"
+            :is-player="true"
+          />
+          <div class="player-cards-container">
+            <TransitionGroup
+              tag="div"
+              :name="Transitions.SLIDE_UP"
+              class="d-flex justify-center align-start player-cards-mobile-overrides"
+              :class="{ 'my-turn': gameStore.isPlayersTurn }"
+            >
+              <v-slide-group v-if="$vuetify.display.xs" key="slide-group" :show-arrows="true">
+                <v-slide-group-item v-for="(card, index) in gameStore.player.hand" :key="card.id">
+                  <GameCard
+                    :key="card.id"
+                    :suit="card.suit"
+                    :rank="card.rank"
+                    :is-selected="selectedCard && card.id === selectedCard.id"
+                    :is-frozen="card.isFrozen"
+                    :is-revealed="card.isRevealed"
+                    class="mt-2"
+                    :is-hand-card="true"
+                    :data-player-hand-card="`${card.rank}-${card.suit}`"
+                    @click="selectCard(index)"
+                  />
+                </v-slide-group-item>
+              </v-slide-group>
+
+              <GameCard
+                v-for="(card, index) in gameStore.player.hand"
+                v-else
+                :key="card.id"
+                :suit="card.suit"
+                :rank="card.rank"
+                :is-selected="selectedCard && card.id === selectedCard.id"
+                :is-frozen="card.isFrozen"
+                :is-revealed="card.isRevealed"
+                class="mt-2"
+                :is-hand-card="true"
+                :data-player-hand-card="`${card.rank}-${card.suit}`"
+                @click="selectCard(index)"
+              />
+            </TransitionGroup>
+          </div>
+          <HandSizeBadge v-if="!isSpectating" />
+        </div>
+        <TargetSelectionOverlay
+          v-if="targeting && (selectedCard || cardSelectedFromDeck)"
+          id="player-hand-targeting"
+          key="target-selection-overlay"
+          :selected-card="selectedCard || cardSelectedFromDeck"
+          :is-players-turn="gameStore.isPlayersTurn"
+          :move-display-name="targetingMoveDisplayName"
+          @cancel="clearSelection"
+        />
+      </div>
+    </div>
+
+    <GameOverlays
+      :targeting="targeting"
+      :selected-card="selectedCard"
+      :card-selected-from-deck="cardSelectedFromDeck"
+      @clear-selection="clearSelection"
+      @face-card="playFaceCard"
+      @one-off="playOneOff(opponentPNum)"
+      @points="playPoints"
+      @target="beginTargeting"
+    />
+    <GameDialogs @clear-selection="clearSelection" @handle-error="handleError" />
+    <PlaybackControls v-if="gameHistoryStore.showPlaybackControls" />
+  </div>
+</template>
+
+<script>
+import { mapStores } from 'pinia';
+import { useI18n } from 'vue-i18n';
+import { useGameStore } from '@/stores/game';
+import Transitions from '_/utils/Transitions.json';
+import { useAuthStore } from '@/stores/auth';
+import { useGameHistoryStore } from '@/stores/gameHistory';
+import UsernameToolTip from '@/routes/game/components/UsernameToolTip.vue';
+import GameCard from '@/routes/game/components/GameCard.vue';
+import GameDialogs from '@/routes/game/components/dialogs/GameDialogs.vue';
+import GameMenu from '@/routes/game/components/GameMenu.vue';
+import GameOverlays from '@/routes/game/components/GameOverlays.vue';
+import HistoryDrawer from '@/routes/game/components/HistoryDrawer.vue';
+import HistoryLog from '@/routes/game/components/HistoryLog.vue';
+import ScoreGoalToolTip from '@/routes/game/components/ScoreGoalToolTip.vue';
+import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOverlay.vue';
+import ScrapPile from '@/routes/game/components/ScrapPile.vue';
+import SpectatorListMenu from '@/routes/game/components/SpectatorListMenu.vue';
+import PlaybackControls from '@/routes/game/components/PlaybackControls.vue';
+import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
+import DeckPile from '@/routes/game/components/DeckPile.vue';
+import { useMoveLogic } from '@/routes/game/composables/useMoveLogic';
+
+export default {
+  name: 'TwoPlayerGameView',
+  components: {
+    GameCard,
+    GameDialogs,
+    GameMenu,
+    GameOverlays,
+    HistoryDrawer,
+    HistoryLog,
+    ScoreGoalToolTip,
+    TargetSelectionOverlay,
+    ScrapPile,
+    UsernameToolTip,
+    SpectatorListMenu,
+    PlaybackControls,
+    HandSizeBadge,
+    DeckPile,
+  },
+  setup() {
+    const { t } = useI18n();
+    return { t, Transitions, ...useMoveLogic() };
+  },
+  data() {
+    return {
+      showHistoryDrawer: false,
+    };
+  },
+  computed: {
+    ...mapStores(useAuthStore, useGameStore, useGameHistoryStore),
+    isSpectating() {
+      return this.gameHistoryStore.isSpectating;
+    },
+    //////////////
+    // Opponent //
+    //////////////
+    // This board seats two players, so its opponent is the store's only one
+    opponent() {
+      return this.gameStore.opponents[0] ?? null;
+    },
+    opponentPNum() {
+      return this.opponent?.pNum ?? null;
+    },
+    opponentUsername() {
+      return this.opponent?.username ?? null;
+    },
+    opponentPointTotal() {
+      return this.gameStore.pointTotalOf(this.opponentPNum);
+    },
+    ////////////////////
+    // Responsiveness //
+    ////////////////////
+    deckLogoWidth() {
+      switch (this.$vuetify.display.name) {
+        case 'xs':
+          return 50;
+        case 'sm':
+          return 70;
+        case 'md':
+        case 'lg':
+        case 'xl':
+        default:
+          return 140;
+      }
+    },
+    //////////////////////////
+    // Scrap and Spectators //
+    //////////////////////////
+    scrap() {
+      return this.gameStore.scrap;
+    },
+    spectatingUsers() {
+      return this.gameStore.spectatingUsers;
+    },
+    /////////////////
+    // King Counts //
+    /////////////////
+    playerKingCount() {
+      return this.kingCount(this.gameStore.player);
+    },
+    opponentKingCount() {
+      return this.kingCount(this.opponent);
+    },
+    ///////////////////
+    // Points to Win //
+    ///////////////////
+    playerPointsToWin() {
+      return this.gameStore.pointsToWin(this.playerKingCount);
+    },
+    opponentPointsToWin() {
+      return this.gameStore.pointsToWin(this.opponentKingCount);
+    },
+    ///////////////////////////
+    // Transition Directions //
+    ///////////////////////////
+    /**
+     * True for the one list a topdecked card is leaving from. Every other list keeps its
+     * usual direction, so a topdecked jack can head for the deck while the point card it was
+     * stealing goes back to its owner in the same render.
+     */
+    topdeckZone() {
+      return this.gameStore.topdeckedCardZone;
+    },
+    playerPointsTransition() {
+      if (this.topdeckZone === 'playerPoints') {
+        return this.toDeckTransition('player', 'points');
+      }
+      switch (this.gameStore.lastEventChange) {
+        case 'resolve':
+          // Different one-offs cause points to move in different directions
+          switch (this.gameStore.lastEventOneOffRank) {
+            // Twos and Sixes swap control of points between players
+            case 2:
+            case 6:
+              return Transitions.SLIDE_UP;
+            // Nines put the target on the deck; the only point card entering here is a
+            // jacked card whose control reverts when its jack is topdecked
+            case 9:
+              return Transitions.SLIDE_UP;
+            default:
+              return Transitions.SLIDE_DOWN_LEFT;
+          }
+        case 'jack':
+        case 'sevenJack':
+          return Transitions.SLIDE_UP;
+        case 'sevenPoints':
+          return this.$vuetify.display.xs ? Transitions.SLIDE_DOWN : Transitions.ENTER_FROM_UPPER_LEFT;
+        default:
+          return Transitions.SLIDE_DOWN_LEFT;
+      }
+    },
+    playerFaceCardsTransition() {
+      if (this.topdeckZone === 'playerFaceCards') {
+        return this.toDeckTransition('player', 'faceCards');
+      }
+      // Playing from the deck
+      if (this.gameStore.lastEventChange === 'sevenFaceCard') {
+        return this.$vuetify.display.xs ? Transitions.SLIDE_DOWN : Transitions.ENTER_FROM_UPPER_LEFT;
+      }
+
+      // Defaults in below (from hand) out left (to scrap)
+      return Transitions.SLIDE_DOWN_LEFT;
+    },
+    opponentPointsTransition() {
+      if (this.topdeckZone === 'opponentPoints') {
+        return this.toDeckTransition('opponent', 'points');
+      }
+      switch (this.gameStore.lastEventChange) {
+        // Jacks cause point cards to switch control (from/towards player)
+        case 'jack':
+        case 'sevenJack':
+          return Transitions.SLIDE_DOWN;
+        case 'sevenPoints':
+          return this.$vuetify.display.xs ? Transitions.SLIDE_DOWN : Transitions.ENTER_FROM_LEFT;
+        case 'resolve':
+          // Different one-offs cause different direction transitions
+          switch (this.gameStore.lastEventOneOffRank) {
+            // Twos and sixes caus point cards to switch control (from/towards player)
+            case 2:
+            case 6:
+              return Transitions.SLIDE_DOWN;
+            // Nines move the target off the board entirely (to the deck), or hand a
+            // jacked point card back down to the player
+            case 9:
+              return Transitions.SLIDE_DOWN;
+            default:
+              return Transitions.SLIDE_UP_DOWN;
+          }
+        // Defaults to in above (opponent's hand) out below (to scrap)
+        default:
+          return Transitions.SLIDE_UP_DOWN;
+      }
+    },
+    opponentFaceCardsTransition() {
+      if (this.topdeckZone === 'opponentFaceCards') {
+        return this.toDeckTransition('opponent', 'faceCards');
+      }
+      // Playing from the deck
+      if (this.gameStore.lastEventChange === 'sevenFaceCard') {
+        return this.$vuetify.display.xs ? Transitions.SLIDE_DOWN : Transitions.ENTER_FROM_LEFT;
+      }
+
+      // Otherwise in from opponent hand, out towards scrap
+      return Transitions.SLIDE_UP_DOWN;
+    },
+    /**
+     * Jacks ride along with the point row they sit on, except when the jack itself is the
+     * card being topdecked -- then it leaves for the deck while its point card goes home.
+     */
+    playerJacksTransition() {
+      return this.topdeckZone === 'playerJacks'
+        ? this.toDeckTransition('player', 'points')
+        : this.playerPointsTransition;
+    },
+    opponentJacksTransition() {
+      return this.topdeckZone === 'opponentJacks'
+        ? this.toDeckTransition('opponent', 'points')
+        : this.opponentPointsTransition;
+    },
+    //////////////////
+    // Interactions //
+    //////////////////
+    turnText() {
+      return this.t(this.gameStore.isPlayersTurn ? 'game.turn.yourTurn' : 'game.turn.opponentTurn');
+    },
+    // Sevens
+    playingFromDeck() {
+      return this.gameStore.playingFromDeck;
+    },
+    showOpponentHand() {
+      return this.gameStore.showOpponentHand;
+    },
+  },
+  methods: {
+    /**
+     * Which way "toward the deck" is, for a card leaving the field during a nine's topdeck.
+     * At xs the deck sits below the field; above xs it sits to the upper left, so a card on
+     * the player's half travels up and left while one on the opponent's half goes straight
+     * across. Jacks follow their own point row.
+     */
+    toDeckTransition(side, area) {
+      if (this.$vuetify.display.xs) {
+        return area === 'points' ? Transitions.TO_DECK_DOWN : Transitions.TO_DECK_DOWN_LEFT;
+      }
+      return side === 'player' ? Transitions.TO_DECK_UP_LEFT : Transitions.TO_DECK_LEFT;
+    },
+    isTopdeckedCard(card) {
+      return card.id === (this.gameStore.topdeckedCard?.id ?? null);
+    },
+    /**
+     * Withholds suit and rank from the card a nine is topdecking, which is all GameCard needs
+     * to render its back (see its isBack check) and flips it via the existing CARD_FLIP
+     * transition. Data attributes keep using the real card so selectors stay stable.
+     */
+    faceDownWhenTopdecked(card) {
+      return this.isTopdeckedCard(card) ? { suit: undefined, rank: undefined } : card;
+    },
+    /**
+     * @returns number of kings a given player has
+     * @param player is the player object
+     */
+    kingCount(player) {
+      return player?.faceCards?.reduce((kingCount, card) => kingCount + (card.rank === 13 ? 1 : 0), 0) ?? 0;
+    },
+  },
+};
+</script>
+
+<style lang="scss" scoped>
+////////////
+// Styles //
+////////////
+#game-view-wrapper {
+  color: rgb(var(--v-theme-text-light));
+  width: 100%;
+  height: 100%;
+  background-image: url('/img/game/board-background.webp');
+  background-size: cover;
+  background-position: center;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: 15vh 5vh 55vh 5vh 20vh;
+  grid-template-areas:
+    'opp-hand opp-hand opp-hand opp-hand opp-hand opp-hand opp-hand opp-hand'
+    'decks decks opp-score opp-score opp-score opp-score history history'
+    'decks decks field field field field history history'
+    'score score score score score score score score'
+    'hand hand hand hand hand hand hand hand';
+}
+
+#game-menu-wrapper {
+  position: absolute;
+  display: inline-block;
+  right: 0;
+  margin: 10px;
+  z-index: 3;
+
+  /* The dialogs a spectator sees are the players' own, so the game menu stays reachable under them */
+  &.is-spectating {
+    z-index: var(--z-above-overlays);
+  }
+}
+
+.valid-move {
+  cursor: pointer;
+}
+
+.opponent-hand-container {
+  grid-area: opp-hand;
+}
+
+#opponent-hand {
+  min-width: 50%;
+  & #opponent-hand-cards {
+    height: 100%;
+    background: rgba(0, 0, 0, 0.46);
+
+    // Hidden and revealed cards share one slot size, so each flips where it sits
+    & .opponent-hand-card {
+      scale: 0.8;
+    }
+    // Room for the slide-up animation, so the slide group doesn't cut off a card entering or leaving.
+    // Only the cards and arrows take taps, so the extra room doesn't cover the username or the field
+    & :deep(.v-slide-group) {
+      margin-block: -32px;
+      pointer-events: none;
+    }
+    & :deep(.v-slide-group__container) {
+      padding-block: 32px;
+    }
+    & :deep(.v-slide-group__prev),
+    & :deep(.v-slide-group__next) {
+      margin-block: 32px;
+      pointer-events: auto;
+    }
+    & .opponent-hand-card {
+      pointer-events: auto;
+    }
+    // Like main, card backs shrink to fit the strip instead of scrolling until the whole hand is shown
+    & .fit-hidden-hand :deep(.v-slide-group__content) {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+    & .opponent-hand-wrapper {
+      display: flex;
+      justify-content: center;
+      position: relative;
+      height: 100%;
+      width: 100%;
+      // Hang the cards upside down from the top edge, so their corners and eyes stay in view
+      transform: rotate(180deg);
+    }
+  }
+}
+
+#opponent-score {
+  grid-area: opp-score;
+  text-align: center;
+  z-index: 1;
+}
+
+.field-container {
+  grid-area: field;
+}
+
+#field {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+}
+
+.deck-container {
+  grid-area: decks;
+}
+
+#field-center {
+  width: 100%;
+  height: 100%;
+}
+
+.history-container {
+  grid-area: history;
+}
+
+#field-right {
+  height: 100%;
+  padding-top: 0.5rem;
+
+  #history,
+  #card-preview {
+    margin: 0 auto;
+    padding: 0.5rem;
+    width: 80%;
+    max-width: 80%;
+    height: 100%;
+    border-radius: 20px;
+  }
+  #history {
+    background-color: rgba(var(--v-theme-history-panel), 0.65);
+    color: rgb(var(--v-theme-text-dark));
+    & #history-logs {
+      width: 100%;
+      height: 85%;
+      font-size: 0.75em;
+    }
+  }
+}
+
+.history-title {
+  font-size: 1.25em;
+  font-weight: 700;
+  font-family: var(--font-heading-serif);
+}
+
+@media screen and (min-width: 1024px) {
+  #field-right {
+    height: 100%;
+
+    #history,
+    #card-preview {
+      height: 90%;
+      width: 75%;
+      margin-right: 3rem;
+      margin-top: 2rem;
+      padding: 1rem;
+    }
+    #history {
+      & #history-logs {
+        font-size: 1em;
+        padding: 0 1.25rem;
+      }
+    }
+  }
+  .history-title {
+    font-size: 48px;
+  }
+}
+
+#field-left,
+#field-center {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+#opponent-field,
+#player-field {
+  position: relative;
+  width: 100%;
+  height: 29vh;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid transparent;
+  border-radius: 4px;
+}
+.field-points {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 50%;
+
+  .field-point-container {
+    display: flex;
+    flex-direction: row;
+    max-height: 20vh;
+    width: calc(20vh / 1.75);
+    margin: 3px;
+    position: relative;
+
+    .jacks-container {
+      position: absolute;
+      right: -5%;
+      top: 0;
+      width: 100%;
+      height: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+  }
+}
+.field-effects {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 50%;
+}
+
+#player-score {
+  grid-area: score;
+  text-align: center;
+}
+
+.player-hand-container {
+  grid-area: hand;
+}
+
+#player-hand {
+  min-width: 50%;
+  height: 100%;
+  & #player-hand-cards,
+  & :deep(#player-hand-targeting) {
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.46);
+    overflow-y: hidden;
+    border-radius: 4px;
+    transition:
+      border-color var(--duration-slow),
+      box-shadow var(--duration-slow),
+      background var(--duration-slow);
+    &.my-turn {
+      border: 4px solid rgba(var(--v-theme-accent));
+      box-shadow:
+        0 15px 16px -12px rgba(0, 123, 59, 0.8),
+        0 24px 38px 12px rgba(0, 123, 59, 0.8),
+        0 10px 50px 16px rgba(33, 150, 83, 0.8) !important;
+      background: linear-gradient(0deg, rgba(253, 98, 34, 1), rgba(255, 255, 255, 0.3));
+    }
+    &:not(.my-turn) {
+      border: 4px solid transparent;
+    }
+  }
+}
+
+.user-cards-grid-container {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  position: relative;
+  width: 100%;
+}
+#player-username-container {
+  grid-column-end: span 2;
+  align-self: end;
+  margin-bottom: 15%;
+
+  &:hover {
+    z-index: 1;
+  }
+}
+
+.player-cards-container {
+  grid-column-start: 3;
+  grid-column-end: span 8;
+  padding-bottom: 24px; /* room for the hand size badge */
+}
+
+#opponent-username-container {
+  grid-column-end: span 2;
+
+  &:hover {
+    z-index: 1;
+  }
+}
+.opponent-cards-container {
+  grid-column-start: 3;
+  grid-column-end: span 8;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+/* This function is used to make sure the game's height stays within the viewport */
+/* between the url/status bars on mobile devices */
+@function bh($quantity) {
+  @return calc(var(--browserHeight, 1vh) * #{$quantity});
+}
+
+/* Mobile styling overrides */
+@media (max-width: 600px) {
+  #game-view-wrapper {
+    grid-template-rows: bh(7) bh(5) bh(50) bh(20) bh(5) bh(13);
+    grid-template-areas:
+      'opp-hand opp-hand opp-hand opp-hand opp-hand opp-hand opp-hand opp-hand'
+      'opp-score opp-score opp-score opp-score opp-score opp-score opp-score opp-score'
+      'field field field field field field field field'
+      'decks decks decks decks decks decks decks decks'
+      'score score score score score score score score'
+      'hand hand hand hand hand hand hand hand';
+  }
+
+  .field-points {
+    .field-point-container {
+      width: auto;
+
+      .jacks-container {
+        right: -25%;
+        width: auto;
+      }
+    }
+  }
+
+  #field-left {
+    flex-direction: row;
+  }
+  #opponent-hand {
+    & #opponent-hand-cards {
+      height: 80%;
+      & .opponent-hand-card {
+        width: calc(10vh / 1.45);
+        max-height: 10vh;
+      }
+    }
+  }
+  .player-cards-container {
+    grid-column-start: 1;
+    grid-column-end: span 12;
+  }
+}
+
+@media (max-width: 960px) and (orientation: landscape) {
+  #player-score {
+    margin-top: -16px;
+  }
+}
+
+</style>

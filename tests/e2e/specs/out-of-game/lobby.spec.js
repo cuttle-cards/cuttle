@@ -53,6 +53,7 @@ describe('Lobby - Page Content', () => {
     cy.contains('button.v-btn', 'EXIT');
     cy.contains('button.v-btn', 'READY');
     cy.get('[data-cy=nav-drawer]').should('not.exist');
+    cy.get('[data-cy=edit-game-ranked-switch]').should('be.visible');
   });
 
   it('Shows both players indicators', () => {
@@ -251,7 +252,7 @@ describe('Lobby - P0 Perspective', () => {
       .then((store) => {
         // Test: store state
         expect(store.p0Ready).to.eq(true); // Player is ready
-        expect(store.opponentIsReady).to.eq(null); // Opponent is missing (not ready)
+        expect(store.opponents).to.have.length(0); // Opponent is missing (not ready)
         // Click Unready button
         cy.get('[data-cy=ready-button]').click();
         cy.get('[data-cy=my-indicator]')
@@ -318,7 +319,7 @@ describe('Lobby - P0 Perspective', () => {
         cy.get('[data-cy=opponent-indicator]').find('[data-cy="lobby-card-container"]')
           .should('not.exist');
         expect(gameData.p1Ready).to.eq(false);
-        expect(gameData.opponentIsReady).to.eq(null);
+        expect(gameData.opponents).to.have.length(0);
         cy.subscribeOpponent(gameId);
         expect(gameData.p1Ready).to.eq(false);
         cy.get('[data-cy=opponent-indicator]').find('[data-cy="lobby-card-container"]')
@@ -328,6 +329,39 @@ describe('Lobby - P0 Perspective', () => {
         cy.get('[data-cy=my-indicator]').contains(myUser.username);
         cy.get('[data-cy=opponent-indicator]').contains(opponentOne.username);
       });
+  });
+
+  it('Readies correctly after both players leave and rejoin in swapped seats', function () {
+    const { gameId } = this.gameSummary;
+    cy.signupOpponent(opponentOne);
+    cy.subscribeOpponent(gameId);
+    cy.contains('[data-cy=opponent-indicator]', opponentOne.username);
+
+    // Player leaves, then opponent leaves
+    cy.get('[data-cy=exit-button]').click();
+    cy.location('pathname').should('eq', '/');
+    cy.leaveLobbyOpponent(gameId);
+
+    // Opponent rejoins first, taking p0, so player rejoins as p1
+    cy.subscribeOpponent(gameId);
+    cy.get('[data-cy=game-list-item]').contains('button.v-btn', 'Join Casual')
+      .click();
+    cy.window().its('cuttle.gameStore.myPNum')
+      .should('eq', 1);
+    cy.get('[data-cy=my-indicator]').contains(myUser.username);
+    cy.get('[data-cy=opponent-indicator]').contains(opponentOne.username);
+
+    // Player readies
+    cy.get('[data-cy=ready-button]').click()
+      .should('contain', 'UNREADY');
+    cy.get('[data-cy=my-indicator]').find('[data-cy="lobby-card-container"]')
+      .should('have.class', 'ready');
+    cy.window().its('cuttle.gameStore.p1Ready')
+      .should('eq', true);
+
+    // Opponent readying starts the game
+    cy.readyOpponent(gameId);
+    cy.url().should('include', '/game');
   });
 
   it('Shows when oppenent Readies/Unreadies', function () {
@@ -560,7 +594,7 @@ describe('Lobby - P1 Perspective', () => {
       .then((store) => {
         // Test: store state
         expect(store.p1Ready).to.eq(true); // Player is ready
-        expect(store.opponentIsReady).to.eq(false); // Opponent is not ready
+        expect(store.isReady(store.opponents[0].pNum)).to.eq(false); // Opponent is not ready
         // Click Unready button
         cy.get('[data-cy=ready-button]')
           .should('contain', 'UNREADY')

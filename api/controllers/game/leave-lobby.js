@@ -1,4 +1,5 @@
 const GameStatus = require('../../../utils/GameStatus.json');
+const { seatOf } =require('../../../utils/variants');
 
 module.exports = async function (req, res) {
   try {
@@ -11,22 +12,17 @@ module.exports = async function (req, res) {
       return res.badRequest({ message: 'Can\'t quit game once it\'s started' });
     }
 
-    const gameUpdates = {};
-    switch (req.session.usr) {
-      case game.p0:
-        gameUpdates.p0Ready = false;
-        gameUpdates.p0 = null;
-        break;
-      case game.p1:
-        gameUpdates.p1Ready = false;
-        gameUpdates.p1 = null;
-        break;
-      default:
-        return res.forbidden({ message: 'You are not a player in this game!' });
+    const pNum = seatOf(game, req.session.usr);
+    if (pNum === null) {
+      return res.forbidden({ message: 'You are not a player in this game!' });
     }
+    const gameUpdates = { [`p${pNum}Ready`]: false, [`p${pNum}`]: null };
 
     Game.unsubscribe(req, [ game.id ]);
-  
+    // Leave this seat's room too; rejoining can seat you elsewhere, and staying in both rooms
+    // would deliver every game event twice
+    sails.sockets.leave(req, `game_${game.id}_p${pNum}`);
+
     const playerUpdates = {
       pNum: null,
     };
@@ -38,8 +34,8 @@ module.exports = async function (req, res) {
   
     await Promise.all(updatePromises);
   
-    // Publish update to all users, then respond w/ 200
-    sails.sockets.blast('leftGame', { id: game.id }, req);
+    // Publish update to all users, then respond w/ 200. pNum says which seat emptied
+    sails.sockets.blast('leftGame', { id: game.id, pNum }, req);
     return res.ok();
   } catch (err) {
     res.badRequest(err);

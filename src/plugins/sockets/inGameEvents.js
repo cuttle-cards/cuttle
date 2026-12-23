@@ -79,6 +79,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
     case SocketEvent.FACE_CARD:
     case SocketEvent.LOAD_FIXTURE:
     case SocketEvent.JACK:
+    case SocketEvent.JOKER:
     case SocketEvent.DELETE_DECK:
     case SocketEvent.CONCEDE:
     case SocketEvent.RE_LOGIN:
@@ -89,6 +90,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
     case SocketEvent.SEVEN_POINTS:
     case SocketEvent.SEVEN_FACE_CARD:
     case SocketEvent.SEVEN_JACK:
+    case SocketEvent.SEVEN_JOKER:
     case SocketEvent.SEVEN_DISCARD:
     case SocketEvent.SEVEN_ONE_OFF:
     case SocketEvent.SEVEN_TARGETED_ONE_OFF:
@@ -97,6 +99,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
     case SocketEvent.STALEMATE_REQUEST:
     case SocketEvent.STALEMATE_ACCEPT:
     case SocketEvent.STALEMATE_REJECT:
+    case SocketEvent.DECLINE_COUNTER:
       gameStore.updateGame(evData.game);
       break;
     case SocketEvent.RESOLVE:
@@ -148,7 +151,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
       break;
     case SocketEvent.RESOLVE_FIVE:
       if (evData.playedBy !== gameStore.myPNum) {
-        await gameStore.processFives(evData.discardedCards, evData.game);
+        await gameStore.processFives(evData.discardedCards, evData.game, evData.playedBy);
       } else {
         gameStore.updateGame(evData.game);
       }
@@ -165,8 +168,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
       ) {
         return;
       }
-      gameStore.p0Rematch = true;
-      gameStore.p1Rematch = true;
+      gameStore.setEveryRematch(true);
       gameStore.rematchGameId = evData.gameId;
       // stop early if spectating and haven't yet chosen to continue spectating
       if (gameHistoryStore.isSpectating && !gameStore.iWantToContinueSpectating) {
@@ -193,8 +195,7 @@ export async function handleInGameEvents(evData, newRoute = null, { fromSocket =
       router.replace(route);
 
       gameStore.iWantToContinueSpectating = false;
-      gameStore.p0Rematch = null;
-      gameStore.p1Rematch = null;
+      gameStore.setEveryRematch(null);
       break;
     }
     case SocketEvent.SPECTATOR_LEFT:

@@ -2,6 +2,7 @@ const MoveType = require('../../../utils/MoveType.json');
 const GamePhase = require('../../../utils/GamePhase.json');
 const { getCardName } = require('../../../utils/game-utils');
 const { game: gameText } = require('../../../src/translations/en.json');
+const { seatsOf } = require('../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Get Game Log Messages',
@@ -27,8 +28,18 @@ module.exports = {
         return getCardName(cardObject);
       };
 
-      const player = game[`p${row.playedBy}`]?.username;
-      const opponent = game[`p${(row.playedBy + 1) % 2}`]?.username;
+      const playerCount = seatsOf(game).length;
+      const previousRow = game.gameStates[i - 1] ?? null;
+      const turnPNum = row.turn % playerCount;
+
+      // Rows written before they recorded who a move hit are all from two-player games, where that is
+      // always the mover's opponent. Kept as `% 2`, since it describes those rows, not the game's seats
+      const legacyOpponentPNum = (row.playedBy + 1) % 2;
+
+      // The username in seat pNum, or of the legacy opponent when the row doesn't say who it was
+      const nameOf = (pNum) => game[`p${pNum ?? legacyOpponentPNum}`]?.username;
+
+      const player = nameOf(row.playedBy);
 
       const playedCardName = playedCard ? getFullCardName(playedCard) : null;
       const playedCardObj = playedCard ? convertStrToCard(playedCard) : null;
@@ -44,8 +55,43 @@ module.exports = {
         return `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`;
       };
 
+      // The player a jack or joker stole from: whoever controlled its stack before it landed on top,
+      // i.e. the owner of the stealer beneath it, or of the base when there is none. The column records
+      // every owner in a stack but the top stealer's, so this row alone says who it was. Legacy rows
+      // record no owners, so they read as null
+      const getStealVictim = () => {
+        const stealerId = playedCardObj.id;
+        const stack = [ ...row[`p${row.playedBy}Points`], ...row[`p${row.playedBy}FaceCards`] ]
+          .map((card) => convertStrToCard(card))
+          .find(({ attachments }) => attachments.at(-1)?.id === stealerId);
+        return stack?.attachments.at(-2)?.owner ?? stack?.owner ?? null;
+      };
+
+      // The player whose point card was scuttled: whoever's points held it before the scuttle
+      const getScuttleVictim = () => {
+        const { id } = convertStrToCard(targetCard);
+        return seatsOf(game).find((pNum) =>
+          (previousRow?.[`p${pNum}Points`] ?? []).some((card) => convertStrToCard(card).id === id),
+        ) ?? null;
+      };
+
+      // The player whose card a counter answered: the owner of the two beneath it, or the one-off's
+      // caster when it is the first counter. Legacy rows record no owners on the twos, so read as null
+      const getCounterVictim = () => {
+        const twos = row.twos.map((card) => convertStrToCard(card));
+        return twos.length < 2 ? turnPNum : twos.at(-2).owner;
+      };
+
+      // The Four's victim. Resolving clears oneOffTargetPNum once the four is done, so it's read from the
+      // row the four was pending in. Legacy rows record neither, so they read as legacyPNum
+      const getFourVictim = (legacyPNum) => row.oneOffTargetPNum ?? previousRow?.oneOffTargetPNum ?? legacyPNum;
+
+      // Who requested the stalemate being answered
+      const getStalemateRequester = () =>
+        game.gameStates.slice(0, i).findLast(({ moveType }) => moveType === MoveType.STALEMATE_REQUEST)
+          ?.playedBy ?? null;
+
       const getResolveFiveMessage = () => {
-        const previousRow = game.gameStates[i - 1] ?? null;
         let amountOfCardsDrawn =
           row[`p${row.playedBy}Hand`]?.length - previousRow[`p${row.playedBy}Hand`]?.length;
         amountOfCardsDrawn += row.discardedCards.length; // account for discarded cards in num drawn
@@ -55,7 +101,8 @@ module.exports = {
 
       switch (moveType) {
         case MoveType.DEAL:
-          return `${player} dealt; ${opponent} will go first`;
+          // Play starts to the dealer's left
+          return `${player} dealt; ${nameOf((row.playedBy + 1) % playerCount)} will go first`;
         case MoveType.DRAW:
           return `${player} drew a card.`;
 
@@ -63,7 +110,7 @@ module.exports = {
           return `${player} played the ${playedCardName} for points.`;
 
         case MoveType.SCUTTLE:
-          return `${player} scuttled ${opponent}'s ${targetCardName} 
+          return `${player} scuttled ${nameOf(getScuttleVictim())}'s ${targetCardName}
         with the ${playedCardName}.`;
 
         case MoveType.FACE_CARD:
@@ -72,11 +119,14 @@ module.exports = {
           }`;
 
         case MoveType.JACK:
-          return `${player} stole ${opponent}'s ${targetCardName} with the ${playedCardName}.`;
+          return `${player} stole ${nameOf(getStealVictim())}'s ${targetCardName} with the ${playedCardName}.`;
+
+        case MoveType.JOKER:
+          return `${player} stole ${nameOf(getStealVictim())}'s ${targetCardName} with the ${playedCardName}.`;
 
         case MoveType.ONE_OFF: {
-          let log = `${player} played the ${playedCardName} as a one-off to 
-        ${gameText.moves.effects[playedCardObj.rank]}`;
+          const effect = gameText.moves.effects[playedCardObj.rank];
+          let log = `${player} played the ${playedCardName} as a one-off to ${effect}`;
           if (targetCardName) {
             log += `, targeting the ${targetCardName}.`;
           } else {
@@ -86,7 +136,10 @@ module.exports = {
         }
 
         case MoveType.COUNTER:
-          return `${player} played the ${playedCardName} to counter ${opponent}'s ${targetCardName}.`;
+          return `${player} played the ${playedCardName} to counter ${nameOf(getCounterVictim())}'s ${targetCardName}.`;
+
+        case MoveType.DECLINE_COUNTER:
+          return `${player} declined to counter.`;
 
         case MoveType.FIZZLE:
           return `The ${getFullCardName(
@@ -100,34 +153,36 @@ module.exports = {
             case 2:
               return `The ${resolvedCardName} resolves; the ${targetCardName} is scrapped.`;
             case 3:
-              return `The ${resolvedCardName} one-off resolves; ${opponent} will draw one card of their choice from the Scrap pile.`;
+              return `The ${resolvedCardName} one-off resolves; ${nameOf(turnPNum)} will draw one card of their choice from the Scrap pile.`;
             case 4: {
+              // In legacy rows the four's victim always resolved it
+              const victim = nameOf(getFourVictim(row.playedBy));
               // The four awaits its victim's reveal, or its player's choice from a revealed hand of three
               if (row.phase === GamePhase.RESOLVING_FOUR_REVEAL) {
-                return `The ${resolvedCardName} one-off resolves; ${player} must reveal three cards from their hand.`;
+                return `The ${resolvedCardName} one-off resolves; ${victim} must reveal three cards from their hand.`;
               }
               if (row.phase === GamePhase.RESOLVING_FOUR_DISCARD) {
-                return `The ${resolvedCardName} one-off resolves, revealing ${player}'s whole hand: ${listCardNames(
+                return `The ${resolvedCardName} one-off resolves, revealing ${victim}'s whole hand: ${listCardNames(
                   row.fourRevealedCards,
                 )}.`;
               }
               // Legacy rows (rules < 3.0.0) always entered the RESOLVING_FOUR phase and deferred the
               // discard to a separate resolveFour move, so the cards are named on that row instead
               if (row.phase === GamePhase.RESOLVING_FOUR) {
-                return `The ${resolvedCardName} one-off resolves; ${player} must discard two cards.`;
+                return `The ${resolvedCardName} one-off resolves; ${victim} must discard two cards.`;
               }
               if (!discardedCards?.length) {
-                return `The ${resolvedCardName} one-off resolves; ${player} has no cards to discard.`;
+                return `The ${resolvedCardName} one-off resolves; ${victim} has no cards to discard.`;
               }
               // Rules 3.x discarded two cards at random; from 4.0.0 only a hand too small to choose
               // from is discarded on resolution, and it is discarded whole
               const discardedAtRandom = parseInt(game.rulesVersion, 10) === 3;
               return `The ${resolvedCardName} one-off resolves, discarding ${listCardNames(discardedCards)}${
                 discardedAtRandom ? ' at random' : ''
-              } from ${player}'s hand.`;
+              } from ${victim}'s hand.`;
             }
             case 5:
-              return `The ${resolvedCardName} one-off resolves; ${opponent} must discard 1 card, and will draw up to 3.`;
+              return `The ${resolvedCardName} one-off resolves; ${nameOf(turnPNum)} must discard 1 card, and will draw up to 3.`;
             case 6:
               return `The ${resolvedCardName} one-off resolves; all Royals and Glasses are scrapped.`;
 
@@ -158,7 +213,7 @@ module.exports = {
           return `${player} revealed ${listCardNames(row.fourRevealedCards)}.`;
 
         case MoveType.DISCARD_FOUR:
-          return `${player} chose ${listCardNames(discardedCards)} for ${opponent} to discard.`;
+          return `${player} chose ${listCardNames(discardedCards)} for ${nameOf(getFourVictim(null))} to discard.`;
 
         case MoveType.DISCARD_TO_HAND_LIMIT: {
           const names = discardedCards.map(getFullCardName);
@@ -186,7 +241,7 @@ module.exports = {
           return `${player} played the ${playedCardName} from the top of the deck for points.`;
 
         case MoveType.SEVEN_SCUTTLE:
-          return `${player} scuttled ${opponent}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
+          return `${player} scuttled ${nameOf(getScuttleVictim())}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
 
         case MoveType.SEVEN_FACE_CARD:
           return `${player} played the ${playedCardName} from the top of the deck${
@@ -195,9 +250,12 @@ module.exports = {
 
         case MoveType.SEVEN_JACK:
           if (!targetCard) {
-            return `${player} scrapped ${playedCardName}, since there are no point cards to steal on ${opponent}'s field.`;
+            return `${player} scrapped ${playedCardName}, since there are no point cards to steal on ${nameOf(null)}'s field.`;
           }
-          return `${player} stole ${opponent}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
+          return `${player} stole ${nameOf(getStealVictim())}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
+
+        case MoveType.SEVEN_JOKER:
+          return `${player} stole ${nameOf(getStealVictim())}'s ${targetCardName} with the ${playedCardName} from the top of the deck.`;
 
         case MoveType.SEVEN_DISCARD:
           return `${player} discarded the ${playedCardName} since neither of the top two cards could be played.`;
@@ -220,10 +278,10 @@ module.exports = {
           return `${player} requested a stalemate`;
 
         case MoveType.STALEMATE_ACCEPT:
-          return `${player} accepted ${opponent}'s offer for a stalemate`;
+          return `${player} accepted ${nameOf(getStalemateRequester())}'s offer for a stalemate`;
 
         case MoveType.STALEMATE_REJECT:
-          return `${player} rejected ${opponent}'s offer for a stalemate`;
+          return `${player} rejected ${nameOf(getStalemateRequester())}'s offer for a stalemate`;
 
         case MoveType.LOADFIXTURE:
           return `${player} set the game into a custom state of their choosing`;

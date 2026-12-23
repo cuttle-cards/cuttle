@@ -1,5 +1,7 @@
 const GamePhase = require('../../../../../utils/GamePhase.json');
+const TargetType = require('../../../../../utils/TargetType.json');
 const BadRequestError = require('../../../../errors/badRequestError');
+const { whoseTurn } = require('../../../../../utils/variants');
 
 module.exports = {
   friendlyName: 'Validate request to scuttle',
@@ -15,7 +17,7 @@ module.exports = {
     /**
      * @param { Object } requestedMove - Object describing the request to scuttle
      * @param { String } requestedMove.cardId - Card Played for scuttle
-     * @param { String } requestedMove.targetId - Card Targeted for scuttle
+     * @param { String } requestedMove.targetId - Card Targeted for scuttle, in any opponent's points
      * @param { MoveType.SCUTTLE } requestedMove.moveType - Specifies that this a scuttle
      */
     requestedMove: {
@@ -32,18 +34,23 @@ module.exports = {
       type: 'ref',
       description: 'List of packed gameStateRows for this game\'s prior states',
       required: true,
-    }
+    },
+    ruleSet: {
+      type: 'ref',
+      description: 'Rule set the game is played under, resolved from the game (see resolveRuleSet)',
+      required: true,
+    },
   },
   sync: true,
   fn: ({ requestedMove, currentState, playedBy }, exits) => {
     try {
-      const player = playedBy ? currentState.p1 : currentState.p0;
-      const opponent = playedBy ? currentState.p0 : currentState.p1;
+      const player = currentState.players[playedBy];
 
       const playedCard = player.hand.find(({ id }) => id === requestedMove.cardId);
-      const targetCard = opponent.points.find(({ id }) => id === requestedMove.targetId);
+      const target = sails.helpers.gameStates.locateTarget(currentState, playedBy, requestedMove.targetId);
+      const targetCard = target?.targetType === TargetType.point ? target.card : null;
 
-      if (currentState.turn % 2 !== playedBy) {
+      if (whoseTurn(currentState) !== playedBy) {
         throw new BadRequestError('game.snackbar.global.notYourTurn');
       }
 

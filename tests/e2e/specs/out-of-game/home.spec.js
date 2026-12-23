@@ -4,6 +4,8 @@ import { myUser, opponentOne, opponentTwo, playerOne, playerTwo } from '../../fi
 import { SnackBarError } from '../../fixtures/snackbarError';
 import GameStatus from '../../../../utils/GameStatus.json';
 import dayjs from 'dayjs';
+import { LS_ANNOUNCEMENT, LS_EMAIL_PROMPT_DISMISSED } from '../../../../utils/local-storage-utils';
+import { announcementData } from '../../../../src/routes/home/components/announcementDialog/data/announcementData';
 import utc from 'dayjs/plugin/utc';
 dayjs.extend(utc);
 
@@ -426,6 +428,15 @@ describe('Home - Game List', () => {
   });
 
   describe('Spectating games', () => {
+    it('Switches tabs when navigating between / and /spectate-list', () => {
+      cy.get('[data-cy=text-if-no-game]').should('be.visible');
+      cy.vueRoute('/spectate-list');
+      cy.get('[data-cy=no-spectate-game-text]').should('be.visible');
+      cy.vueRoute('/');
+      cy.location('pathname').should('eq', '/');
+      cy.get('[data-cy=text-if-no-game]').should('be.visible');
+    });
+
     it('Spectates a game', () => {
       cy.createGamePlayer({ gameName: 'Test Game', isRanked: false }).then(({ gameId }) => {
         // Test that JOIN button starts enabled
@@ -804,6 +815,64 @@ describe('Home - Create Game', () => {
       });
   });
 
+  it('Defaults to 1v1 and turns ranked off and back on with the player count', () => {
+    cy.clearLocalStorage();
+    cy.get('[data-cy=create-game-btn]').click();
+    cy.get('[data-cy=create-game-dialog]').should('be.visible');
+
+    cy.get('[data-cy=player-count-2] input').should('be.checked');
+    cy.get('[data-cy=player-count-3] input').should('not.be.checked');
+    cy.get('[data-cy=create-game-ranked-switch] input').should('not.be.disabled');
+    cy.get('[data-cy=create-game-ranked-switch]').should('not.contain', 'Only 1v1 matches can be ranked');
+
+    cy.toggleInput('[data-cy=create-game-ranked-switch]');
+
+    // Choosing three players turns ranked off, disables it, and says why
+    cy.get('[data-cy=player-count-3] input').click({ force: true });
+    cy.get('[data-cy=create-game-ranked-switch] input').should('be.disabled')
+      .and('not.be.checked');
+    cy.get('[data-cy=create-game-ranked-switch]').should('contain', 'Only 1v1 matches can be ranked');
+
+    // Back to 1v1 re-enables ranked, still off
+    cy.get('[data-cy=player-count-2] input').click({ force: true });
+    cy.get('[data-cy=create-game-ranked-switch] input').should('not.be.disabled')
+      .and('not.be.checked');
+    cy.get('[data-cy=create-game-ranked-switch]').should('not.contain', 'Only 1v1 matches can be ranked');
+
+    // The saved preference is the player's last flip, not the forced off
+    cy.reload();
+    cy.get('[data-cy=create-game-btn]').click();
+    cy.get('[data-cy=create-game-ranked-switch] input').should('be.checked');
+  });
+
+  it('Creates a new three-player game', () => {
+    cy.get('[data-cy=create-game-btn]').click();
+    cy.get('[data-cy=create-game-dialog]')
+      .should('be.visible')
+      .find('[data-cy=game-name-input]')
+      .should('be.visible')
+      .type('cutthroat game');
+    cy.get('[data-cy=player-count-3] input').click({ force: true });
+    cy.get('[data-cy=submit-create-game]').click();
+
+    cy.location('pathname').should('contain', '/lobby');
+    cy.get('[data-cy=lobby-cutthroat]').should('be.visible');
+
+    cy.vueRoute('/');
+
+    cy.get('[data-cy=game-list-item]')
+      .should('have.length', 1)
+      .should('include.text', 'cutthroat game')
+      .should('include.text', '1 / 3 players');
+    cy.window()
+      .its('cuttle.gameListStore.openGames')
+      .then((games) => {
+        expect(games.length).to.eq(1, 'Expect exactly 1 game in store');
+        expect(games[0].ruleSet.playerCount).to.eq(3, 'Expect a three-player game');
+        expect(games[0].isRanked).to.eq(false, 'Expect game to be casual');
+      });
+  });
+
   it('Limits the length of the game name for new ranked game', () => {
     cy.get('[data-cy=create-game-btn]').click();
     cy.get('[data-cy=create-game-dialog]')
@@ -880,6 +949,205 @@ describe('Home - Create Game', () => {
 
       // The game should go away after the ready
       cy.get('[data-cy=game-list-item]').should('have.length', 0);
+    });
+  });
+});
+
+describe('Email Preference Dialog', () => {
+  beforeEach(() => {
+    cy.wipeDatabase();
+    cy.visit('/');
+    // Undo the global pre-load seed (support/index.js) so the email prompt can appear.
+    // cy.vueRoute is SPA nav (no reload), so removing the flag here sticks until the dialog mounts
+    cy.window().then((win) => win.localStorage.removeItem(LS_EMAIL_PROMPT_DISMISSED));
+    cy.signupPlayer(myUser);
+  });
+
+  it('Explains the email prompt and stays dismissed after No Thanks', () => {
+    cy.vueRoute('/');
+    cy.get('[data-cy=email-preference-dialog]').should('be.visible');
+    cy.get('[data-cy=email-preference-explanation]').should('contain', 'forgotten password');
+
+    cy.get('[data-cy=email-preference-dismiss]').click();
+    cy.get('[data-cy=email-preference-dialog]').should('not.exist');
+    cy.window().then((win) => {
+      expect(win.localStorage.getItem(LS_EMAIL_PROMPT_DISMISSED)).to.eq('true');
+    });
+
+    cy.vueRoute('/rules');
+    cy.vueRoute('/');
+    cy.contains('h1', 'Game Finder');
+    cy.get('[data-cy=email-preference-dialog]').should('not.exist');
+  });
+
+  it('Sends a code and verifies the email', () => {
+    cy.intercept('POST', '/api/user/email/request-code', { statusCode: 200, body: {} }).as('requestCode');
+    cy.intercept('POST', '/api/user/email/verify', {
+      statusCode: 200,
+      body: { email: 'me@example.com', promotional: true },
+    }).as('verify');
+    cy.vueRoute('/');
+
+    cy.get('[data-cy=email-preference-send-code]').should('be.disabled');
+    cy.get('[data-cy=email-preference-input] input').type('Me@Example.com');
+    cy.get('[data-cy=email-preference-promotional] input').check();
+    cy.get('[data-cy=email-preference-send-code]').click();
+    cy.wait('@requestCode').its('request.body')
+      .should('deep.equal', { email: 'Me@Example.com', promotional: true });
+
+    cy.get('[data-cy=email-preference-verify]').should('be.disabled');
+    cy.get('[data-cy=email-preference-resend]').should('be.disabled');
+    cy.get('[data-cy=email-preference-code] input').filter(':visible')
+      .each(($input, i) => {
+        cy.wrap($input).type(`${i + 1}`);
+      });
+    cy.get('[data-cy=email-preference-verify]').click();
+    cy.wait('@verify').its('request.body')
+      .should('deep.equal', { code: '123456' });
+
+    cy.get('[data-cy=email-preference-dialog]').should('not.exist');
+    assertSnackbar('Your email has been saved', 'success');
+  });
+
+  it('Locks the form while sending and shows the address the code went to', () => {
+    cy.intercept('POST', '/api/user/email/request-code', { statusCode: 200, body: {}, delay: 1000 })
+      .as('requestCode');
+    cy.vueRoute('/');
+
+    cy.get('[data-cy=email-preference-input] input').type('sent@example.com');
+    cy.get('[data-cy=email-preference-send-code]').click();
+    cy.get('[data-cy=email-preference-input] input').should('be.disabled');
+    cy.get('[data-cy=email-preference-promotional] input').should('be.disabled');
+    cy.wait('@requestCode');
+
+    cy.get('[data-cy=email-preference-dialog]').should('contain', 'sent@example.com');
+  });
+
+  it('Keeps Send Code disabled during the cooldown after going back', () => {
+    cy.intercept('POST', '/api/user/email/request-code', { statusCode: 200, body: { retryAfter: 120 } });
+    cy.vueRoute('/');
+
+    cy.get('[data-cy=email-preference-input] input').type('typo@example.com');
+    cy.get('[data-cy=email-preference-send-code]').click();
+    cy.get('[data-cy=email-preference-resend]').should('be.disabled')
+      .and('contain', '1:5');
+
+    // Going back to fix the address shows the same countdown on Send Code
+    cy.get('[data-cy=email-preference-back]').click();
+    cy.get('[data-cy=email-preference-send-code]').should('be.disabled')
+      .and('contain', '1:5');
+  });
+
+  it('Shows an error when the email is already in use', () => {
+    // A taken address only fails at verify, so requesting the code can't reveal it
+    cy.intercept('POST', '/api/user/email/request-code', { statusCode: 200, body: {} });
+    cy.intercept('POST', '/api/user/email/verify', {
+      statusCode: 409,
+      body: { message: 'emailPreference.error.emailTaken' },
+    });
+    cy.vueRoute('/');
+
+    cy.get('[data-cy=email-preference-input] input').type('taken@example.com');
+    cy.get('[data-cy=email-preference-send-code]').click();
+    cy.get('[data-cy=email-preference-code] input').filter(':visible')
+      .each(($input, i) => {
+        cy.wrap($input).type(`${i + 1}`);
+      });
+    cy.get('[data-cy=email-preference-verify]').click();
+    cy.get('[data-cy=email-preference-error]').should('contain', 'This email is already in use');
+  });
+
+  it('Waits for the announcement to close before prompting on reload', () => {
+    cy.vueRoute('/');
+    cy.get('[data-cy=email-preference-dialog]').should('be.visible');
+
+    // Freeze only Date (timers stay real) inside the announcement's window, so the announcement
+    // shows on reload even after it has ended in real time
+    const insideAnnouncement = announcementData.startTime
+      ? dayjs(announcementData.startTime).add(1, 'minute')
+      : dayjs();
+    cy.clock(insideAnnouncement.valueOf(), [ 'Date' ]);
+
+    // Reload with neither dialog dismissed. Runs after the global seed in support/index.js
+    cy.on('window:before:load', (win) => {
+      win.localStorage.removeItem(LS_ANNOUNCEMENT);
+      win.localStorage.removeItem(LS_EMAIL_PROMPT_DISMISSED);
+    });
+    cy.intercept('GET', '/api/user/status').as('status');
+    cy.reload();
+    cy.wait('@status');
+
+    cy.get('[data-cy=announcement-dialog]').should('be.visible');
+    cy.get('[data-cy=email-preference-dialog]').should('not.exist');
+
+    cy.get('[data-cy=announcement-dialog-close]').click();
+    cy.get('[data-cy=email-preference-dialog]').should('be.visible');
+  });
+});
+
+describe('Home - Three-player games', () => {
+  it('Marks a three-player lobby and lets a third player join', () => {
+    setup();
+    cy.signupOpponent(playerOne);
+    cy.createGameOpponent('Cutthroat Game', false, 3).then(({ gameId }) => {
+      cy.subscribeOpponent(gameId);
+      cy.contains('[data-cy=game-list-item]', 'Cutthroat Game').should('contain', '1 / 3 players');
+      cy.get('[data-cy=game-list-item-cutthroat]').should('exist');
+
+      // A two-player game would be full now; this one still has a seat
+      cy.signupOpponent(playerTwo);
+      cy.subscribeOpponent(gameId);
+      cy.contains('[data-cy=game-list-item]', 'Cutthroat Game').should('contain', '2 / 3 players');
+      cy.get(`[data-cy-join-game=${gameId}]`).should('not.be.disabled')
+        .click();
+      cy.location('pathname').should('contain', `/lobby/${gameId}`);
+    });
+  });
+
+  it('Leaves two-player games unmarked', () => {
+    setup();
+    cy.createGamePlayer({ gameName: 'Two Player Game', isRanked: false });
+    cy.contains('[data-cy=game-list-item]', 'Two Player Game').should('contain', '0 / 2 players');
+    cy.get('[data-cy=game-list-item-cutthroat]').should('not.exist');
+  });
+
+  it('Lists a three-player game for its third player, with both opponents', () => {
+    cy.setupThreePlayerGame(2);
+    cy.get('@gameId').then((gameId) => {
+      cy.vueRoute('/');
+      cy.get('[data-cy=current-game-list-item]').should('have.length', 1);
+      cy.get('[data-cy=current-game-list-item-cutthroat]').should('exist');
+      cy.get('[data-cy=current-game-list-item-opponent]')
+        .should('contain', playerOne.username)
+        .and('contain', playerTwo.username);
+      cy.get(`[data-cy-continue-game=${gameId}]`).click();
+      cy.url().should('include', `/game/${gameId}`);
+    });
+  });
+
+  it('Marks a three-player game in the spectate list, live and after a reload', () => {
+    setup();
+    cy.get('[data-cy-game-list-selector=spectate]').click();
+    cy.signupOpponent(playerOne);
+    cy.createGameOpponent('Cutthroat Game', false, 3).then(({ gameId }) => {
+      [ playerOne, playerTwo, opponentOne ].forEach((user, seat) => {
+        if (seat > 0) {
+          cy.signupOpponent(user);
+        }
+        cy.subscribeOpponent(gameId);
+        cy.readyOpponent(gameId);
+      });
+
+      // Moved over from the open games when the last player readied
+      cy.get(`[data-cy-spectate-game=${gameId}]`).should('not.be.disabled');
+      cy.get('[data-cy=game-list-item-cutthroat]').should('exist');
+
+      // Loaded from the API
+      cy.visit('/');
+      cy.get('[data-cy-game-list-selector=spectate]').click();
+      cy.get('[data-cy=game-list-item-cutthroat]').should('exist');
+      cy.get(`[data-cy-spectate-game=${gameId}]`).click();
+      cy.url().should('include', `/spectate/${gameId}`);
     });
   });
 });

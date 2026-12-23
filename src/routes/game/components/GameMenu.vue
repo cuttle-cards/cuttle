@@ -19,12 +19,12 @@
           <v-list-item data-cy="rules-open" prepend-icon="mdi-information" @click="shownDialog = 'rules'">
             {{ t('game.menus.gameMenu.rules') }}
           </v-list-item>
-          <!-- Stop Spectating -->
+          <!-- Go Home: spectators, and players in variants that disallow concede (cutthroat) -->
           <v-list-item
-            v-if="isSpectating"
-            data-cy="stop-spectating"
+            v-if="isSpectating || !canConcede"
+            :data-cy="isSpectating ? 'stop-spectating' : 'go-home'"
             prepend-icon="mdi-home"
-            @click.stop="stopSpectate"
+            @click.stop="goHome"
           >
             {{ t('game.menus.gameMenu.home') }}
           </v-list-item>
@@ -37,7 +37,12 @@
             >
               {{ t('game.menus.gameMenu.concede') }}
             </v-list-item>
-            <v-list-item data-cy="stalemate-initiate" prepend-icon="mdi-handshake" @click="shownDialog = 'stalemate'">
+            <v-list-item
+              v-if="canRequestStalemate"
+              data-cy="stalemate-initiate"
+              prepend-icon="mdi-handshake"
+              @click="shownDialog = 'stalemate'"
+            >
               {{ t('game.menus.gameMenu.stalemate') }}
             </v-list-item>
           </template>
@@ -106,6 +111,7 @@ import BaseDialog from '@/components/BaseDialog.vue';
 import RulesDialog from '@/routes/game/components/dialogs/components/RulesDialog.vue';
 import TheLanguageSelector from '@/components/TheLanguageSelector.vue';
 import BaseMenu from '@/components/BaseMenu.vue';
+import MoveType from '_/utils/MoveType.json';
 export default {
   name: 'GameMenu',
   components: {
@@ -135,6 +141,13 @@ export default {
   },
   computed: {
     ...mapStores(useAuthStore, useGameStore, useGameHistoryStore),
+    // Whether the game's rule set lets a player concede; cutthroat doesn't
+    canConcede() {
+      return !this.gameStore.ruleSet.disallowedMoveTypes.includes(MoveType.CONCEDE);
+    },
+    canRequestStalemate() {
+      return !this.gameStore.ruleSet.disallowedMoveTypes.includes(MoveType.STALEMATE_REQUEST);
+    },
     showEndGameDialog:{
       get() {
         return this.showConcedeDialog || this.showStalemateDialog;
@@ -213,7 +226,15 @@ export default {
         this.$emit('handle-error', 'Could not copy highlight link to clipboard');
       }
     },
-    async stopSpectate() {
+    /**
+     * Spectators leave the game's spectator list first. A player just navigates away: the game
+     * carries on, and they can return to it from the home page's current-games list
+     */
+    async goHome() {
+      if (!this.isSpectating) {
+        this.$router.push('/');
+        return;
+      }
       try {
         this.loading = true;
         await this.gameStore.requestSpectateLeave();
