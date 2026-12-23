@@ -36,7 +36,18 @@
       <span class="player-name">{{ playerUsername }}</span>
     </div>
     <div v-else class="player-indicator" :style="{ padding: playerPadding }">
-      <div class="avatar">
+      <button
+        v-if="inviteClickable"
+        type="button"
+        class="avatar invite-button"
+        data-cy="invite-button"
+        @click="$emit('invite')"
+      >
+        <h3>
+          {{ inviteCopied ? t('lobby.inviteCopied') : message }}
+        </h3>
+      </button>
+      <div v-else class="avatar">
         <h3>
           {{ message }}
         </h3>
@@ -75,7 +86,16 @@ export default {
       type: Boolean,
       default: false,
     },
+    inviteClickable: {
+      type: Boolean,
+      default: false,
+    },
+    inviteCopied: {
+      type: Boolean,
+      default: false,
+    },
   },
+  emits: [ 'invite' ],
   setup() {
     const { t } = useI18n();
     return { t };
@@ -173,6 +193,13 @@ export default {
   border: 4px dashed rgba(var(--v-theme-base-light));
   background-color: rgba(var(--v-theme-base-dark));
   z-index: 1;
+}
+
+.invite-button {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  padding: 0;
 }
 
 .water-container {

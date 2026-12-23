@@ -77,6 +77,7 @@
     "unready": "UNREADY",
     "exit": "EXIT",
     "invite": "Invite",
+    "inviteCopied": "Copied!",
     "rankedChangedAlert": {
       "casual": "Game Mode changed to Casual",
       "ranked": "Game Mode changed to Ranked"
