@@ -45,6 +45,22 @@ jobs:
       label: 'Lint'
       script: 'npm run lint'
 
+  # Type check backend
+  typecheck-backend:
+    uses: ./.github/workflows/run-npm-script.yml
+    needs: draft
+    with:
+      label: 'Type Check: Backend'
+      script: 'npm run typecheck:backend'
+
+  # Type check frontend
+  typecheck-frontend:
+    uses: ./.github/workflows/run-npm-script.yml
+    needs: draft
+    with:
+      label: 'Type Check: Frontend'
+      script: 'npm run typecheck:frontend'
+
   # Run Jest Unit Tests
   test-unit:
     uses: ./.github/workflows/run-npm-script.yml

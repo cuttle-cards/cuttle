@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { describe, it, expect } from 'vitest';
 import jsconfig from '_/jsconfig.json';
+import tsconfigBase from '_/tsconfig.base.json';
 import { aliases, rootDir, srcDir, jsconfigPaths } from '_/utils/path-aliases.js';
 
 describe('path-aliases', () => {
@@ -17,8 +18,9 @@ describe('path-aliases', () => {
     expect(aliases['@']).toBe(srcDir);
   });
 
-  it('should match jsconfig.json compilerOptions.paths', () => {
+  it('should match jsconfig.json and tsconfig.base.json compilerOptions.paths', () => {
     expect(jsconfig.compilerOptions.paths).toEqual(jsconfigPaths);
+    expect(tsconfigBase.compilerOptions.paths).toEqual(jsconfigPaths);
     expect(jsconfig.compilerOptions.paths).toEqual({
       '_/*': [ './*' ],
       '@/*': [ './src/*' ],

@@ -59,7 +59,7 @@ const props = defineProps({
 const emit = defineEmits([ 'resolveThree' ]);
 const { t } = useI18n();
 
-// eslint-disable-next-line no-unused-vars -- Preserve the existing inactive state.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const choseToCounter = ref(false);
 const {
   selectedIds,
