@@ -174,15 +174,17 @@ const opponentCount = computed(() => gameStore.opponents.length);
 
 // Methods
 
+let inviteCopiedTimeout;
 async function copyInviteLink() {
   try {
     await navigator.clipboard.writeText(window.location.href);
     inviteCopied.value = true;
-    setTimeout(() => {
+    clearTimeout(inviteCopiedTimeout);
+    inviteCopiedTimeout = setTimeout(() => {
       inviteCopied.value = false;
     }, 2000);
   } catch (err) {
-    snackbarStore.alert('Could not copy invite link to clipboard');
+    snackbarStore.alert(t('lobby.inviteCopyFailed'));
   }
 }
 

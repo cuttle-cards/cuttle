@@ -78,6 +78,7 @@
     "exit": "EXIT",
     "invite": "Invite",
     "inviteCopied": "Copied!",
+    "inviteCopyFailed": "Could not copy invite link to clipboard",
     "rankedChangedAlert": {
       "casual": "Game Mode changed to Casual",
       "ranked": "Game Mode changed to Ranked"
