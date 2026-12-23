@@ -264,11 +264,12 @@
         "disabled": "Du kannst nur kleinere Punktkarten abwerfen",
         "disabledNoPoints": "Dein Gegner hat keine Punktkarten zum Abwerfen"
       },
+      "fourMoveDescription": "Dein Gegner deckt drei Karten aus seiner Hand auf, und du wählst zwei, die er abwerfen muss",
       "effects": {
         "1": "Alle Punktkarten abwerfen",
         "2": "Ziel-König oder Gläser Acht abwerfen",
         "3": "Wähle 1 Karte, die keine 3 ist, aus dem Abwurfstapel und nimm sie auf die Hand",
-        "4": "Dein Gegner deckt drei Karten aus seiner Hand auf, und du wählst zwei, die er abwerfen muss",
+        "4": "Der Zielspieler deckt drei Handkarten auf. Wer die Vier gespielt hat, wählt zwei davon aus, die der Zielspieler abwerfen muss",
         "5": "Werfe 1 Karte ab und ziehe bis zu 3 Karten",
         "6": "Alle Könige und Gläser Acht abwerfen",
         "7": "Spiele eine der obersten zwei Karten des Decks und lege die andere zurück (beide sind aufgedeckt)",

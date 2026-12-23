@@ -164,7 +164,9 @@ export default {
       return {
         displayName: 'One-Off',
         eventName: 'oneOff',
-        moveDescription: this.t(`game.moves.effects[${this.selectedCard.rank}]`) ,
+        moveDescription: this.selectedCard.rank === 4
+          ? this.t('game.moves.fourMoveDescription')
+          : this.t(`game.moves.effects[${this.selectedCard.rank}]`),
         disabled: oneOffDisabled,
         disabledExplanation: oneOffDisabledExplanation,
       };

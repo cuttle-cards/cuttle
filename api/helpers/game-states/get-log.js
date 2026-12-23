@@ -126,7 +126,8 @@ module.exports = {
 
         case MoveType.ONE_OFF: {
           const effect = gameText.moves.effects[playedCardObj.rank];
-          let log = `${player} played the ${playedCardName} as a one-off to ${effect}`;
+          const separator = playedCardObj.rank === 4 ? '. ' : ' to ';
+          let log = `${player} played the ${playedCardName} as a one-off${separator}${effect}`;
           if (targetCardName) {
             log += `, targeting the ${targetCardName}.`;
           } else {
@@ -265,7 +266,8 @@ module.exports = {
           if (targetCardName) {
             return `${player} played the ${playedCardName} from the top of the deck as a one-off to ${effect}, targeting the ${targetCardName}.`;
           }
-          return `${player} played the ${playedCardName} from the top of the deck as a one-off to ${effect}.`;
+          const separator = playedCardObj.rank === 4 ? '. ' : ' to ';
+          return `${player} played the ${playedCardName} from the top of the deck as a one-off${separator}${effect}.`;
         }
 
         case MoveType.PASS:
