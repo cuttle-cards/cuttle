@@ -334,7 +334,6 @@
       "theirTurn": "Am Zug",
       "hand": "Hand",
       "royals": "Royals",
-      "noneYet": "Noch keine",
       "ofGoal": "/ {goal} Punkte",
       "showHistory": "Spielverlauf anzeigen",
       "fourTarget": "Deine Vier gegen {username} spielen",

@@ -70,7 +70,42 @@ const noPoints = {
   p2FaceCards: [],
 };
 
-function assertStrip(index, { pNum, username, color }) {
+// Every area of every seat is empty
+const emptyBoard = {
+  p0Hand: [],
+  p0Points: [],
+  p0FaceCards: [],
+  p1Hand: [],
+  p1Points: [],
+  p1FaceCards: [],
+  p2Hand: [],
+  p2Points: [],
+  p2FaceCards: [],
+};
+
+// Every area of every seat holds one card
+const oneCardEach = {
+  p0Hand: [ Card.ACE_OF_CLUBS ],
+  p0Points: [ Card.TWO_OF_CLUBS ],
+  p0FaceCards: [ Card.KING_OF_CLUBS ],
+  p1Hand: [ Card.ACE_OF_HEARTS ],
+  p1Points: [ Card.TWO_OF_HEARTS ],
+  p1FaceCards: [ Card.KING_OF_HEARTS ],
+  p2Hand: [ Card.ACE_OF_SPADES ],
+  p2Points: [ Card.TWO_OF_SPADES ],
+  p2FaceCards: [ Card.KING_OF_SPADES ],
+};
+
+const SEATS = [ '[data-opponent-seat=1]', '[data-opponent-seat=2]', '#player-panel' ];
+
+// The names on a seat's empty slots, in the order they're laid out
+function assertEmptySlots(seat, names) {
+  cy.get(`${seat} [data-cy=empty-card-slot]`).should(($slots) => {
+    expect([ ...$slots ].map((slot) => slot.textContent.trim().toLowerCase()), seat).to.deep.eq(names);
+  });
+}
+
+function assertStrip(index,{ pNum, username, color }) {
   cy.get('[data-opponent-seat]')
     .eq(index)
     .should('have.attr', 'data-opponent-seat', `${pNum}`)
@@ -280,6 +315,38 @@ describe('Three-player board', () => {
     cy.get('[data-opponent-seat=1] [data-opponent-face-card]').should('have.length', 3);
     cy.get('[data-opponent-seat=1] .strip-field').should(($field) => {
       expect($field[0].scrollWidth, 'field width').to.be.at.most($field[0].clientWidth);
+    });
+  });
+
+  [
+    [ 'desktop', 1440, 900 ],
+    [ 'phone', 390, 844 ],
+    [ 'small phone', 375, 667 ],
+  ].forEach(([ name, width, height ]) => {
+    it(`Holds each empty area's place with a slot on a ${name} screen, so its first card moves nothing`, () => {
+      cy.viewport(width, height);
+      cy.setupThreePlayerGame(0);
+      cy.loadGameFixture(0, emptyBoard);
+
+      // Only phones leave the opponents' areas and your field unlabelled; your hand never has a label
+      const isPhone = width < 600;
+      const field = isPhone ? [ 'points', 'royals' ] : [ '', '' ];
+      assertEmptySlots(SEATS[0], [ isPhone ? 'hand' : '', ...field ]);
+      assertEmptySlots(SEATS[1], [ isPhone ? 'hand' : '', ...field ]);
+      assertEmptySlots(SEATS[2], [ ...field, 'hand' ]);
+      assertBoardFits();
+
+      cy.get(SEATS.join(',')).should('have.length', 3)
+        .then(($seats) => {
+          const emptyHeights = [ ...$seats ].map((seat) => seat.getBoundingClientRect().height);
+          cy.loadGameFixture(0, oneCardEach);
+          cy.get('[data-cy=empty-card-slot]').should('not.exist');
+          cy.get(SEATS.join(',')).should(($filledSeats) => {
+            [ ...$filledSeats ].forEach((seat, index) => {
+              expect(seat.getBoundingClientRect().height, 'seat height').to.be.closeTo(emptyHeights[index], 1);
+            });
+          });
+        });
     });
   });
 
