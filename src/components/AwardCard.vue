@@ -13,7 +13,7 @@
   </v-card>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useTheme } from 'vuetify';
 
@@ -21,20 +21,13 @@ defineOptions({
   name: 'AwardCard',
 });
 
-const props = defineProps({
-  username: {
-    type: String,
-    default: '',
-  },
-  place: {
-    type: Number,
-    required: true,
-  },
-  variant: {
-    type: String,
-    default: 'dark',
-    validator: (val) => [ 'light', 'dark' ].includes(val),
-  },
+const props = withDefaults(defineProps<{
+  username?: string;
+  place: number;
+  variant?: 'light' | 'dark';
+}>(), {
+  username: '',
+  variant: 'dark',
 });
 
 const vuetifyTheme = useTheme();
