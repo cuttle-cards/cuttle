@@ -1,5 +1,5 @@
 <template>
-  <div class="card-area" :class="{ 'is-empty': empty }">
+  <div class="card-area" :class="{ 'is-empty': empty }" data-cy="card-area">
     <Transition name="empty-slot">
       <div v-if="empty" class="empty-card-slot" data-cy="empty-card-slot">
         <span class="slot-label">{{ label }}</span>

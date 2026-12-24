@@ -336,14 +336,19 @@ describe('Three-player board', () => {
       assertEmptySlots(SEATS[2], [ ...field, 'hand' ]);
       assertBoardFits();
 
-      cy.get(SEATS.join(',')).should('have.length', 3)
-        .then(($seats) => {
-          const emptyHeights = [ ...$seats ].map((seat) => seat.getBoundingClientRect().height);
+      // Each area is measured itself, since a taller one beside it hides its change from the seat's height.
+      // Only up and down: on a small phone a slot is wider than its card, to fit its name
+      cy.get('[data-cy=card-area]').should('have.length', 9)
+        .then(($areas) => {
+          const emptyBounds = [ ...$areas ].map((area) => area.getBoundingClientRect());
           cy.loadGameFixture(0, oneCardEach);
           cy.get('[data-cy=empty-card-slot]').should('not.exist');
-          cy.get(SEATS.join(',')).should(($filledSeats) => {
-            [ ...$filledSeats ].forEach((seat, index) => {
-              expect(seat.getBoundingClientRect().height, 'seat height').to.be.closeTo(emptyHeights[index], 1);
+          cy.get('[data-cy=card-area]').should(($filledAreas) => {
+            expect($filledAreas).to.have.length(9);
+            [ ...$filledAreas ].forEach((area, index) => {
+              const { top, height } = area.getBoundingClientRect();
+              expect(height, `area ${index} height`).to.be.closeTo(emptyBounds[index].height, 1);
+              expect(top, `area ${index} top`).to.be.closeTo(emptyBounds[index].top, 1);
             });
           });
         });
