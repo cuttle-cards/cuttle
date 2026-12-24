@@ -41,7 +41,10 @@
             :player-username="seat.username"
             :player-ready="seat.isReady"
             :game-started="gameStarted"
+            invite-clickable
+            :invite-copied="inviteCopied"
             :data-cy="isCutthroat ? `opponent-indicator-${index}` : 'opponent-indicator'"
+            @invite="copyInviteLink"
           />
         </v-col>
       </v-row>
@@ -139,6 +142,7 @@ const snackbarStore = useSnackbarStore();
 // Refs
 const readying = ref(false);
 const gameStarted = ref(false);
+const inviteCopied = ref(false);
 
 // Computed Props
 const gameName = computed(() => gameStore.name);
@@ -168,8 +172,22 @@ const opponentSeats = computed(() => {
 
 const opponentCount = computed(() => gameStore.opponents.length);
 
-
 // Methods
+
+let inviteCopiedTimeout;
+async function copyInviteLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    inviteCopied.value = true;
+    clearTimeout(inviteCopiedTimeout);
+    inviteCopiedTimeout = setTimeout(() => {
+      inviteCopied.value = false;
+    }, 2000);
+  } catch (err) {
+    snackbarStore.alert(t('lobby.inviteCopyFailed'));
+  }
+}
+
 async function ready() {
   readying.value = true;
   try {

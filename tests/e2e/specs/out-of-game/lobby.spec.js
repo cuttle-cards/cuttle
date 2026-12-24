@@ -64,6 +64,18 @@ describe('Lobby - Page Content', () => {
     cy.get('[data-cy=opponent-indicator]').contains('Invite');
   });
 
+  it('Copies the invite link when the Invite placeholder is clicked', function () {
+    cy.window().then((win) => {
+      cy.stub(win.navigator.clipboard, 'writeText').as('writeText');
+    });
+    cy.get('[data-cy=invite-button]').click();
+    cy.get('[data-cy=invite-button]').should('contain', 'Copied!');
+    cy.get('@writeText').should('have.been.calledOnce');
+    cy.get('@writeText').then((stub) => {
+      expect(stub.firstCall.args[0]).to.include(`/lobby/${this.gameSummary.gameId}`);
+    });
+  });
+
   it('Player concedes, goes home, joins new game created by new user, and both are not ready', function () {
     const { gameId } = this.gameSummary;
     // 1. Player hits ready
