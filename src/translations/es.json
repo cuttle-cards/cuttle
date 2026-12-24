@@ -266,7 +266,9 @@
         "disabled": "Solo puedes hundir cartas de menor valor",
         "disabledNoPoints": "Tu rival no tiene cartas de puntos para hundir"
       },
-      "fourMoveDescription": "Tu rival revela tres cartas de su mano y tú eliges dos para que las descarte",
+      "effectsForCaster": {
+        "4": "Tu rival revela tres cartas de su mano y tú eliges dos para que las descarte"
+      },
       "effects": {
         "1": "Descarta todas las cartas de puntos en juego",
         "2": "Descarta la Figura o las Gafas Ocho objetivo",

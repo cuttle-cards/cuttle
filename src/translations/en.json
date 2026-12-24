@@ -266,7 +266,9 @@
         "disabled": "You can only scuttle smaller point cards",
         "disabledNoPoints": "Your opponent has no point cards to scuttle"
       },
-      "fourMoveDescription": "Your opponent reveals three cards from their hand, and you choose two for them to discard",
+      "effectsForCaster": {
+        "4": "Your opponent reveals three cards from their hand, and you choose two for them to discard"
+      },
       "effects": {
         "1": "Scrap all points",
         "2": "Scrap target Royal or Glasses eight",

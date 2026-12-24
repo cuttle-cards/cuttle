@@ -266,7 +266,9 @@
         "disabled": "Du kannst nur kleinere Punktkarten abwerfen",
         "disabledNoPoints": "Dein Gegner hat keine Punktkarten zum Abwerfen"
       },
-      "fourMoveDescription": "Dein Gegner deckt drei Karten aus seiner Hand auf, und du wählst zwei, die er abwerfen muss",
+      "effectsForCaster": {
+        "4": "Dein Gegner deckt drei Karten aus seiner Hand auf, und du wählst zwei, die er abwerfen muss"
+      },
       "effects": {
         "1": "Alle Punktkarten abwerfen",
         "2": "Ziel-König oder Gläser Acht abwerfen",

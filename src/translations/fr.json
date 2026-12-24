@@ -266,7 +266,9 @@
         "disabled": "Vous ne pouvez écarter que des cartes de points plus faibles",
         "disabledNoPoints": "Votre adversaire n'a pas de cartes de points à écarter"
       },
-      "fourMoveDescription": "Votre adversaire révèle trois cartes de sa main, et vous en choisissez deux qu'il doit défausser.",
+      "effectsForCaster": {
+        "4": "Votre adversaire révèle trois cartes de sa main, et vous en choisissez deux qu'il doit défausser."
+      },
       "effects": {
         "1": "Élimine tous les points.",
         "2": "Cible et élimine une figure ou un huit en lunettes.",
