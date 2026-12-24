@@ -2,7 +2,7 @@
   <section
     id="player-panel"
     class="player-panel"
-    :class="[`size-${size}`, { 'my-turn': gameStore.isPlayersTurn }]"
+    :class="[`size-${size}`, { 'is-landscape': landscape, 'my-turn': gameStore.isPlayersTurn }]"
     :style="{ '--seat-color': color }"
   >
     <div class="panel-top">
@@ -195,6 +195,11 @@ const props = defineProps({
   size: {
     type: String,
     default: 'desktop',
+  },
+  // A phone held sideways: your field and hand share a row
+  landscape: {
+    type: Boolean,
+    default: false,
   },
   isSpectating: {
     type: Boolean,
@@ -482,6 +487,38 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
 
   .panel-hand {
     gap: 6px;
+  }
+}
+
+// Your identity line, then your field beside your hand
+.player-panel.is-landscape {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 6px 12px;
+  padding: 6px 12px;
+
+  .panel-top {
+    display: contents;
+  }
+
+  .panel-identity {
+    grid-column: 1 / -1;
+  }
+
+  // A full hand shrinks its cards; keep each no taller than its image
+  .panel-hand {
+    align-items: flex-start;
+  }
+
+  // The targeting prompt takes the hand's place, so it has only the hand's height: its close button
+  // cancels, without the second button below the heading
+  :deep(#player-hand-targeting) {
+    align-items: center;
+    padding: 0 12px;
+
+    [data-cy='cancel-target'] {
+      display: none;
+    }
   }
 }
 </style>

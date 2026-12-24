@@ -167,6 +167,27 @@ function assertBoardFits() {
   });
 }
 
+// Every seat's cards and both piles are drawn at a size you can see
+function assertCardsAreVisible() {
+  [
+    '#player-hand-cards [data-player-hand-card]',
+    '#player-panel [data-player-point-card]',
+    '[data-opponent-seat] .hand-card',
+    '[data-opponent-seat] [data-opponent-point-card]',
+    '[data-opponent-seat] [data-opponent-face-card]',
+    '#deck',
+    '#scrap',
+  ].forEach((selector) => {
+    cy.get(selector).should(($els) => {
+      $els.each((_, el) => {
+        const { width, height } = el.getBoundingClientRect();
+        expect(width, `${selector} width`).to.be.at.least(20);
+        expect(height, `${selector} height`).to.be.at.least(20);
+      });
+    });
+  });
+}
+
 describe('Three-player board', () => {
   [ 0, 1, 2 ].forEach((pNum) => {
     it(`Seats the next player on top and colours the seats from p${pNum}`, () => {
@@ -282,6 +303,9 @@ describe('Three-player board', () => {
     [ 'desktop', 1440, 900 ],
     [ 'phone', 390, 844 ],
     [ 'small phone', 375, 667 ],
+    [ 'landscape phone', 844, 390 ],
+    // An iPhone 14 held sideways in Safari, whose address and tab bars and safe areas take the rest
+    [ 'landscape phone with browser bars', 750, 280 ],
   ].forEach(([ name, width, height ]) => {
     it(`Fits a crowded board on a ${name} screen without scrolling`, () => {
       cy.viewport(width, height);
@@ -289,7 +313,23 @@ describe('Three-player board', () => {
       cy.loadGameFixture(0, crowded);
       cy.get('[data-opponent-seat=1] [data-opponent-face-card]').should('have.length', 3);
       assertBoardFits();
+      assertCardsAreVisible();
     });
+  });
+
+  it('Fits the board while picking a target on a landscape phone', () => {
+    cy.viewport(750, 280);
+    cy.setupThreePlayerGame(0);
+    cy.loadGameFixture(0, crowded);
+    cy.get('[data-player-hand-card=9-2]').click();
+    cy.get('[data-move-choice=scuttle]').click();
+    cy.get('#player-hand-targeting').should('be.visible');
+    cy.get('[data-cy=board-column]').should(([ column ]) => {
+      expect(column.scrollHeight, 'board column height').to.be.at.most(column.clientHeight);
+    });
+    cy.get('[data-cy=cancel-target-mobile]').click();
+    cy.get('#player-hand-targeting').should('not.exist');
+    cy.get('[data-player-hand-card]').should('have.length', 7);
   });
 
   it('Gives up the room kept for points before shrinking an opponent\'s hand on desktop', () => {
