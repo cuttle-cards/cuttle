@@ -24,6 +24,52 @@ describe('Countering One-Offs', () => {
     cy.get('[data-counter-dialog-card=2-2] [data-revealed-icon]').should('not.exist');
   });
 
+  it('Shows the full stack in the counter dialogs, from the target up to the latest two', () => {
+    cy.loadGameFixture(1, {
+      // Opponent is P0
+      p0Hand: [ Card.NINE_OF_CLUBS, Card.TWO_OF_CLUBS, Card.TWO_OF_DIAMONDS ],
+      p0Points: [],
+      p0FaceCards: [],
+      // Player is P1
+      p1Hand: [ Card.TWO_OF_HEARTS, Card.TWO_OF_SPADES ],
+      p1Points: [ Card.TEN_OF_HEARTS ],
+      p1FaceCards: [],
+    });
+
+    // Each card's position in the DOM is its position in the stack, since later cards paint on top
+    const assertStack = (dialogSelector, expectedNames) => {
+      cy.get(`${dialogSelector} [data-cy=counter-stack-cards] img`)
+        .should('have.length', expectedNames.length)
+        .and((images) => {
+          expect([ ...images ].map((image) => image.alt)).to.deep.eq(expectedNames);
+        });
+    };
+
+    const playerCounters = (two) => {
+      cy.get('#counter-dialog [data-cy=counter]').click();
+      cy.get(`[data-counter-dialog-card=${two.rank}-${two.suit}]`).click();
+      cy.get('#waiting-for-opponent-counter-scrim').should('be.visible');
+    };
+
+    cy.playTargetedOneOffOpponent(Card.NINE_OF_CLUBS, Card.TEN_OF_HEARTS);
+    assertStack('#counter-dialog', [ 'Ten of Hearts', 'Nine of Clubs' ]);
+
+    playerCounters(Card.TWO_OF_HEARTS);
+    cy.counterOpponent(Card.TWO_OF_CLUBS);
+    assertStack('#counter-dialog', [ 'Ten of Hearts', 'Nine of Clubs', 'Two of Hearts', 'Two of Clubs' ]);
+
+    playerCounters(Card.TWO_OF_SPADES);
+    cy.counterOpponent(Card.TWO_OF_DIAMONDS);
+    assertStack('#cannot-counter-dialog', [
+      'Ten of Hearts',
+      'Nine of Clubs',
+      'Two of Hearts',
+      'Two of Clubs',
+      'Two of Spades',
+      'Two of Diamonds',
+    ]);
+  });
+
   it('Displays the cannot counter modal and resolves stack when opponent plays a one-off if player has no twos', () => {
     cy.loadGameFixture(1, {
       // Opponent is P0
