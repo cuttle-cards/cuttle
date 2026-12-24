@@ -178,7 +178,7 @@ describe('Four one-off', () => {
     it('Narrates playing a four on one line', () => {
       const log = logFor([ row({ moveType: MoveType.ONE_OFF, playedBy: 0, playedCard: '4C', resolved: null }) ]);
       expect(log).to.deep.eq([
-        'caster played the 4♣️ as a one-off. The targeted player reveals three cards from their hand. ' +
+        'caster played the 4♣️ as a one-off: The targeted player reveals three cards from their hand. ' +
           'Whoever played the Four chooses which two the target discards.',
       ]);
     });

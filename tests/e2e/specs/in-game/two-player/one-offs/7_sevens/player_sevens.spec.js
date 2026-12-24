@@ -630,7 +630,7 @@ describe('Playing SEVENS', () => {
 
       cy.get('[data-cy="history-log"]').should(
         'contain',
-        'played the A♦️ from the top of the deck as a one-off to Scrap all points.',
+        'played the A♦️ from the top of the deck as a one-off: Scrap all points.',
       );
 
       assertGameState(0, {
@@ -740,7 +740,7 @@ describe('Playing SEVENS', () => {
 
       cy.get('[data-cy="history-log"]').should(
         'contain',
-        'played the 2♠️ from the top of the deck as a one-off to Scrap target Royal or Glasses eight, targeting the Q♣️.',
+        'played the 2♠️ from the top of the deck as a one-off: Scrap target Royal or Glasses eight, targeting the Q♣️.',
       );
 
       assertGameState(0, {
