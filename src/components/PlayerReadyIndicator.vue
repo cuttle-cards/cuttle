@@ -36,7 +36,19 @@
       <span class="player-name">{{ playerUsername }}</span>
     </div>
     <div v-else class="player-indicator" :style="{ padding: playerPadding }">
-      <div class="avatar">
+      <button
+        v-if="inviteClickable"
+        v-ripple
+        type="button"
+        class="avatar invite-button"
+        data-cy="invite-button"
+        @click="$emit('invite')"
+      >
+        <h3>
+          {{ inviteCopied ? t('lobby.inviteCopied') : message }}
+        </h3>
+      </button>
+      <div v-else class="avatar">
         <h3>
           {{ message }}
         </h3>
@@ -75,7 +87,16 @@ export default {
       type: Boolean,
       default: false,
     },
+    inviteClickable: {
+      type: Boolean,
+      default: false,
+    },
+    inviteCopied: {
+      type: Boolean,
+      default: false,
+    },
   },
+  emits: [ 'invite' ],
   setup() {
     const { t } = useI18n();
     return { t };
@@ -173,6 +194,33 @@ export default {
   border: 4px dashed rgba(var(--v-theme-base-light));
   background-color: rgba(var(--v-theme-base-dark));
   z-index: 1;
+}
+
+.invite-button {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  overflow: hidden;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.invite-button:hover {
+  background-color: rgba(var(--v-theme-base-light), 0.18);
+  border-color: rgba(var(--v-theme-base-light));
+  transform: scale(1.03);
+}
+
+.invite-button:active {
+  transform: scale(0.98);
+}
+
+.invite-button:focus-visible {
+  outline: 2px solid rgba(var(--v-theme-base-light));
+  outline-offset: 3px;
 }
 
 .water-container {

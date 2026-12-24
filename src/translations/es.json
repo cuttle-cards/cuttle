@@ -77,6 +77,8 @@
     "unready": "NO ESTOY LISTO",
     "exit": "SALIR",
     "invite": "Invitar",
+    "inviteCopied": "¡Copiado!",
+    "inviteCopyFailed": "No se pudo copiar el enlace de invitación",
     "rankedChangedAlert": {
       "casual": "El modo de juego cambió a Amistoso",
       "ranked": "El modo de juego cambió a Competitivo"

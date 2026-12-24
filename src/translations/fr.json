@@ -77,6 +77,8 @@
     "unready": "PAS PRÊT",
     "exit": "SORTIR",
     "invite": "Inviter",
+    "inviteCopied": "Copié !",
+    "inviteCopyFailed": "Impossible de copier le lien d'invitation",
     "rankedChangedAlert": {
       "casual": "Mode de jeu modifié à Classique",
       "ranked": "Mode de jeu modifié à Classée"

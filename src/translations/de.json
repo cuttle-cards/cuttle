@@ -77,6 +77,8 @@
     "unready": "NICHT BEREIT",
     "exit": "VERLASSEN",
     "invite": "Einladen",
+    "inviteCopied": "Kopiert!",
+    "inviteCopyFailed": "Einladungslink konnte nicht kopiert werden",
     "rankedChangedAlert": {
       "casual": "Spielmodus geändert zu Freizeit",
       "ranked": "Spielmodus geändert zu Rangliste"
