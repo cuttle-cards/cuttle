@@ -35,13 +35,14 @@
       :color="backgroundColor"
       :style="`opacity:${opacity}`"
     >
-      <v-card-title class="d-flex justify-space-between pt-4">
+      <v-card-title class="d-flex justify-space-between align-center pt-4">
         <template v-if="title">
-          <h1>
+          <h1 class="text-wrap" :class="{ 'text-h5 font-weight-bold': $vuetify.display.xs }">
             {{ title }}
           </h1>
           <v-btn
             v-if="minimizable"
+            class="flex-shrink-0"
             icon="mdi-window-minimize"
             color="base-light"
             variant="text"

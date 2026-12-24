@@ -8,41 +8,31 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import { Chart as ChartJS, Title, Tooltip, Legend, PointElement, LineElement, CategoryScale, LinearScale } from 'chart.js';
 
 ChartJS.register(Title, Tooltip, Legend, LineElement, PointElement, CategoryScale, LinearScale);
 </script>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useTheme } from 'vuetify';
 import { Line as LineChart } from 'vue-chartjs';
+import type { ChartDataset } from 'chart.js';
 
 defineOptions({
   name: 'BarChart',
 });
 
-const props = defineProps({
-  id: {
-    type: String,
-    required: true,
-  },
-  title: {
-    type: String,
-    default: '',
-  },
-  // Array of string labels for the X axis
-  labels: {
-    type: Array,
-    required: true,
-  },
-  // Array of dataset objects for chartjs
+const props = withDefaults(defineProps<{
+  id: string;
+  title?: string;
+  // Labels for the X axis
+  labels: string[];
   // https://www.chartjs.org/docs/latest/general/data-structures.html#primitive
-  dataSets: {
-    type: Array,
-    required: true,
-  },
+  dataSets: ChartDataset<'line'>[];
+}>(), {
+  title: '',
 });
 
 const vuetifyTheme = useTheme();

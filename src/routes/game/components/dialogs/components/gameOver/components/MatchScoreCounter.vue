@@ -43,43 +43,33 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 
-const props = defineProps({
-  wins: {
-    type: Number,
-    default: 0,
-  },
-  losses: {
-    type: Number,
-    default: 0,
-  },
-  stalemates: {
-    type: Number,
-    default: 0,
-  },
-  latestResult: {
-    type: String,
-    required: true,
-    validator: (val) => [ 'Won', 'Lost', 'Stalemate' ].includes(val),
-  },
-  isRanked: {
-    type: Boolean,
-    required: true,
-  },
-  isSpectating: {
-    type: Boolean,
-    default: false,
-  },
+interface PlayerScore {
+  label: string;
+  wins: number;
+  wonLatestGame: boolean;
+}
+
+const props = withDefaults(defineProps<{
+  wins?: number;
+  losses?: number;
+  stalemates?: number;
+  latestResult: 'Won' | 'Lost' | 'Stalemate';
+  isRanked: boolean;
+  isSpectating?: boolean;
   /**
-   * One score per player, in the first game's seating: { label, wins, wonLatestGame }. Replaces the
-   * W/L scores when given, for games with more than one opponent
+   * One score per player, in the first game's seating. Replaces the W/L scores when given, for
+   * games with more than one opponent
    */
-  playerScores: {
-    type: Array,
-    default: () => [],
-  },
+  playerScores?: PlayerScore[];
+}>(), {
+  wins: 0,
+  losses: 0,
+  stalemates: 0,
+  isSpectating: false,
+  playerScores: () => [],
 });
 
 const winsLabel = computed(() => props.isSpectating ? 'P1' : 'W');
