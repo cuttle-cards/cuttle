@@ -16,8 +16,7 @@
       class="strip-identity"
       :name="opponent.username"
       :color="color"
-      :role="role"
-      :turn-chip="isTheirTurn ? 'theirs' : null"
+      :turn-status="turnStatus"
       :point-total="gameStore.pointTotalOf(opponent.pNum)"
       :points-to-win="gameStore.pointsToWinFor(opponent.pNum)"
       :king-count="kings"
@@ -173,7 +172,7 @@ import GameCard from '@/routes/game/components/GameCard.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
 import { useKnownByMark } from '@/routes/game/composables/useKnownByMark';
-import { kingCount } from '@/routes/game/three-player/seats';
+import { kingCount, turnStatusOf } from '@/routes/game/three-player/seats';
 import { Pile } from '@/routes/game/three-player/seatMoves';
 import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
 import {
@@ -190,10 +189,6 @@ import {
 const props = defineProps({
   opponent: {
     type: Object,
-    required: true,
-  },
-  role: {
-    type: String,
     required: true,
   },
   color: {
@@ -235,7 +230,7 @@ const handHooks = useSeatTransitionHooks(
 const fieldHooks = useSeatTransitionHooks({ enter: Direction.UP, leave: Direction.DOWN });
 
 const isPhone = computed(() => props.size === 'phone');
-const isTheirTurn = computed(() => gameStore.whoseTurn === props.opponent.pNum);
+const turnStatus = computed(() => turnStatusOf(props.opponent.pNum, gameStore.whoseTurn, gameStore.seatCount));
 const kings = computed(() => kingCount(props.opponent));
 // Points keep room for two cards, so the first ones played don't widen the section and shift the strip
 const pointsRoom = computed(() => Math.max(0, 2 - props.opponent.points.length));

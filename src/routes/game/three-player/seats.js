@@ -29,6 +29,27 @@ export function seatRole(pNum, viewerPNum, seatCount) {
   return seatsAfterViewer === 1 ? SeatRole.NEXT : SeatRole.PREV;
 }
 
+/** A seat's place in the turn order. Unlike its SeatRole, this changes every turn */
+export const TurnStatus = Object.freeze({
+  CURRENT: 'current',
+  NEXT: 'next',
+  PREV: 'prev',
+});
+
+/**
+ * @param {number} pNum the seat to describe
+ * @param {number} turnPNum the seat whose turn it is
+ * @param {number} seatCount how many seats the game has
+ * @returns {string} a TurnStatus: whether it is this seat's turn, or it acts next or acted previously
+ */
+export function turnStatusOf(pNum, turnPNum, seatCount) {
+  const seatsAfterTurn = (pNum - turnPNum + seatCount) % seatCount;
+  if (seatsAfterTurn === 0) {
+    return TurnStatus.CURRENT;
+  }
+  return seatsAfterTurn === 1 ? TurnStatus.NEXT : TurnStatus.PREV;
+}
+
 export function seatColor(pNum, viewerPNum, seatCount) {
   return SEAT_COLORS[seatRole(pNum, viewerPNum, seatCount)];
 }
