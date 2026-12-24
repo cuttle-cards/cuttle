@@ -337,7 +337,6 @@
       "theirTurn": "Son tour",
       "hand": "Main",
       "royals": "Figures",
-      "noneYet": "Aucune",
       "ofGoal": "/ {goal} points",
       "showHistory": "Afficher l'historique de la partie",
       "fourTarget": "Jouer votre Quatre contre {username}",

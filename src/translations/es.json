@@ -337,7 +337,6 @@
       "theirTurn": "Su turno",
       "hand": "Mano",
       "royals": "Figuras",
-      "noneYet": "Ninguna aún",
       "ofGoal": "/ {goal} puntos",
       "showHistory": "Mostrar historial de la partida",
       "fourTarget": "Jugar tu Cuatro contra {username}",

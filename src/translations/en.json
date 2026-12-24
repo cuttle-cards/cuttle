@@ -338,7 +338,6 @@
       "theirTurn": "Their turn",
       "hand": "Hand",
       "royals": "Royals",
-      "noneYet": "None yet",
       "ofGoal": "/ {goal} points",
       "showHistory": "Show game history",
       "fourTarget": "Play your Four on {username}",
