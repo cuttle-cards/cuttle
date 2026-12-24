@@ -38,6 +38,7 @@
     <div v-else class="player-indicator" :style="{ padding: playerPadding }">
       <button
         v-if="inviteClickable"
+        v-ripple
         type="button"
         class="avatar invite-button"
         data-cy="invite-button"
@@ -200,6 +201,26 @@ export default {
   color: inherit;
   font: inherit;
   padding: 0;
+  overflow: hidden;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.invite-button:hover {
+  background-color: rgba(var(--v-theme-base-light), 0.18);
+  border-color: rgba(var(--v-theme-base-light));
+  transform: scale(1.03);
+}
+
+.invite-button:active {
+  transform: scale(0.98);
+}
+
+.invite-button:focus-visible {
+  outline: 2px solid rgba(var(--v-theme-base-light));
+  outline-offset: 3px;
 }
 
 .water-container {
