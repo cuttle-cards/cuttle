@@ -11,6 +11,7 @@
   "include": [
     "src/**/*.js",
     "src/**/*.ts",
-    "src/**/*.vue"
+    "src/**/*.vue",
+    "types/window.d.ts"
   ]
 }
