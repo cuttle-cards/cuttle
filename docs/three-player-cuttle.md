@@ -1666,8 +1666,7 @@ don't fit at 390px, but two stacked strips do.
   Deck (130px tall, with its count) and scrap (90px, with its count and View) sit centred on one
   row below the strips. Your panel fills the bottom: identity (your dot, `You`, the turn chip,
   score and goal; the design's line naming whose Glasses see your hand lands with 4a-5),
-  `POINTS` at 70px and `ROYALS`
-  (a dashed "None yet" slot when empty), then your hand centred below at 84px. Next to a 5-card
+  `POINTS` at 70px and `ROYALS`, then your hand centred below at 84px. Next to a 5-card
   hand an opponent strip has room for about five 90px field cards; a bigger field needs smaller
   cards or a second row.
 - **Phone.** One column. The top bar adds a History button, which opens History as a drawer, in
@@ -1679,6 +1678,14 @@ don't fit at 390px, but two stacked strips do.
   your hand size (the `n/limit` badge) beside your score, then your points and Royals, then your
   hand, so it reads like the opponents' header rows. The strips fill 844px with little to spare, so a long field
   scrolls sideways within its strip.
+- **Empty areas (decided).** Every seat's hand, points and Royals each show one dashed, card-sized slot
+  while empty (`CardArea`), fainter on the opponents' strips. The slot keeps the row's height, so a
+  strip or your panel doesn't move when an area's first card arrives or its last one leaves, and an
+  empty hand can't be mistaken for an empty field on phone. It costs no card size, since the card
+  sizes already leave room for every row. The slot names its area where the area has no label: every
+  slot on phone, and your hand at every size. It replaced a "None yet" slot on your Royals alone,
+  which didn't say what was missing and would have been wrong for a hand you had played out. When an
+  opponent's field runs short of width, its empty slots narrow before any card shrinks or it scrolls.
 - **Opponents' hand sizes (decided).** Each opponent strip shows its hand size with the same
   `n/limit` badge as your panel, not `HAND · n` or `n in hand`, in a light variant (base-light
   background, base-dark text) that stands out on the strip's darker panel, and a little slimmer
@@ -1845,9 +1852,8 @@ from the rule set. `GameCard`'s `controlledBy` (`'player' | 'opponent'`) sets wh
 scuttled card's scuttler slides in, so it gives way to the owner with the animations (4a-6);
 marking whose each jack is waits for 4a-7.
 
-**Text.** The board's new strings (the `next`/`prev` and `Their turn` chips, `HAND`, "None yet",
+**Text.** The board's new strings (the `next`/`prev` and `Their turn` chips, `HAND`,
 the History button and the disabled Four's explanation) ship in all five locales.
-One "None yet" string serves the empty Royals slot at every size.
 
 **Acceptance criteria:** the existing suite passes unchanged; three-player e2e specs jack, scuttle,
 Two and Nine a card on each opponent's board, including one protected by a Queen; a Four is

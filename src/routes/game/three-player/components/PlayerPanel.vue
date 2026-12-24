@@ -30,121 +30,124 @@
       <div class="panel-field">
         <div class="panel-section">
           <span v-if="!isPhone" class="panel-label">{{ t('game.score.points') }}</span>
-          <TransitionGroup
-            tag="div"
-            :name="Transitions.SEAT_MOVE"
-            class="card-row"
-            v-bind="fieldHooks"
-          >
-            <div
-              v-for="card in player.points"
-              :key="card.id"
-              class="point-slot"
-              :data-card-id="card.id"
+          <CardArea :empty="player.points.length === 0" :label="isPhone ? t('game.score.points') : ''">
+            <TransitionGroup
+              tag="div"
+              :name="Transitions.SEAT_MOVE"
+              class="card-row"
+              v-bind="fieldHooks"
             >
-              <GameCard
-                :suit="faceDownWhenTopdecked(card).suit"
-                :rank="faceDownWhenTopdecked(card).rank"
-                :data-player-point-card="`${card.rank}-${card.suit}`"
-                :scuttled-by="card.scuttledBy"
-                :scuttled-from="scuttledFrom(card, gameStore.myPNum)"
-                controlled-by="player"
-              />
-              <TransitionGroup
-                tag="div"
-                :name="Transitions.SEAT_MOVE"
-                class="jacks-container"
-                v-bind="fieldHooks"
+              <div
+                v-for="card in player.points"
+                :key="card.id"
+                class="point-slot"
+                :data-card-id="card.id"
               >
                 <GameCard
-                  v-for="jack in card.attachments"
-                  :key="jack.id"
-                  :suit="faceDownWhenTopdecked(jack).suit"
-                  :rank="faceDownWhenTopdecked(jack).rank"
-                  :is-jack="true"
-                  :data-card-id="jack.id"
-                  :data-player-face-card="`${jack.rank}-${jack.suit}`"
+                  :suit="faceDownWhenTopdecked(card).suit"
+                  :rank="faceDownWhenTopdecked(card).rank"
+                  :data-player-point-card="`${card.rank}-${card.suit}`"
+                  :scuttled-by="card.scuttledBy"
+                  :scuttled-from="scuttledFrom(card, gameStore.myPNum)"
+                  controlled-by="player"
                 />
-              </TransitionGroup>
-            </div>
-          </TransitionGroup>
+                <TransitionGroup
+                  tag="div"
+                  :name="Transitions.SEAT_MOVE"
+                  class="jacks-container"
+                  v-bind="fieldHooks"
+                >
+                  <GameCard
+                    v-for="jack in card.attachments"
+                    :key="jack.id"
+                    :suit="faceDownWhenTopdecked(jack).suit"
+                    :rank="faceDownWhenTopdecked(jack).rank"
+                    :is-jack="true"
+                    :data-card-id="jack.id"
+                    :data-player-face-card="`${jack.rank}-${jack.suit}`"
+                  />
+                </TransitionGroup>
+              </div>
+            </TransitionGroup>
+          </CardArea>
         </div>
         <div class="panel-divider" />
         <div class="panel-section">
           <span v-if="!isPhone" class="panel-label">{{ t('game.board.royals') }}</span>
-          <TransitionGroup
-            tag="div"
-            :name="Transitions.SEAT_MOVE"
-            class="card-row"
-            v-bind="fieldHooks"
-          >
-            <div
-              v-for="card in player.faceCards"
-              :key="card.id"
-              class="royal-slot"
-              :class="{ 'glasses-slot': isGlassesCard(card) }"
-              :data-card-id="card.id"
+          <CardArea :empty="player.faceCards.length === 0" :label="isPhone ? t('game.board.royals') : ''">
+            <TransitionGroup
+              tag="div"
+              :name="Transitions.SEAT_MOVE"
+              class="card-row"
+              v-bind="fieldHooks"
             >
-              <GameCard
-                :suit="faceDownWhenTopdecked(card).suit"
-                :rank="faceDownWhenTopdecked(card).rank"
-                :is-glasses="isGlassesCard(card)"
-                :data-player-face-card="`${card.rank}-${card.suit}`"
-              />
-              <!-- Jokers that stole this Royal, and any that stole them in turn -->
-              <TransitionGroup
-                tag="div"
-                :name="Transitions.SEAT_MOVE"
-                class="jacks-container"
-                v-bind="fieldHooks"
+              <div
+                v-for="card in player.faceCards"
+                :key="card.id"
+                class="royal-slot"
+                :class="{ 'glasses-slot': isGlassesCard(card) }"
+                :data-card-id="card.id"
               >
                 <GameCard
-                  v-for="stealer in card.attachments"
-                  :key="stealer.id"
-                  :suit="faceDownWhenTopdecked(stealer).suit"
-                  :rank="faceDownWhenTopdecked(stealer).rank"
-                  :is-jack="true"
-                  :data-card-id="stealer.id"
-                  :data-player-face-card="`${stealer.rank}-${stealer.suit}`"
+                  :suit="faceDownWhenTopdecked(card).suit"
+                  :rank="faceDownWhenTopdecked(card).rank"
+                  :is-glasses="isGlassesCard(card)"
+                  :data-player-face-card="`${card.rank}-${card.suit}`"
                 />
-              </TransitionGroup>
-            </div>
-            <div
-              v-if="player.faceCards.length === 0"
-              key="no-royals"
-              class="no-royals"
-              data-cy="player-no-royals"
-            >
-              {{ t('game.board.noneYet') }}
-            </div>
-          </TransitionGroup>
+                <!-- Jokers that stole this Royal, and any that stole them in turn -->
+                <TransitionGroup
+                  tag="div"
+                  :name="Transitions.SEAT_MOVE"
+                  class="jacks-container"
+                  v-bind="fieldHooks"
+                >
+                  <GameCard
+                    v-for="stealer in card.attachments"
+                    :key="stealer.id"
+                    :suit="faceDownWhenTopdecked(stealer).suit"
+                    :rank="faceDownWhenTopdecked(stealer).rank"
+                    :is-jack="true"
+                    :data-card-id="stealer.id"
+                    :data-player-face-card="`${stealer.rank}-${stealer.suit}`"
+                  />
+                </TransitionGroup>
+              </div>
+            </TransitionGroup>
+          </CardArea>
         </div>
       </div>
     </div>
 
-    <TransitionGroup
+    <!-- Your hand has no label at any size, so its slot always names it -->
+    <CardArea
       v-if="!targeting"
-      id="player-hand-cards"
-      tag="div"
-      :name="Transitions.SEAT_MOVE"
-      class="panel-hand"
-      v-bind="handHooks"
+      class="hand-area"
+      :empty="player.hand.length === 0"
+      :label="t('game.board.hand')"
     >
-      <GameCard
-        v-for="(card, index) in player.hand"
-        :key="card.id"
-        :suit="card.suit"
-        :rank="card.rank"
-        :data-card-id="card.id"
-        :is-selected="selectedCard?.id === card.id"
-        :is-frozen="card.isFrozen"
-        :is-revealed="card.isRevealed"
-        :known-by="markFor(card)"
-        :data-player-hand-card="`${card.rank}-${card.suit}`"
-        class="hand-card"
-        @click="$emit('select-card', index)"
-      />
-    </TransitionGroup>
+      <TransitionGroup
+        id="player-hand-cards"
+        tag="div"
+        :name="Transitions.SEAT_MOVE"
+        class="panel-hand"
+        v-bind="handHooks"
+      >
+        <GameCard
+          v-for="(card, index) in player.hand"
+          :key="card.id"
+          :suit="card.suit"
+          :rank="card.rank"
+          :data-card-id="card.id"
+          :is-selected="selectedCard?.id === card.id"
+          :is-frozen="card.isFrozen"
+          :is-revealed="card.isRevealed"
+          :known-by="markFor(card)"
+          :data-player-hand-card="`${card.rank}-${card.suit}`"
+          class="hand-card"
+          @click="$emit('select-card', index)"
+        />
+      </TransitionGroup>
+    </CardArea>
     <TargetSelectionOverlay
       v-else-if="selectedCard || cardSelectedFromDeck"
       :selected-card="selectedCard || cardSelectedFromDeck"
@@ -165,6 +168,7 @@ import { useGameStore } from '@/stores/game';
 import GameCard from '@/routes/game/components/GameCard.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOverlay.vue';
+import CardArea from '@/routes/game/three-player/components/CardArea.vue';
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
 import GlassesWatchers from '@/routes/game/three-player/components/GlassesWatchers.vue';
 import { useKnownByMark } from '@/routes/game/composables/useKnownByMark';
@@ -248,6 +252,12 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
 <style lang="scss" scoped>
 // Card sizes come from the board (--own-field-w, --own-hand-w and their floors)
 .player-panel {
+  // Empty slots, never too narrow for the names they carry on phone
+  --slot-opacity: 0.8;
+  --slot-min: 0px;
+  --slot-card-w: var(--own-field-w);
+  --slot-w: max(var(--slot-card-w), var(--slot-min));
+
   position: relative;
   display: flex;
   flex-direction: column;
@@ -271,6 +281,8 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
 
   // Docks to the bottom edge at full width with rounded top corners
   &.size-phone {
+    --slot-min: 42px;
+
     gap: 8px;
     margin: 0 -12px;
     padding: 10px 12px 10px;
@@ -412,18 +424,16 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
   }
 }
 
-.no-royals {
-  width: var(--own-field-w);
-  aspect-ratio: 1 / 1.4;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  border-radius: 8px;
-  border: 1px dashed rgba(255, 255, 255, 0.35);
-  font-size: 12px;
-  opacity: 0.7;
+.hand-area {
+  --slot-card-w: var(--own-hand-w);
+  --slot-w: max(var(--slot-card-w), var(--slot-min));
+  // Room for the hand size badge
+  --slot-room: 20px;
+
+  // Centred, as your hand is
+  & > :deep(.empty-card-slot) {
+    margin-inline: auto;
+  }
 }
 
 .panel-hand {
@@ -431,8 +441,7 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
   gap: 12px;
   min-width: 0;
   overflow-x: auto;
-  // Room for the hand size badge
-  padding-bottom: 20px;
+  padding-bottom: var(--slot-room);
 
   & .hand-card {
     flex: 0 1 var(--own-hand-w);
@@ -472,13 +481,12 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
     background: rgba(255, 255, 255, 0.25);
   }
 
-  .no-royals {
-    font-size: 10px;
+  .hand-area {
+    --slot-room: 4px;
   }
 
   .panel-hand {
     gap: 6px;
-    padding-bottom: 4px;
   }
 }
 
