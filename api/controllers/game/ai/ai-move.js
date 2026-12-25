@@ -62,7 +62,8 @@ module.exports = async function (req, res) {
     ///////////////////////////////
     // Execute & Publish Changes //
     ///////////////////////////////
-    const aiState = sails.helpers.gameStates.ai.chooseAiMove(gameState, playedBy, game.gameStates, ruleSet);
+    sails.log.info(`[ai] move requested for game ${game.id}, AI plays as p${playedBy}`);
+    const aiState = await sails.helpers.gameStates.ai.chooseAiMove(gameState, playedBy, game.gameStates, ruleSet);
     if (!aiState) {
       throw new BadRequestError('AI has no legal moves!');
     }
