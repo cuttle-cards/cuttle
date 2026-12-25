@@ -89,8 +89,8 @@ export default {
   },
   emits: [ 'points', 'faceCard', 'scuttle', 'jack', 'joker', 'oneOff', 'targetedOneOff', 'cancel' ],
   setup() {
-    const { t } = useI18n();
-    return { t };
+    const { t, te } = useI18n();
+    return { t, te };
   },
   computed: {
     ...mapStores(useGameStore),
@@ -110,6 +110,12 @@ export default {
         return this.t(!this.isPlayersTurn ? 'game.moves.disabledMove.notTurn' : 'game.moves.disabledMove.frozenCard');
       }
       return '';
+    },
+    // The effect as told to whoever plays the card, or the wording for every reader if it has no such variant
+    effectDescription() {
+      const { rank } = this.selectedCard;
+      const casterKey = `game.moves.effectsForCaster[${rank}]`;
+      return this.t(this.te(casterKey) ? casterKey : `game.moves.effects[${rank}]`);
     },
     pointsMove() {
       const pointsDescription = this.t('game.moves.points.description', { count: this.selectedCard.rank });
@@ -164,7 +170,7 @@ export default {
       return {
         displayName: 'One-Off',
         eventName: 'oneOff',
-        moveDescription: this.t(`game.moves.effects[${this.selectedCard.rank}]`) ,
+        moveDescription: this.effectDescription,
         disabled: oneOffDisabled,
         disabledExplanation: oneOffDisabledExplanation,
       };
@@ -203,7 +209,7 @@ export default {
       return {
         displayName: 'One-Off',
         eventName: 'targetedOneOff',
-        moveDescription: this.t(`game.moves.effects[${this.selectedCard.rank}]`) ,
+        moveDescription: this.effectDescription,
         disabled: oneOffDisabled,
         disabledExplanation: oneOffDisabledExplanation,
       };
@@ -278,7 +284,7 @@ export default {
             {
               displayName: this.t('game.moves.royal.displayName'),
               eventName: 'faceCard',
-              moveDescription: this.t(`game.moves.effects[${this.selectedCard.rank}]`) ,
+              moveDescription: this.effectDescription,
               disabled: this.allMovesAreDisabled,
               disabledExplanation: this.disabledText,
             },

@@ -266,11 +266,14 @@
         "disabled": "You can only scuttle smaller point cards",
         "disabledNoPoints": "Your opponent has no point cards to scuttle"
       },
+      "effectsForCaster": {
+        "4": "Your opponent reveals three cards from their hand, and you choose two for them to discard"
+      },
       "effects": {
         "1": "Scrap all points",
         "2": "Scrap target Royal or Glasses eight",
         "3": "Choose 1 (non-three) card in the Scrap and put it to your hand",
-        "4": "Your opponent reveals three cards from their hand, and you choose two for them to discard",
+        "4": "The targeted player reveals three cards from their hand. Whoever played the Four chooses which two the target discards",
         "5": "Discard 1 card, and draw up to 3",
         "6": "Scrap all Royals and Glasses eights",
         "7": "Play one of the top two cards of the deck and put the other back (both are revealed)",
