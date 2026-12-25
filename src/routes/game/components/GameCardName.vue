@@ -30,5 +30,11 @@ export default {
   margin-right: 4px;
   margin-left: 4px;
   display:inline-block;
+
+  // Phones: keep lines short, since the text around these names often wraps
+  @media (max-width: 600px), (max-height: 480px) {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
 }
 </style>

@@ -7,24 +7,9 @@
   >
     <template #body>
       <CounterStackSummary class="my-2" />
-      <div class="d-flex justify-center align-center my-8">
-        <GameCard :suit="oneOff.suit" :rank="oneOff.rank" />
-        <p class="ml-8">
-          {{ t(`game.moves.effects[${oneOff.rank}]`) }}
-        </p>
-        <div v-if="target" id="target-wrapper">
-          <span id="target-icon-wrapper" class="d-flex justify-center align-center">
-            <v-icon
-              size="x-large"
-              color="red"
-              icon="mdi-target"
-              aria-hidden="true"
-            />
-          </span>
-          <GameCard :suit="target.suit" :rank="target.rank" />
-        </div>
-      </div>
-      {{ t('game.dialogs.counterDialogs.playTwo') }}
+      <CounterStackCards :one-off="oneOff" :target="target">
+        {{ t('game.dialogs.counterDialogs.playTwo') }}
+      </CounterStackCards>
     </template>
 
     <template #actions>
@@ -52,15 +37,15 @@
 <script>
 import { useI18n } from 'vue-i18n';
 import BaseDialog from '@/components/BaseDialog.vue';
-import GameCard from '@/routes/game/components/GameCard.vue';
+import CounterStackCards from './CounterStackCards.vue';
 import CounterStackSummary from './CounterStackSummary.vue';
 
 export default {
   name: 'ChooseWhetherToCounterDialog',
   components: {
     BaseDialog,
+    CounterStackCards,
     CounterStackSummary,
-    GameCard,
   },
   props: {
     modelValue: {
@@ -104,15 +89,3 @@ export default {
   },
 };
 </script>
-
-<style lang="scss" scoped>
-#target-wrapper {
-  position: relative;
-  & #target-icon-wrapper {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    z-index: 1;
-  }
-}
-</style>
