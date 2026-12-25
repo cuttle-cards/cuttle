@@ -4,7 +4,11 @@
     data-cy="three-player-game-view"
     :class="[
       `size-${size}`,
-      { 'has-history-rail': showHistoryRail, 'has-playback-controls': gameHistoryStore.showPlaybackControls },
+      {
+        'is-landscape': isLandscape,
+        'has-history-rail': showHistoryRail,
+        'has-playback-controls': gameHistoryStore.showPlaybackControls,
+      },
     ]"
   >
     <header class="top-bar" :class="{ 'is-spectating': isSpectating }">
@@ -54,6 +58,7 @@
       <PlayerPanel
         :color="seatColor(gameStore.myPNum, gameStore.myPNum, gameStore.seatCount)"
         :size="size"
+        :landscape="isLandscape"
         :is-spectating="isSpectating"
         :selected-card="selectedCard"
         :card-selected-from-deck="cardSelectedFromDeck"
@@ -110,7 +115,8 @@ import { provideSeatTransitions } from '@/routes/game/three-player/composables/u
 /**
  * The seat-based board for three-player games: one full-width strip per opponent, next seat
  * clockwise on top, then the deck and scrap, then your own panel. History is a rail from 1280px
- * and a drawer below that; on phone each strip stacks its hand above its field
+ * and a drawer below that; on phone each strip stacks its hand above its field. On a phone held
+ * sideways the strips sit side by side instead, with the deck and scrap between them
  */
 const { t } = useI18n();
 const gameStore = useGameStore();
@@ -160,12 +166,18 @@ function oneOff() {
 provideSeatTransitions();
 
 const isSpectating = computed(() => gameHistoryStore.isSpectating);
-const showHistoryRail = computed(() => display.lgAndUp.value);
+// A window too short to stack every seat, such as a phone held sideways
+const LANDSCAPE_MAX_HEIGHT = 600;
+const isLandscape = computed(
+  () => display.height.value < LANDSCAPE_MAX_HEIGHT && display.width.value > display.height.value,
+);
+const showHistoryRail = computed(() => display.lgAndUp.value && !isLandscape.value);
 const showHistoryDrawer = ref(false);
 
-// Phone below 600px; desktop with the History rail from 1280px; tablet, with smaller cards, between
+// Phone below 600px wide or in landscape; desktop with the History rail from 1280px; tablet, with
+// smaller cards, between
 const size = computed(() => {
-  if (display.xs.value) {
+  if (display.xs.value || isLandscape.value) {
     return 'phone';
   }
   return showHistoryRail.value ? 'desktop' : 'tablet';
@@ -193,8 +205,10 @@ const size = computed(() => {
   --chrome: 332px;
   --playback-room: 0px;
   --playback-fit: 0px;
+  // Cards never shrink past the sizes this height gives; a shorter window scrolls the board instead
+  --fit-floor: 180px;
   // Resolved on this element, so it follows the --chrome a size class sets here
-  --fit-height: calc(100dvh - var(--chrome) - var(--playback-fit));
+  --fit-height: max(var(--fit-floor), calc(100dvh - var(--chrome) - var(--playback-fit)));
   --opp-hand-w: min(84px, calc(var(--fit-height) * 0.1003));
   --opp-hand-min: 34px;
   --opp-field-w: min(126px, calc(var(--fit-height) * 0.1505));
@@ -285,6 +299,74 @@ const size = computed(() => {
     .top-bar,
     .board-column {
       padding: 0 12px;
+    }
+  }
+
+  // The phone's seats in two rows rather than four: the strips either side of the deck and scrap, then
+  // your panel, whose field and hand share a row. The top bar sits over the piles' column
+  &.is-landscape {
+    --chrome: 146px;
+    --fit-floor: 110px;
+    --piles-column: 168px;
+    --opp-hand-w: min(64px, calc(var(--fit-height) * 0.17));
+    --opp-field-w: min(84px, calc(var(--fit-height) * 0.25));
+    --own-field-w: min(100px, calc(var(--fit-height) * 0.29));
+    --own-hand-w: min(100px, calc(var(--fit-height) * 0.29));
+    // Capped so the two piles fit side by side in their column
+    --deck-height: min(94px, calc(var(--fit-height) * 0.5));
+    --deck-width: min(72px, calc(var(--fit-height) * 0.385));
+    --seven-card-width: min(74px, calc(var(--fit-height) * 0.29));
+    --scrap-height: min(90px, calc(var(--fit-height) * 0.485));
+    --scrap-width: min(64px, calc(var(--fit-height) * 0.346));
+    --scrap-header-size: 14px;
+    position: relative;
+    grid-template-rows: minmax(0, 1fr);
+    // The board column is the only row, so a gap would only go to the empty rows after it
+    gap: 0;
+    padding-top: 6px;
+
+    .top-bar {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: var(--piles-column);
+      padding: 0;
+      gap: 0;
+      justify-content: center;
+    }
+
+    .board-column {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--piles-column) minmax(0, 1fr);
+      grid-template-rows: minmax(min-content, 1fr) auto;
+      gap: 6px;
+    }
+
+    // The next seat clockwise, first in the markup, sits on your left
+    .board-column > :nth-child(1) {
+      grid-area: 1 / 1;
+    }
+    .board-column > :nth-child(2) {
+      grid-area: 1 / 3;
+    }
+
+    .piles {
+      grid-area: 1 / 2;
+      gap: 20px;
+      // Clears the top bar, and the count badges on the piles' corners
+      padding-top: 42px;
+
+      // A Seven's label, between the top bar and its cards
+      & :deep(#deck.reveal-top-two .seven-reveal-label) {
+        top: -24px;
+        font-size: 13px;
+        line-height: 1.2;
+      }
+    }
+
+    #player-panel {
+      grid-area: 2 / 1 / auto / -1;
     }
   }
 }

@@ -155,7 +155,7 @@ export const resolveNine = {
       lock: null,
       lockedAt: null,
       log: [
-        'myUsername played the 9♣️ as a one-off to Put target card on top of the deck, targeting the J♣️.',
+        'myUsername played the 9♣️ as a one-off: Put target card on top of the deck, targeting the J♣️.',
         'The 9♣️ one-off resolves, putting the J♣️ on top of the deck.',
       ],
       match: null,

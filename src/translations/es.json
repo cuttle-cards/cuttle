@@ -266,11 +266,14 @@
         "disabled": "Solo puedes hundir cartas de menor valor",
         "disabledNoPoints": "Tu rival no tiene cartas de puntos para hundir"
       },
+      "effectsForCaster": {
+        "4": "Tu rival revela tres cartas de su mano y tú eliges dos para que las descarte"
+      },
       "effects": {
         "1": "Descarta todas las cartas de puntos en juego",
         "2": "Descarta la Figura o las Gafas Ocho objetivo",
         "3": "Elige una carta que no sea un 3 del mazo de descarte y ponla en tu mano",
-        "4": "Tu rival revela tres cartas de su mano y tú eliges dos para que las descarte",
+        "4": "El jugador objetivo revela tres cartas de su mano. Quien jugó el cuatro elige dos de ellas para que el jugador objetivo las descarte",
         "5": "Descarta 1 carta y roba hasta 3.",
         "6": "Descarta todas las Figuras y Gafas Ocho en juego",
         "7": "Revela las dos primeras cartas del mazo de robo y elige una de ellas para jugarla como quieras",
@@ -334,7 +337,6 @@
       "theirTurn": "Su turno",
       "hand": "Mano",
       "royals": "Figuras",
-      "noneYet": "Ninguna aún",
       "ofGoal": "/ {goal} puntos",
       "showHistory": "Mostrar historial de la partida",
       "fourTarget": "Jugar tu Cuatro contra {username}",

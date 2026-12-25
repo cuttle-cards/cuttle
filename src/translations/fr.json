@@ -266,11 +266,14 @@
         "disabled": "Vous ne pouvez écarter que des cartes de points plus faibles",
         "disabledNoPoints": "Votre adversaire n'a pas de cartes de points à écarter"
       },
+      "effectsForCaster": {
+        "4": "Votre adversaire révèle trois cartes de sa main, et vous en choisissez deux qu'il doit défausser."
+      },
       "effects": {
         "1": "Élimine tous les points.",
         "2": "Cible et élimine une figure ou un huit en lunettes.",
         "3": "Récupérez une carte autre qu'un 3 dans la défausse et mettez-la dans votre main.",
-        "4": "Votre adversaire révèle trois cartes de sa main, et vous en choisissez deux qu'il doit défausser.",
+        "4": "Le joueur ciblé révèle trois cartes de sa main. La personne qui a joué le quatre choisit les deux cartes que le joueur ciblé doit défausser",
         "5": "Défaussez 1 carte et piochez-en jusqu'à 3",
         "6": "Élimine toutes les figures et les huit en lunettes.",
         "7": "Dévoilez deux cartes de la pioche et jouez en une.",
@@ -334,7 +337,6 @@
       "theirTurn": "Son tour",
       "hand": "Main",
       "royals": "Figures",
-      "noneYet": "Aucune",
       "ofGoal": "/ {goal} points",
       "showHistory": "Afficher l'historique de la partie",
       "fourTarget": "Jouer votre Quatre contre {username}",
