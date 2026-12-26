@@ -6,6 +6,7 @@
       glasses: isGlasses,
       jack: isJack,
       frozen: isFrozen,
+      flipping: animateFlip && isFlipping,
     }"
     :elevation="elevation"
   >
@@ -21,6 +22,8 @@
         <Transition
           :name="animateFlip ? 'opponent-card-flip' : Transitions.CARD_FLIP"
           :mode="animateFlip ? 'out-in' : undefined"
+          @before-leave="isFlipping = true"
+          @after-enter="isFlipping = false"
         >
           <img
             v-if="isGlasses"
@@ -55,6 +58,7 @@
 </template>
 
 <script>
+import { ref } from 'vue';
 import Transitions from '_/utils/Transitions.json';
 import GameCardIcons from '@/routes/game/components/GameCardIcons.vue';
 
@@ -133,7 +137,9 @@ export default {
     },
   },
   setup() {
-    return { Transitions };
+    // True from when the old face starts to leave until the new one has finished entering
+    const isFlipping = ref(false);
+    return { Transitions, isFlipping };
   },
   computed: {
     suitName() {
@@ -306,7 +312,7 @@ export default {
 }
 // Wait for both halves of this card's flip before fading in its eye. The eye is GameCardIcons', but
 // the flip is this card's, so the rule lives here
-.player-card:has(.opponent-card-flip-leave-active, .opponent-card-flip-enter-active) :deep(.revealed-icon) {
+.player-card.flipping :deep(.revealed-icon) {
   opacity: 0;
   transition: none;
 }
