@@ -1,12 +1,6 @@
-import { assertGameState, assertSnackbar } from '../../../../support/helpers';
+import { assertDeckCount, assertGameState, assertSnackbar } from '../../../../support/helpers';
 import { Card } from '../../../../fixtures/cards';
 import { SnackBarError } from '../../../../fixtures/snackbarError';
-
-function assertDeckCount(count) {
-  cy.get('#deck .c-deck-count').invoke('text')
-    .invoke('trim')
-    .should('eq', `(${count})`);
-}
 
 describe('Playing NINES', () => {
   describe('Player Playing NINES', () => {
@@ -983,7 +977,6 @@ describe('Playing NINES', () => {
 
       // The deck is exhausted, so the only thing to do with it is pass
       assertDeckCount(0);
-      cy.get('#empty-deck-text').should('be.visible');
 
       // Player nines the opponent's ten, putting it back on the empty deck
       cy.get('[data-player-hand-card=9-3]').click();
@@ -994,12 +987,10 @@ describe('Playing NINES', () => {
 
       // The deck is no longer empty, so passing is no longer on offer
       assertDeckCount(1);
-      cy.get('#empty-deck-text').should('not.exist');
 
       // The opponent has to spend their turn drawing their own ten back
       cy.drawCardOpponent();
       assertDeckCount(0);
-      cy.get('#empty-deck-text').should('be.visible');
 
       assertGameState(0, {
         p0Hand: [],

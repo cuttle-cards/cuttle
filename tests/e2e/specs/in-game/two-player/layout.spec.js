@@ -60,6 +60,32 @@ describe('Game View Layout', () => {
     });
   });
 
+  overflowViewports.forEach(({ name, width, height }) => {
+    it(`Shows the deck and scrap counts as badges at ${name} width`, () => {
+      cy.viewport(width, height);
+      cy.loadGameFixture(0, {
+        ...fullHandFixture,
+        scrap: [ Card.ACE_OF_HEARTS, Card.TEN_OF_HEARTS, Card.TEN_OF_SPADES ],
+        deck: [ Card.JACK_OF_CLUBS, Card.QUEEN_OF_CLUBS, Card.KING_OF_CLUBS ],
+      });
+
+      cy.get('[data-cy=deck-count-badge] .v-badge__badge').should('be.visible');
+      cy.get('[data-cy=scrap-count-badge] .v-badge__badge').should('be.visible');
+      cy.get('#scrap-header').should('be.visible');
+
+      cy.document().then((document) => {
+        const visibleWidth = document.documentElement.clientWidth;
+        const rectOf = (selector) => document.querySelector(selector).getBoundingClientRect();
+
+        [ '[data-cy=deck-count-badge]', '[data-cy=scrap-count-badge]' ].forEach((selector) => {
+          expect(rectOf(selector).right, `${selector} right edge`).to.be.at.most(visibleWidth);
+        });
+        expect(rectOf('#scrap-header').width, 'scrap header width')
+          .to.be.at.most(rectOf('#scrap').width);
+      });
+    });
+  });
+
   it('Fits a full hidden opponent hand on a phone without scrolling', () => {
     cy.viewport(375, 667);
     cy.loadGameFixture(0, {

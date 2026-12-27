@@ -1,4 +1,4 @@
-import { assertSnackbar, setupGameBetweenTwoUnseenPlayers } from '../../support/helpers';
+import { assertDeckCount, assertSnackbar, setupGameBetweenTwoUnseenPlayers } from '../../support/helpers';
 import { Card } from '../../fixtures/cards';
 import { myUser, opponentOne, opponentTwo, playerOne, playerTwo } from '../../fixtures/userFixtures';
 import { SnackBarError } from '../../fixtures/snackbarError';
@@ -603,13 +603,13 @@ describe('Home - Game List', () => {
         secondCard: Card.FOUR_OF_HEARTS,
       });
       // Draw last two card, both players pass until stalemate
-      cy.get('#deck').should('contain', '(2)');
+      assertDeckCount(2);
       cy.recoverSessionOpponent(playerOne);
       cy.drawCardOpponent();
-      cy.get('#deck').should('contain', '(1)');
+      assertDeckCount(1);
       cy.recoverSessionOpponent(playerTwo);
       cy.drawCardOpponent();
-      cy.get('#deck').should('contain', '(0)');
+      assertDeckCount(0);
       cy.recoverSessionOpponent(playerOne);
       cy.passOpponent();
       cy.get('#history').should('contain', `${playerOne.username} passed`);

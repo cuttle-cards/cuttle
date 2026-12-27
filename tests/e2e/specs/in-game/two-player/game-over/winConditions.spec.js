@@ -1,4 +1,11 @@
-import { assertGameState, assertLoss, assertVictory, assertStalemate, assertSnackbar } from '../../../../support/helpers';
+import {
+  assertDeckCount,
+  assertGameState,
+  assertLoss,
+  assertVictory,
+  assertStalemate,
+  assertSnackbar,
+} from '../../../../support/helpers';
 import { myUser, opponentOne } from '../../../../fixtures/userFixtures';
 import { Card } from '../../../../fixtures/cards';
 
@@ -187,25 +194,23 @@ describe('Stalemates', () => {
     });
 
     cy.log('Drawing last two cards');
-    cy.get('#deck').should('contain', '(2)')
-      .click();
+    assertDeckCount(2);
+    cy.get('#deck').click();
     cy.drawCardOpponent();
     cy.log('Deck empty');
 
     // Pass three times for stalemate
     cy.get('#turn-indicator').contains('YOUR TURN');
-    cy.get('#deck').should('contain', '(0)')
-      .should('contain', 'PASS')
-      .click();
+    assertDeckCount(0);
+    cy.get('#deck').click();
     cy.log('Should log the passing');
     cy.get('#history').contains(`${myUser.username} passed`);
     cy.get('#turn-indicator').contains('OPPONENT\'S TURN');
     cy.passOpponent();
     cy.get('#history').contains(`${opponentOne.username} passed`);
     cy.get('#turn-indicator').contains('YOUR TURN');
-    cy.get('#deck').should('contain', '(0)')
-      .should('contain', 'PASS')
-      .click();
+    assertDeckCount(0);
+    cy.get('#deck').click();
 
     assertStalemate();
     goHomeJoinNewGame();
@@ -226,19 +231,18 @@ describe('Stalemates', () => {
       secondCard: Card.SIX_OF_DIAMONDS,
     });
 
-    cy.get('#deck').should('contain', '(2)');
+    assertDeckCount(2);
     cy.log('Drawing last two cards');
     cy.drawCardOpponent();
-    cy.get('#deck').should('contain', '(1)')
-      .click();
+    assertDeckCount(1);
+    cy.get('#deck').click();
     cy.log('Deck empty');
 
     cy.get('#turn-indicator').contains('OPPONENT\'S TURN');
     cy.passOpponent();
     cy.get('#turn-indicator').contains('YOUR TURN');
-    cy.get('#deck').should('contain', '(0)')
-      .should('contain', 'PASS')
-      .click();
+    assertDeckCount(0);
+    cy.get('#deck').click();
     cy.get('#turn-indicator').contains('OPPONENT\'S TURN');
     cy.passOpponent();
 

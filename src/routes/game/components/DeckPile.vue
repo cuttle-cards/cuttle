@@ -1,7 +1,7 @@
 <template>
   <v-card
     id="deck"
-    :class="{ 'reveal-top-two': gameStore.resolvingSeven, 'has-count-badge': countAsBadge }"
+    :class="{ 'reveal-top-two': gameStore.resolvingSeven }"
     elevation="0"
     @click="$emit('draw')"
   >
@@ -14,22 +14,16 @@
         :data-revealed-top-card="`${topCard.rank}-${topCard.suit}`"
         class="revealed-top-card"
       />
-      <template v-if="countAsBadge">
-        <!-- An empty deck says Pass instead -->
-        <v-badge
-          v-if="deckLength > 0"
-          :content="deckLength"
-          inline
-          color="primary"
-          class="deck-count-badge"
-          data-cy="deck-count-badge"
-        />
-      </template>
-      <v-card-actions v-else class="c-deck-count">
-        ({{ deckLength }})
-      </v-card-actions>
-      <h1 v-if="deckLength === 0" id="empty-deck-text">
-        {{ t('game.pass') }}
+      <v-badge
+        v-if="deckLength > 0"
+        :content="deckLength"
+        inline
+        color="primary"
+        class="deck-count-badge"
+        data-cy="deck-count-badge"
+      />
+      <h1 v-else id="empty-deck-text">
+        <span>{{ t('game.pass') }}</span>
       </h1>
     </template>
 
@@ -107,11 +101,6 @@ defineProps({
     type: Boolean,
     default: false,
   },
-  // Shows the count as a badge on the deck's corner, rather than a label across its foot
-  countAsBadge: {
-    type: Boolean,
-    default: false,
-  },
 });
 
 defineEmits([ 'draw', 'select-top-card', 'select-second-card' ]);
@@ -144,6 +133,8 @@ watch(topCard, (newTopCard, oldTopCard) => {
   height: var(--deck-height, min(29vh, calc((25vw - 20px) * 1.3)));
   width: var(--deck-width, min(calc(29vh / 1.3), calc(25vw - 20px)));
   isolation: isolate;
+  // The count badge sits half off the deck's corner
+  overflow: visible;
   transition: width var(--duration-fast) ease-in-out;
   contain: var(--contain-isolated);
   &::before {
@@ -160,7 +151,6 @@ watch(topCard, (newTopCard, oldTopCard) => {
   }
   &.reveal-top-two {
     z-index: 1;
-    overflow: visible;
     contain: none;
     &::before {
       filter: brightness(0.68);
@@ -232,12 +222,20 @@ watch(topCard, (newTopCard, oldTopCard) => {
   }
   & #empty-deck-text {
     background-color: rgba(0, 0, 0, 0.8);
+    border-radius: inherit;
     padding-top: 50%;
     width: 100%;
     height: 100%;
     text-align: center;
     color: white;
     position: absolute;
+    overflow: hidden;
+    // Lets the text shrink to fit a narrow deck
+    container-type: size;
+
+    & span {
+      font-size: min(1em, 30cqw);
+    }
   }
   // Sits exactly on the top card of bg-deck.png, which is anchored top-left and 149 of its 171px wide
   & .revealed-top-card {
@@ -250,23 +248,11 @@ watch(topCard, (newTopCard, oldTopCard) => {
     // GameCard's mx-1 utility class sets its margins with !important
     margin: 0 !important;
   }
-  // The badge sits half off the deck's corner
-  &.has-count-badge {
-    overflow: visible;
-  }
   .deck-count-badge {
     position: absolute;
     top: -8px;
     right: -8px;
     z-index: 1;
-  }
-  .c-deck-count {
-    margin: 8px;
-    padding: 4px;
-    position: absolute;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.8);
-    color: white;
   }
 }
 
