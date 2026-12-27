@@ -110,7 +110,7 @@
     "resolve": "Вирішити",
     "scrap": "Скинути",
     "view": "Переглянути",
-    "pass": "ПРОПУСТИТИ",
+    "pass": "ПАС",
     "playFromDeck": "Грати з колоди",
     "overlays": {
       "waitingForGameToStart": "Очікуємо початку гри",

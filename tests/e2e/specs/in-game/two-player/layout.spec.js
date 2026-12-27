@@ -1,5 +1,10 @@
 import { assertGameState, assertHistoryDrawerFollowsLog, playOutOfTurn } from '../../../support/helpers';
 import { Card } from '../../../fixtures/cards';
+import en from '../../../../../src/translations/en.json';
+import es from '../../../../../src/translations/es.json';
+import fr from '../../../../../src/translations/fr.json';
+import de from '../../../../../src/translations/de.json';
+import ukr from '../../../../../src/translations/ukr.json';
 
 const { _ } = Cypress;
 
@@ -55,6 +60,53 @@ describe('Game View Layout', () => {
           .forEach((selector) => {
             const { right } = document.querySelector(selector).getBoundingClientRect();
             expect(right, `${selector} right edge`).to.be.at.most(visibleWidth);
+          });
+      });
+    });
+  });
+
+  overflowViewports.forEach(({ name, width, height }) => {
+    it(`Shows the deck and scrap counts as badges at ${name} width`, () => {
+      cy.viewport(width, height);
+      cy.loadGameFixture(0, {
+        ...fullHandFixture,
+        scrap: [ Card.ACE_OF_HEARTS, Card.TEN_OF_HEARTS, Card.TEN_OF_SPADES ],
+        deck: [ Card.JACK_OF_CLUBS, Card.QUEEN_OF_CLUBS, Card.KING_OF_CLUBS ],
+      });
+
+      cy.get('[data-cy=deck-count-badge] .v-badge__badge').should('be.visible');
+      cy.get('[data-cy=scrap-count-badge] .v-badge__badge').should('be.visible');
+      cy.get('#scrap-header').should('be.visible');
+
+      cy.document().then((document) => {
+        const visibleWidth = document.documentElement.clientWidth;
+        const rectOf = (selector) => document.querySelector(selector).getBoundingClientRect();
+
+        [ '[data-cy=deck-count-badge]', '[data-cy=scrap-count-badge]' ].forEach((selector) => {
+          expect(rectOf(selector).right, `${selector} right edge`).to.be.at.most(visibleWidth);
+        });
+        expect(rectOf('#scrap-header').width, 'scrap header width')
+          .to.be.at.most(rectOf('#scrap').width);
+      });
+    });
+  });
+
+  it('Fits the pass label on an empty deck in every language', () => {
+    cy.loadGameFixture(0, { ...fullHandFixture, deck: [] });
+
+    Object.entries({ en, es, fr, de, ukr }).forEach(([ locale, messages ]) => {
+      cy.window().then((window) => window.localStorage.setItem('preferredLocale', locale));
+      cy.reload();
+
+      overflowViewports.forEach(({ name, width, height }) => {
+        cy.viewport(width, height);
+        cy.get('#empty-deck-text span').should('have.text', messages.game.pass)
+          .and(([ label ]) => {
+            const text = label.getBoundingClientRect();
+            const deck = label.closest('#deck').getBoundingClientRect();
+            expect(text.left, `${locale} label left edge at ${name} width`).to.be.at.least(deck.left);
+            expect(text.right, `${locale} label right edge at ${name} width`).to.be.at.most(deck.right);
+            expect(label.getClientRects().length, `${locale} label lines at ${name} width`).to.eq(1);
           });
       });
     });

@@ -26,7 +26,7 @@ If you spot a problem with the docs, [search if an issue already exists](https:/
 
 #### Solve an issue
 
-Scan through our [existing issues](https://github.com/cuttle-cards/cuttle/issues) to find one that interests you. You can narrow down the search using `labels` as filters. See [Labels](/contributing/how-to-use-labels.md) for more information. As a general rule, we don’t assign issues to anyone. If you find an issue to work on, you are welcome to open a PR with a fix.
+Scan through our [existing issues](https://github.com/cuttle-cards/cuttle/issues) to find one that interests you. You can narrow down the search using `labels` as filters. See the [list of labels](https://github.com/cuttle-cards/cuttle/labels) for more information. As a general rule, we don’t assign issues to anyone. If you find an issue to work on, you are welcome to open a PR with a fix.
 
 ### (Automated) Version Management
 
@@ -63,7 +63,7 @@ Click the **PENCIL** icon top right of any docs page to make small changes such 
 - Using the command line:
   - [Fork the repo](https://docs.github.com/en/github/getting-started-with-github/fork-a-repo#fork-an-example-repository) so that you can make your changes without affecting the original project until you're ready to merge them.
 
-3. Install or update to **[Node.js v16](https://nodejs.org/en/download/)**.
+3. Install or update to the **[Node.js](https://nodejs.org/en/download/)** version listed in [`.nvmrc`](../.nvmrc).
 
    At the root directory, use the cmd
 

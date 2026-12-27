@@ -13,7 +13,7 @@ module.exports = {
 
   fn: async ({ req }, exits) => {
     // If the user isn't logged in, just get them out of here
-    if (!req.session.loggedIn) {
+    if (!req.session.usr) {
       return exits.success(true);
     }
     // https://github.com/expressjs/session#sessiondestroycallback
