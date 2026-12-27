@@ -1,4 +1,5 @@
 import {
+  assertDeckCount,
   assertLoss,
   assertVictory,
   assertStalemate,
@@ -384,8 +385,8 @@ describe('Creating And Updating Casual Games With Rematch', () => {
 
     cy.log('Drawing last two cards');
     cy.drawCardOpponent();
-    cy.get('#deck').should('contain', '(1)')
-      .click();
+    assertDeckCount(1);
+    cy.get('#deck').click();
     cy.log('Deck empty');
 
     assertGameState(1, {
@@ -451,9 +452,8 @@ describe('Creating And Updating Casual Games With Rematch', () => {
     // Players pass to end game
     cy.passOpponent();
     cy.get('#turn-indicator').contains('YOUR TURN');
-    cy.get('#deck').should('contain', '(0)')
-      .should('contain', 'PASS')
-      .click();
+    assertDeckCount(0);
+    cy.get('#deck').click();
     cy.get('#turn-indicator').contains('OPPONENT\'S TURN');
     cy.passOpponent();
 

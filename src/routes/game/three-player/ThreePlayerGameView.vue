@@ -47,12 +47,11 @@
         <DeckPile
           :top-card-is-selected="topCardIsSelected"
           :second-card-is-selected="secondCardIsSelected"
-          count-as-badge
           @draw="drawCard"
           @select-top-card="selectTopCard"
           @select-second-card="selectSecondCard"
         />
-        <ScrapPile :scrap="gameStore.scrap" count-as-badge />
+        <ScrapPile :scrap="gameStore.scrap" />
       </div>
 
       <PlayerPanel
@@ -224,6 +223,7 @@ const size = computed(() => {
   --scrap-width: min(90px, calc(var(--fit-height) * 0.1505));
   --scrap-header-size: 24px;
   --scrap-padding: 8px;
+  --scrap-short-view: inline-grid;
 
   width: 100%;
   // The visible window's height, which tracks mobile browser chrome; --browserHeight where dvh is unsupported

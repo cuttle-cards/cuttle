@@ -1,4 +1,4 @@
-import { assertGameState, assertVictory, assertSnackbar } from '../../../support/helpers';
+import { assertDeckCount, assertGameState, assertVictory, assertSnackbar } from '../../../support/helpers';
 import { myUser, opponentOne } from '../../../fixtures/userFixtures';
 import { Card } from '../../../fixtures/cards';
 
@@ -927,17 +927,15 @@ describe('Reconnecting after game is over', () => {
       deck: [],
     });
 
-    cy.get('#deck').should('contain', '(2)')
-      .click();
+    assertDeckCount(2);
+    cy.get('#deck').click();
     cy.drawCardOpponent();
     // Pass three times for stalemate
-    cy.get('#deck').should('contain', '(0)')
-      .should('contain', 'PASS')
-      .click();
+    assertDeckCount(0);
+    cy.get('#deck').click();
     cy.passOpponent();
-    cy.get('#deck').should('contain', '(0)')
-      .should('contain', 'PASS')
-      .click();
+    assertDeckCount(0);
+    cy.get('#deck').click();
     cy.get('[data-cy=game-over-dialog]').should('be.visible');
     cy.reload();
     cy.get('[data-cy=game-over-dialog]').should('be.visible');
