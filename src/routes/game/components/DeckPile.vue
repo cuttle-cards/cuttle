@@ -22,7 +22,7 @@
         class="deck-count-badge"
         data-cy="deck-count-badge"
       />
-      <h1 v-else id="empty-deck-text">
+      <h1 v-else id="empty-deck-text" :style="{ '--label-length': t('game.pass').length }">
         <span>{{ t('game.pass') }}</span>
       </h1>
     </template>
@@ -230,11 +230,11 @@ watch(topCard, (newTopCard, oldTopCard) => {
     color: white;
     position: absolute;
     overflow: hidden;
-    // Lets the text shrink to fit a narrow deck
+    // Lets the text shrink to fit a narrow deck, however long its translation
     container-type: size;
 
     & span {
-      font-size: min(1em, 30cqw);
+      font-size: min(1em, calc(120cqw / var(--label-length)));
     }
   }
   // Sits exactly on the top card of bg-deck.png, which is anchored top-left and 149 of its 171px wide

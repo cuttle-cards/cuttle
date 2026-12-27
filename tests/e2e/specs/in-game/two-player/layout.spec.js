@@ -1,5 +1,10 @@
 import { assertGameState, assertHistoryDrawerFollowsLog, playOutOfTurn } from '../../../support/helpers';
 import { Card } from '../../../fixtures/cards';
+import en from '../../../../../src/translations/en.json';
+import es from '../../../../../src/translations/es.json';
+import fr from '../../../../../src/translations/fr.json';
+import de from '../../../../../src/translations/de.json';
+import ukr from '../../../../../src/translations/ukr.json';
 
 const { _ } = Cypress;
 
@@ -82,6 +87,27 @@ describe('Game View Layout', () => {
         });
         expect(rectOf('#scrap-header').width, 'scrap header width')
           .to.be.at.most(rectOf('#scrap').width);
+      });
+    });
+  });
+
+  it('Fits the pass label on an empty deck in every language', () => {
+    cy.loadGameFixture(0, { ...fullHandFixture, deck: [] });
+
+    Object.entries({ en, es, fr, de, ukr }).forEach(([ locale, messages ]) => {
+      cy.window().then((window) => window.localStorage.setItem('preferredLocale', locale));
+      cy.reload();
+
+      overflowViewports.forEach(({ name, width, height }) => {
+        cy.viewport(width, height);
+        cy.get('#empty-deck-text span').should('have.text', messages.game.pass)
+          .and(([ label ]) => {
+            const text = label.getBoundingClientRect();
+            const deck = label.closest('#deck').getBoundingClientRect();
+            expect(text.left, `${locale} label left edge at ${name} width`).to.be.at.least(deck.left);
+            expect(text.right, `${locale} label right edge at ${name} width`).to.be.at.most(deck.right);
+            expect(label.getClientRects().length, `${locale} label lines at ${name} width`).to.eq(1);
+          });
       });
     });
   });
