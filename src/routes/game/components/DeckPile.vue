@@ -233,8 +233,9 @@ watch(topCard, (newTopCard, oldTopCard) => {
     // Lets the text shrink to fit a narrow deck, however long its translation
     container-type: size;
 
+    // Leaves room for wide fallback fonts, as Changa has no Cyrillic
     & span {
-      font-size: min(1em, calc(120cqw / var(--label-length)));
+      font-size: min(1em, calc(105cqw / var(--label-length)));
     }
   }
   // Sits exactly on the top card of bg-deck.png, which is anchored top-left and 149 of its 171px wide
