@@ -65,7 +65,6 @@ module.exports = {
       }
 
       // Returning user, log user in
-      req.session.loggedIn = true;
       req.session.usr = loggedInUser ?? prevIdentity.user.id;
 
       return res.redirect(`${process.env.VITE_FRONTEND_URL}/`);
@@ -118,7 +117,6 @@ module.exports = {
         providerUsername: providerIdentity.username,
       });
 
-      req.session.loggedIn = true;
       req.session.usr = user.id;
 
       return res.ok(user.id);
