@@ -23,7 +23,6 @@ module.exports = async function (req, res) {
 
     // They control the mailbox and just chose the password, so a second login screen would add
     // friction and no security
-    req.session.loggedIn = true;
     req.session.usr = user.id;
 
     // Recovering an account is usually how someone evicts whoever is in it, and a session is
