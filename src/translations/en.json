@@ -475,6 +475,7 @@
     "archiveBlockedActive": "This game is still active and cannot be archived yet.",
     "archiveBlockedRanked": "Ranked games from this week's season cannot be archived.",
     "failedToArchiveGame": "Failed to archive game. Please try again later.",
+    "failedToCreateAiGame": "Failed to start a game against the AI. Please try again later.",
     "error": {
       "forbidden": "You are not a player in this game!",
       "notArchivable": "This game cannot be archived.",
