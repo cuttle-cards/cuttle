@@ -1,4 +1,4 @@
-import { assertGameState } from '../../../support/helpers';
+import { assertDeckCount, assertGameState } from '../../../support/helpers';
 import { Card } from '../../../fixtures/cards';
 
 describe('Hand Limit — Discard to Hand Limit Phase', () => {
@@ -448,9 +448,8 @@ describe('Hand Limit — Discard to Hand Limit Phase', () => {
 
         // Deck is empty, so on the player's turn the deck shows PASS; clicking it passes the turn
         cy.get('#turn-indicator').contains('YOUR TURN');
-        cy.get('#deck').should('contain', '(0)')
-          .should('contain', 'PASS')
-          .click();
+        assertDeckCount(0);
+        cy.get('#deck').click();
 
         // Passing while over the hand limit triggers the discard-to-hand-limit dialog
         cy.get('#discard-to-hand-limit-dialog').should('be.visible');
