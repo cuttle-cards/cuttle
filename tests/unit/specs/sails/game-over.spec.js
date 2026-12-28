@@ -119,6 +119,33 @@ describe('Counting passes', () => {
     expect(countPasses(gameStates, { id: 5 })).toBeLessThan(3);
     expect(countPasses([ pass(1), draw(2), pass(3) ], { id: 3 })).toBeLessThan(3);
   });
+
+  it('Counts the current streak of passes after another move', () => {
+    const { countPasses } = sails.helpers.gameStates;
+    const gameStates = [ pass(1), draw(2), pass(3), pass(4), draw(5) ];
+    expect(countPasses(gameStates, { id: 2 })).toBe(0);
+    expect(countPasses(gameStates, { id: 3 })).toBe(1);
+    expect(countPasses(gameStates, { id: 4 })).toBe(2);
+    expect(countPasses(gameStates, { id: 5 })).toBe(0);
+  });
+
+  it('Skips over rejected stalemate requests between passes', () => {
+    const { countPasses } = sails.helpers.gameStates;
+    const stalemateRequest = (id) => ({ id, moveType: MoveType.STALEMATE_REQUEST });
+    const stalemateReject = (id) => ({ id, moveType: MoveType.STALEMATE_REJECT });
+    const gameStates = [
+      draw(1),
+      pass(2),
+      stalemateRequest(3),
+      stalemateReject(4),
+      pass(5),
+      stalemateRequest(6),
+      stalemateReject(7),
+      pass(8),
+    ];
+    const counts = gameStates.map((gameState) => countPasses(gameStates, gameState));
+    expect(counts).toEqual([ 0, 1, 1, 1, 2, 2, 2, 3 ]);
+  });
 });
 
 describe('Ending a game', () => {
