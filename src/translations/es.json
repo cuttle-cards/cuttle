@@ -474,6 +474,7 @@
     "archiveBlockedActive": "Esta partida sigue activa y aún no se puede archivar.",
     "archiveBlockedRanked": "Las partidas clasificatorias de esta semana no se pueden archivar.",
     "failedToArchiveGame": "No se pudo archivar la partida. Inténtalo de nuevo más tarde.",
+    "failedToCreateAiGame": "No se pudo iniciar la partida contra la IA. Inténtalo de nuevo más tarde.",
     "error": {
       "forbidden": "¡No eres jugador de esta partida!",
       "notArchivable": "Esta partida no se puede archivar.",

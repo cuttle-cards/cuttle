@@ -474,6 +474,7 @@
     "archiveBlockedActive": "Cette partie est encore active et ne peut pas encore être archivée.",
     "archiveBlockedRanked": "Les parties classées de cette semaine ne peuvent pas être archivées.",
     "failedToArchiveGame": "Impossible d'archiver la partie. Veuillez réessayer plus tard.",
+    "failedToCreateAiGame": "Impossible de lancer la partie contre l'IA. Veuillez réessayer plus tard.",
     "error": {
       "forbidden": "Vous n'êtes pas un joueur de cette partie !",
       "notArchivable": "Cette partie ne peut pas être archivée.",
