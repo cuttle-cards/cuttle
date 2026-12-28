@@ -5,16 +5,54 @@ import  { useGameStore } from '@/stores/game';
 import { ROUTE_NAME_SPECTATE } from '@/router';
 import GameStatus from '../../utils/GameStatus.json';
 
+/**
+ * One move in the game's history, as sent in the socket payload's `gameStates`.
+ * These are a subset of the GameStateRow columns (see create-socket-events), so
+ * cards are still in their packed string form, not the Card objects of an
+ * unpacked GameState
+ */
+export interface GameStateSummary {
+  createdAt: string;
+  moveType: string;
+  playedBy: number;
+  playedCard: string | null;
+  targetCard: string | null;
+  discardedCards: string[] | null;
+  resolved: string | null;
+}
+
+/** A game of the current match, as summarized by the server's getMatchGames helper */
+export interface MatchGameSummary {
+  id: number;
+  status: number;
+  winner: number | null;
+  p0: number | null;
+  p1: number | null;
+  p2: number | null;
+  createdAt: string;
+}
+
+/**
+ * The game store fields read here. game.js also reads this store, so inferring its
+ * type from here would be circular
+ */
+interface GameStoreFields {
+  id: number | null;
+  status: number;
+  log: string[];
+  myPNum: number;
+}
+
 export const useGameHistoryStore = defineStore('gameHistory', () => {
   // Dependencies
   const route = useRoute();
-  const gameStore = useGameStore();
+  const gameStore: GameStoreFields = useGameStore();
 
   // State
-  const gameStates = ref([]);
+  const gameStates = ref<GameStateSummary[]>([]);
   // Every game of the match this game belongs to, oldest first, as summarized by
   // the server's getMatchGames helper
-  const matchGames = ref([]);
+  const matchGames = ref<MatchGameSummary[]>([]);
   // Whether playback is auto-advancing through the game's states. On a live game this doubles as
   // "following the live edge". Ephemeral: deliberately kept out of the URL so gameStateIndex keeps
   // a single meaning and a shared link never arrives mid-playback
