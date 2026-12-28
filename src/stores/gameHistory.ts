@@ -40,7 +40,7 @@ interface GameStoreFields {
   id: number | null;
   status: number;
   log: string[];
-  myPNum: number;
+  myPNum: number | null;
 }
 
 export const useGameHistoryStore = defineStore('gameHistory', () => {
