@@ -343,7 +343,9 @@
       "glassesSeeYourHand": "Die Brille von {name} sieht deine Hand",
       "glassesSeeTheirHand": "Die Brille von {name} sieht die Hand von {owner}",
       "seesYourHand": "sieht deine Hand | sehen deine Hand",
-      "seesTheirHand": "sieht diese Hand | sehen diese Hand"
+      "seesTheirHand": "sieht diese Hand | sehen diese Hand",
+      "ownsCard": "Diese Karte gehört {name}",
+      "youOwnCard": "Diese Karte gehört dir"
     },
     "playbackControls": {
       "play": "Abspielen",

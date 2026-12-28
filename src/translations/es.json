@@ -343,7 +343,9 @@
       "glassesSeeYourHand": "Las Gafas de {name} ven tu mano",
       "glassesSeeTheirHand": "Las Gafas de {name} ven la mano de {owner}",
       "seesYourHand": "ve tu mano | ven tu mano",
-      "seesTheirHand": "ve esta mano | ven esta mano"
+      "seesTheirHand": "ve esta mano | ven esta mano",
+      "ownsCard": "Esta carta es de {name}",
+      "youOwnCard": "Esta carta es tuya"
     },
     "playbackControls": {
       "play": "Reproducir",

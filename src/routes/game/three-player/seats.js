@@ -63,6 +63,12 @@ export function initialOf(username) {
   return username ? Array.from(username)[0].toLocaleUpperCase() : '?';
 }
 
+// How a mark on a card names a player: their initial, in their seat colour as seen from viewerPNum
+function playerMark(pNum, viewerPNum, seatCount, usernameOf) {
+  const name = usernameOf(pNum) ?? '';
+  return { pNum, initial: initialOf(name), color: seatColor(pNum, viewerPNum, seatCount), name };
+}
+
 /**
  * The mark for a hand card only some players know (the server's knownBy), in the colour of the player
  * who knows it as seen from viewerPNum. At three players only one other player can privately know a
@@ -80,8 +86,28 @@ export function knownByMark(card, viewerPNum, seatCount, usernameOf) {
   if (pNum === undefined || card.isRevealed) {
     return null;
   }
-  const name = usernameOf(pNum) ?? '';
-  return { pNum, initial: initialOf(name), color: seatColor(pNum, viewerPNum, seatCount), name };
+  return playerMark(pNum, viewerPNum, seatCount, usernameOf);
+}
+
+/**
+ * The mark for each card in a stack that isn't on top, naming the player who owns it. The one nearest
+ * the top gets the stack if the top stealer is removed; the base's gets it once every stealer is. The
+ * top stealer needs no mark, since its owner is whoever's field the stack sits in
+ * @param {{ id: string, owner?: number, attachments?: { id: string, owner?: number }[] }} base a point
+ *   card or a Royal, with its stealers bottom to top
+ * @param {number} viewerPNum the seat the board is viewed from
+ * @param {number} seatCount how many seats the game has
+ * @param {(pNum: number) => string | null | undefined} usernameOf
+ * @returns {Map<string, { pNum: number, initial: string, color: string, name: string }>} by card id;
+ *   empty for a card nobody has stolen
+ */
+export function stackOwnerMarks(base, viewerPNum, seatCount, usernameOf) {
+  const buried = [ base, ...(base.attachments ?? []) ].slice(0, -1);
+  return new Map(
+    buried
+      .filter(({ owner }) => owner !== null && owner !== undefined)
+      .map(({ id, owner }) => [ id, playerMark(owner, viewerPNum, seatCount, usernameOf) ]),
+  );
 }
 
 /**

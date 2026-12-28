@@ -344,7 +344,9 @@
       "glassesSeeYourHand": "{name}'s Glasses see your hand",
       "glassesSeeTheirHand": "{name}'s Glasses see {owner}'s hand",
       "seesYourHand": "sees your hand | see your hand",
-      "seesTheirHand": "sees this hand | see this hand"
+      "seesTheirHand": "sees this hand | see this hand",
+      "ownsCard": "{name} owns this card",
+      "youOwnCard": "You own this card"
     },
     "playbackControls": {
       "play": "Play",

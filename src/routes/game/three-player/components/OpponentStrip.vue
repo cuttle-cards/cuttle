@@ -79,41 +79,18 @@
             class="card-row"
             v-bind="fieldHooks"
           >
-            <div
+            <CardStack
               v-for="card in opponent.points"
               :key="card.id"
-              class="point-slot"
-              :data-card-id="card.id"
-            >
-              <GameCard
-                :suit="faceDownWhenTopdecked(card).suit"
-                :rank="faceDownWhenTopdecked(card).rank"
-                :is-valid-target="validTargetIds.includes(card.id)"
-                :data-opponent-point-card="`${card.rank}-${card.suit}`"
-                controlled-by="opponent"
-                :scuttled-from="scuttledFrom(card, opponent.pNum)"
-                :scuttled-by="card.scuttledBy"
-                @click="$emit('target-point-card', card.id)"
-              />
-              <TransitionGroup
-                tag="div"
-                :name="Transitions.SEAT_MOVE"
-                class="jacks-container"
-                v-bind="fieldHooks"
-              >
-                <GameCard
-                  v-for="jack in card.attachments"
-                  :key="jack.id"
-                  :suit="faceDownWhenTopdecked(jack).suit"
-                  :rank="faceDownWhenTopdecked(jack).rank"
-                  :is-jack="true"
-                  :is-valid-target="validTargetIds.includes(jack.id)"
-                  :data-card-id="jack.id"
-                  :data-opponent-face-card="`${jack.rank}-${jack.suit}`"
-                  @click="$emit('target-face-card', jack.id)"
-                />
-              </TransitionGroup>
-            </div>
+              :card="card"
+              side="opponent"
+              column="points"
+              :valid-target-ids="validTargetIds"
+              :scuttled-from="scuttledFrom(card, opponent.pNum)"
+              :transition-hooks="fieldHooks"
+              @target-base="$emit('target-point-card', $event)"
+              @target-stealer="$emit('target-face-card', $event)"
+            />
           </TransitionGroup>
         </CardArea>
       </div>
@@ -127,41 +104,17 @@
             class="card-row"
             v-bind="fieldHooks"
           >
-            <div
+            <CardStack
               v-for="card in opponent.faceCards"
               :key="card.id"
-              class="royal-slot"
-              :class="{ 'glasses-slot': isGlassesCard(card) }"
-              :data-card-id="card.id"
-            >
-              <GameCard
-                :suit="faceDownWhenTopdecked(card).suit"
-                :rank="faceDownWhenTopdecked(card).rank"
-                :is-glasses="isGlassesCard(card)"
-                :is-valid-target="validTargetIds.includes(card.id)"
-                :data-opponent-face-card="`${card.rank}-${card.suit}`"
-                @click="$emit('target-face-card', card.id)"
-              />
-              <!-- Jokers that stole this Royal, and any that stole them in turn -->
-              <TransitionGroup
-                tag="div"
-                :name="Transitions.SEAT_MOVE"
-                class="jacks-container"
-                v-bind="fieldHooks"
-              >
-                <GameCard
-                  v-for="stealer in card.attachments"
-                  :key="stealer.id"
-                  :suit="faceDownWhenTopdecked(stealer).suit"
-                  :rank="faceDownWhenTopdecked(stealer).rank"
-                  :is-jack="true"
-                  :is-valid-target="validTargetIds.includes(stealer.id)"
-                  :data-card-id="stealer.id"
-                  :data-opponent-face-card="`${stealer.rank}-${stealer.suit}`"
-                  @click="$emit('target-face-card', stealer.id)"
-                />
-              </TransitionGroup>
-            </div>
+              :card="card"
+              side="opponent"
+              column="royals"
+              :valid-target-ids="validTargetIds"
+              :transition-hooks="fieldHooks"
+              @target-base="$emit('target-face-card', $event)"
+              @target-stealer="$emit('target-face-card', $event)"
+            />
           </TransitionGroup>
         </CardArea>
       </div>
@@ -177,11 +130,11 @@ import { useGameStore } from '@/stores/game';
 import GameCard from '@/routes/game/components/GameCard.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 import CardArea from '@/routes/game/three-player/components/CardArea.vue';
+import CardStack from '@/routes/game/three-player/components/CardStack.vue';
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
 import { useKnownByMark } from '@/routes/game/composables/useKnownByMark';
 import { kingCount, turnStatusOf } from '@/routes/game/three-player/seats';
 import { Pile } from '@/routes/game/three-player/seatMoves';
-import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
 import {
   Direction,
   useScuttledFrom,
@@ -222,7 +175,6 @@ const emit = defineEmits([ 'target-point-card', 'target-face-card', 'target-play
 
 const { t } = useI18n();
 const gameStore = useGameStore();
-const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
 const scuttledFrom = useScuttledFrom();
 // Only a spectator's payload says who knows an opponent's cards, so only a spectator sees marks here
 const { markFor } = useKnownByMark();
@@ -241,8 +193,6 @@ const turnStatus = computed(() => turnStatusOf(props.opponent.pNum, gameStore.wh
 const kings = computed(() => kingCount(props.opponent));
 // Points keep room for two cards, so the first ones played don't widen the section and shift the strip
 const pointsRoom = computed(() => Math.max(0, 2 - props.opponent.points.length));
-// Glasses lie sideways, except while a Nine flips them face down on their way to the deck
-const isGlassesCard = (card) => card.rank === 8 && !isTopdeckedCard(card);
 
 /**
  * A click or key press on the strip picks this player, wherever on the strip it lands, cards
@@ -270,6 +220,9 @@ function targetPlayer(event) {
   --slot-min: 0px;
   --slot-card-w: var(--opp-field-w);
   --slot-w: max(var(--slot-card-w), var(--slot-min));
+  // Field cards, which CardStack sizes
+  --stack-w: var(--opp-field-w);
+  --stack-min: var(--opp-field-min);
 
   display: flex;
   align-items: stretch;
@@ -437,9 +390,7 @@ function targetPlayer(event) {
   min-width: var(--opp-field-w);
 }
 
-.card-row .hand-card,
-.point-slot > .player-card,
-.royal-slot > .player-card {
+.card-row .hand-card {
   // GameCard sizes itself to the viewport; on this board the strip sizes it
   max-width: none;
   max-height: none;
@@ -452,45 +403,6 @@ function targetPlayer(event) {
 .card-row .hand-card {
   flex: 0 1 var(--opp-hand-w);
   min-width: min(var(--opp-hand-min), var(--opp-hand-w));
-}
-
-// A field card with its stack: a point card and its jacks, or a Royal and its jokers
-.point-slot,
-.royal-slot {
-  position: relative;
-  flex: 0 1 var(--opp-field-w);
-  min-width: min(var(--opp-field-min), var(--opp-field-w));
-
-  & > .player-card {
-    width: 100%;
-  }
-
-  // Glasses lie sideways
-  &.glasses-slot {
-    flex-basis: calc(var(--opp-field-w) * 1.45);
-    min-width: calc(min(var(--opp-field-min), var(--opp-field-w)) * 1.45);
-
-    & > .player-card {
-      height: auto;
-    }
-  }
-
-  // Stealers (jacks and jokers) sit half-size on the card's top-right corner, stacking downward, as in 1v1
-  .jacks-container {
-    position: absolute;
-    right: -4px;
-    top: 0;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-
-    // GameCard sizes a stealer to the viewport on phones; here it stays half the card it sits on
-    & .jack {
-      width: 50%;
-      margin-bottom: -50%;
-    }
-  }
 }
 
 .size-phone {
