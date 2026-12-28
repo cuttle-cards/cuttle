@@ -1,4 +1,4 @@
-import { assertGameState, assertSnackbar } from '../../../../../support/helpers';
+import { assertDeckCount, assertGameState, assertSnackbar } from '../../../../../support/helpers';
 import { Card } from '../../../../../fixtures/cards';
 import ThemeColors from '../../../../../../../utils/ThemeColors.json';
 
@@ -17,15 +17,14 @@ describe('Playing sevens at the end of the deck', () => {
       deck: [],
     });
 
-    cy.get('#deck').should('contain', 2);
+    assertDeckCount(2);
 
     cy.drawCardOpponent();
     cy.playOneOffAndResolveAsPlayer(Card.SEVEN_OF_CLUBS);
     cy.get('[data-top-card=6-1]').click();
     cy.get('[data-move-choice=points]').click();
 
-    cy.get('#deck').find('#empty-deck-text')
-      .should('contain', 'PASS');
+    assertDeckCount(0);
     assertSnackbar('Deck exhausted; revealing player hands', ThemeColors.BASE_DARK);
   });
 
@@ -43,17 +42,16 @@ describe('Playing sevens at the end of the deck', () => {
       deck: [],
     });
 
-    cy.get('#deck').should('contain', 2);
+    assertDeckCount(2);
 
     cy.playOneOffAndResolveAsPlayer(Card.SEVEN_OF_CLUBS);
     cy.get('[data-top-card=4-0]').click();
     cy.get('[data-move-choice=points]').click();
 
-    cy.get('#deck').should('contain', '(1)');
+    assertDeckCount(1);
     cy.drawCardOpponent();
 
-    cy.get('#deck').find('#empty-deck-text')
-      .should('contain', 'PASS');
+    assertDeckCount(0);
 
     assertGameState(0, {
       p0Hand: [],
@@ -91,17 +89,16 @@ describe('Playing sevens at the end of the deck', () => {
       deck: [],
     });
 
-    cy.get('#deck').should('contain', 2);
+    assertDeckCount(2);
 
     cy.playOneOffAndResolveAsPlayer(Card.SEVEN_OF_CLUBS);
     cy.get('[data-second-card=6-1]').click();
     cy.get('[data-move-choice=points]').click();
 
-    cy.get('#deck').should('contain', '(1)');
+    assertDeckCount(1);
     cy.drawCardOpponent();
 
-    cy.get('#deck').find('#empty-deck-text')
-      .should('contain', 'PASS');
+    assertDeckCount(0);
 
     assertGameState(0, {
       p0Hand: [],

@@ -230,7 +230,7 @@ function assertRevealedOpponentHandCards(opponentHand, revealedCards = []) {
     });
 }
 
-// The three-player board shows a pile's count as a badge, and no badge while the pile is empty
+// A pile shows its count as a badge, and no badge while it is empty
 function assertPileBadge(dataCy, count) {
   if (count === 0) {
     cy.get(`[data-cy=${dataCy}]`).should('not.exist');
@@ -241,24 +241,35 @@ function assertPileBadge(dataCy, count) {
     .should('eq', `${count}`);
 }
 
+/**
+ * Asserts how many cards the deck shows it has left. An empty deck shows PASS instead of a count
+ * @param count: number
+ */
+export function assertDeckCount(count) {
+  assertPileBadge('deck-count-badge', count);
+  if (count === 0) {
+    cy.get('#empty-deck-text').should('be.visible')
+      .should('contain', 'PASS');
+  } else {
+    cy.get('#empty-deck-text').should('not.exist');
+  }
+}
+
+/**
+ * Asserts how many cards the scrap pile shows it holds
+ * @param count: number
+ */
+export function assertScrapCount(count) {
+  assertPileBadge('scrap-count-badge', count);
+}
+
 // Asserts the deck and scrap counts, when the fixture gives them
 function assertPilesMatchFixture(fixture) {
-  const showsBadges = !!fixture.p2Hand;
   if (fixture.scrap) {
-    if (showsBadges) {
-      assertPileBadge('scrap-count-badge', fixture.scrap.length);
-    } else {
-      cy.get('#scrap').contains(`(${fixture.scrap.length})`);
-    }
+    assertScrapCount(fixture.scrap.length);
   }
   if (typeof fixture.deckLength === 'number') {
-    if (showsBadges) {
-      assertPileBadge('deck-count-badge', fixture.deckLength);
-    } else {
-      cy.get('#deck .c-deck-count').invoke('text')
-        .invoke('trim')
-        .should('eq', `(${fixture.deckLength})`);
-    }
+    assertDeckCount(fixture.deckLength);
   }
 }
 

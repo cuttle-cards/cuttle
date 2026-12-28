@@ -135,7 +135,6 @@ export default {
     leaveGame() {
       this.snackbarStore.clear();
       this.clearForm();
-      this.clearSnackBar();
       this.$router.push('/');
     },
   },

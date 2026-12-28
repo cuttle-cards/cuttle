@@ -1,4 +1,4 @@
-import { assertGameState, playOutOfTurn } from '../../../../support/helpers';
+import { assertDeckCount, assertGameState, playOutOfTurn } from '../../../../support/helpers';
 import { myUser, opponentOne } from '../../../../fixtures/userFixtures';
 import { Card } from '../../../../fixtures/cards';
 
@@ -52,7 +52,7 @@ describe('FIVES', () => {
         cy.get('[data-discard-card=1-0]').click();
         cy.get('[data-cy=submit-five-dialog]').click();
 
-        cy.get('#deck').should('contain', '(39)');
+        assertDeckCount(39);
         cy.get('[data-player-hand-card]').should('have.length', 4);
 
         cy.get('[data-cy=history-log]').should('contain', `${myUser.username} discarded the A♣️ and drew 3 cards`);
@@ -77,7 +77,7 @@ describe('FIVES', () => {
           secondCard: Card.EIGHT_OF_HEARTS,
           deck: [ Card.SEVEN_OF_CLUBS ],
         });
-        cy.get('#deck').should('contain', '(3)');
+        assertDeckCount(3);
 
         // Player plays and resolves a 5
         cy.playOneOffAndResolveAsPlayer(Card.FIVE_OF_CLUBS);
@@ -110,8 +110,7 @@ describe('FIVES', () => {
 
         cy.get('[data-cy=history-log]').should('contain', `${myUser.username} skipped discarding (empty hand) and drew 3 cards`);
         // Deck should now be empty
-        cy.get('#deck').should('contain', '(0)')
-          .should('contain', 'PASS');
+        assertDeckCount(0);
         cy.get('[data-player-hand-card]').should('have.length', 3);
       });
 
@@ -158,8 +157,7 @@ describe('FIVES', () => {
           deck: [],
         });
 
-        cy.get('#deck').should('contain', '(0)')
-          .should('contain', 'PASS');
+        assertDeckCount(0);
         cy.get('[data-player-hand-card]').should('have.length', 2);
       });
 
@@ -185,7 +183,7 @@ describe('FIVES', () => {
           secondCard: Card.EIGHT_OF_HEARTS,
           deck: [ Card.ACE_OF_SPADES ],
         });
-        cy.get('#deck').should('contain', '(3)');
+        assertDeckCount(3);
 
         // Play 5 and resolve — discard FIVE_OF_SPADES before drawing
         cy.playOneOffAndResolveAsPlayer(Card.FIVE_OF_CLUBS);
@@ -204,7 +202,7 @@ describe('FIVES', () => {
         // Player is back at 8 cards, deck is empty (all 3 drawn)
         cy.get('[data-player-hand-card]').should('have.length', 8);
         cy.get('#discard-to-hand-limit-dialog').should('not.exist');
-        cy.get('#deck').should('contain', '(0)');
+        assertDeckCount(0);
       });
 
       it('Draws only 1 card when last card in deck', () => {
@@ -364,7 +362,7 @@ describe('FIVES', () => {
           deck: [],
         });
 
-        cy.get('#deck').should('contain', 'PASS');
+        assertDeckCount(0);
       });
 
       it('Plays a 5 with card to discard and 1 card left in deck', () => {
@@ -383,7 +381,7 @@ describe('FIVES', () => {
         });
         cy.get('#deck').click();
         cy.drawCardOpponent();
-        cy.get('#deck').should('contain', '(1)');
+        assertDeckCount(1);
         cy.playOneOffAndResolveAsPlayer(Card.FIVE_OF_SPADES);
         cy.get('[data-discard-card=2-0]').click();
         cy.get('[data-cy=submit-five-dialog]').click();
@@ -410,7 +408,7 @@ describe('FIVES', () => {
           secondCard: null,
           deck: [],
         });
-        cy.get('#deck').should('contain', 'PASS');
+        assertDeckCount(0);
       });
 
       it('Plays a 5 with nothing to discard with 1 card in the deck', () => {
@@ -476,11 +474,11 @@ describe('FIVES', () => {
           deck: [],
         });
         cy.get('#deck').click();
-        cy.get('#deck').should('contain', '(1)');
+        assertDeckCount(1);
 
         cy.drawCardOpponent();
 
-        cy.get('#deck').should('contain', 'PASS');
+        assertDeckCount(0);
         cy.get('[data-player-hand-card=5-3]').click();
         cy.get('[data-move-choice=oneOff]').should('have.class', 'v-card--disabled');
 

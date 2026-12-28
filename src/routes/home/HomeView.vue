@@ -270,8 +270,8 @@ export default {
       try {
         const gameId = await this.gameListStore.requestCreateAIGame();
         this.$router.push(`/ai/${gameId}`);
-      } catch (err) {
-        this.handleError(err);
+      } catch {
+        this.handleError(this.t('home.failedToCreateAiGame'));
       }
     },
     logout() {
