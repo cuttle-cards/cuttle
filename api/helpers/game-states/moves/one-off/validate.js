@@ -127,7 +127,7 @@ module.exports = {
         // Seven requires cards in deck
         case 7:
           if (!currentState.deck.length) {
-            throw new BadRequestError('game.snackbar.oneOffs.sevenWithEmptyDeck');
+            throw new BadRequestError('game.snackbar.oneOffs.emptyDeck');
           }
           return exits.success();
 
