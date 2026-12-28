@@ -1,5 +1,5 @@
 import { Card } from '../../fixtures/cards';
-import { assertGameState } from '../../support/helpers';
+import { assertGameState, assertScrapCount } from '../../support/helpers';
 
 /**
  * Video Playground
@@ -595,7 +595,7 @@ describe('Video Playground', () => {
     cy.get('[data-four-discard-card=11-3]').click();
     cy.wait(1000);
     cy.get('[data-cy=submit-four-discard-dialog]').click();
-    cy.get('#scrap').contains('(3)');
+    assertScrapCount(3);
     cy.wait(3000);
   });
 

@@ -110,7 +110,7 @@
     "resolve": "Lösen",
     "scrap": "Schrotten",
     "view": "Ansehen",
-    "pass": "ÜBERGEBEN",
+    "pass": "PASSEN",
     "playFromDeck": "Vom Deck spielen",
     "overlays": {
       "waitingForGameToStart": "Wartet darauf, dass das Spiel startet",
@@ -474,6 +474,7 @@
     "archiveBlockedActive": "Dieses Spiel ist noch aktiv und kann noch nicht archiviert werden.",
     "archiveBlockedRanked": "Gewertete Spiele aus dieser Woche können nicht archiviert werden.",
     "failedToArchiveGame": "Spiel konnte nicht archiviert werden. Bitte versuche es später erneut.",
+    "failedToCreateAiGame": "Spiel gegen die KI konnte nicht gestartet werden. Bitte versuche es später erneut.",
     "error": {
       "forbidden": "Du bist kein Spieler in diesem Spiel!",
       "notArchivable": "Dieses Spiel kann nicht archiviert werden.",

@@ -1,5 +1,5 @@
 import GameStatus from '../../../../../../utils/GameStatus.json';
-import { assertLoss, assertVictory, assertStalemate, setupSeasons } from '../../../../support/helpers';
+import { assertDeckCount, assertLoss, assertVictory, assertStalemate, setupSeasons } from '../../../../support/helpers';
 import { playerOne } from '../../../../fixtures/userFixtures';
 import { Card } from '../../../../fixtures/cards';
 
@@ -177,19 +177,17 @@ describe('Creating And Updating Ranked Matches', () => {
     });
 
     cy.log('Drawing last two cards');
-    cy.get('#deck').should('contain', '(2)')
-      .click();
+    assertDeckCount(2);
+    cy.get('#deck').click();
     cy.drawCardOpponent();
     cy.log('Deck empty');
-    cy.get('#deck').should('contain', '(0)')
-      .should('contain', 'PASS')
-      .click();
+    assertDeckCount(0);
+    cy.get('#deck').click();
     cy.get('#turn-indicator').contains('OPPONENT\'S TURN');
     cy.passOpponent();
     cy.get('#turn-indicator').contains('YOUR TURN');
-    cy.get('#deck').should('contain', '(0)')
-      .should('contain', 'PASS')
-      .click();
+    assertDeckCount(0);
+    cy.get('#deck').click();
     assertStalemate();
     cy.get('[data-cy=gameover-go-home]').click();
     cy.url().should('not.include', '/game');
@@ -218,19 +216,17 @@ describe('Creating And Updating Ranked Matches', () => {
     });
 
     cy.log('Drawing last two cards');
-    cy.get('#deck').should('contain', '(2)')
-      .click();
+    assertDeckCount(2);
+    cy.get('#deck').click();
     cy.drawCardOpponent();
     cy.log('Deck empty');
-    cy.get('#deck').should('contain', '(0)')
-      .should('contain', 'PASS')
-      .click();
+    assertDeckCount(0);
+    cy.get('#deck').click();
     cy.get('#turn-indicator').contains('OPPONENT\'S TURN');
     cy.passOpponent();
     cy.get('#turn-indicator').contains('YOUR TURN');
-    cy.get('#deck').should('contain', '(0)')
-      .should('contain', 'PASS')
-      .click();
+    assertDeckCount(0);
+    cy.get('#deck').click();
     assertStalemate();
     cy.get('[data-cy=gameover-go-home]').click();
     cy.url().should('not.include', '/game');

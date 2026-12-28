@@ -1,13 +1,15 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 
+type SnackColor = 'error' | 'success' | 'base-light' | 'base-dark';
+
 export const useSnackbarStore = defineStore('snackbar', () => {
   const showSnackbar = ref(false);
   const snackMessage = ref('');
-  const snackColor = ref('');
+  const snackColor = ref<SnackColor | ''>('');
   const snackTimeout = ref(0);
 
-  function alert(message, color = 'error', timeout = 5000) {
+  function alert(message: string, color: SnackColor = 'error', timeout = 5000) {
     snackColor.value = color;
     snackMessage.value = message;
     snackTimeout.value = timeout;

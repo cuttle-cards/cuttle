@@ -1,4 +1,4 @@
-import { assertGameState, assertSnackbar } from '../../../../../support/helpers';
+import { assertDeckCount, assertGameState, assertSnackbar } from '../../../../../support/helpers';
 import { Card } from '../../../../../fixtures/cards';
 import { SnackBarError } from '../../../../../fixtures/snackbarError';
 
@@ -288,7 +288,7 @@ describe('Playing SEVENS', () => {
         deck: [],
       });
 
-      cy.get('#deck').should('contain', 2);
+      assertDeckCount(2);
 
       cy.drawCardOpponent();
 
@@ -325,8 +325,7 @@ describe('Playing SEVENS', () => {
         deck: [],
       });
 
-      cy.get('#deck').find('#empty-deck-text')
-        .should('contain', 'PASS');
+      assertDeckCount(0);
 
       cy.get('#turn-indicator').contains('OPPONENT\'S TURN');
     });

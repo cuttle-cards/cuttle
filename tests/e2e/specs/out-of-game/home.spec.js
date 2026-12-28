@@ -1,4 +1,4 @@
-import { assertSnackbar, setupGameBetweenTwoUnseenPlayers } from '../../support/helpers';
+import { assertDeckCount, assertSnackbar, setupGameBetweenTwoUnseenPlayers } from '../../support/helpers';
 import { Card } from '../../fixtures/cards';
 import { myUser, opponentOne, opponentTwo, playerOne, playerTwo } from '../../fixtures/userFixtures';
 import { SnackBarError } from '../../fixtures/snackbarError';
@@ -603,13 +603,13 @@ describe('Home - Game List', () => {
         secondCard: Card.FOUR_OF_HEARTS,
       });
       // Draw last two card, both players pass until stalemate
-      cy.get('#deck').should('contain', '(2)');
+      assertDeckCount(2);
       cy.recoverSessionOpponent(playerOne);
       cy.drawCardOpponent();
-      cy.get('#deck').should('contain', '(1)');
+      assertDeckCount(1);
       cy.recoverSessionOpponent(playerTwo);
       cy.drawCardOpponent();
-      cy.get('#deck').should('contain', '(0)');
+      assertDeckCount(0);
       cy.recoverSessionOpponent(playerOne);
       cy.passOpponent();
       cy.get('#history').should('contain', `${playerOne.username} passed`);
@@ -907,6 +907,18 @@ describe('Home - Create Game', () => {
       .should('be.visible')
       .find('[data-cy=game-name-input]')
       .should('not.contain', 'test game');
+  });
+
+  it('Shows a readable error when an AI game cannot be created', () => {
+    cy.window()
+      .its('cuttle.gameListStore')
+      .then((store) => {
+        cy.stub(store, 'requestCreateAIGame').rejects(new Error('Could not create new vs AI game'));
+      });
+
+    cy.get('[data-cy=create-ai-game]').click();
+    cy.get('[data-cy=global-snackbar]').should('not.contain', 'Error:');
+    assertSnackbar('Failed to start a game against the AI', 'error');
   });
 
   it('Does not create game without game name', () => {

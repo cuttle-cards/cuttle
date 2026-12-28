@@ -25,7 +25,6 @@ module.exports = {
       const encryptedPassword = await passwordAPI.encryptPass(password);
       const user = await userAPI.createUser(username, encryptedPassword);
       // Successfully created User - Set session data
-      req.session.loggedIn = true;
       req.session.usr = user.id;
       return res.ok(user.id);
     } catch (err) {
@@ -43,7 +42,6 @@ module.exports = {
         };
       }
       await passwordAPI.checkPass(password, user.encryptedPassword);
-      req.session.loggedIn = true;
       req.session.usr = user.id;
       return res.ok(user.id);
     } catch (err) {
@@ -54,16 +52,15 @@ module.exports = {
   reLogin: async function (req, res) {
     try {
       const { username, password } = req.body;
-      const { loggedIn, usr } = req.session;
+      const { usr } = req.session;
       const user = await userAPI.findUserByUsername(username);
       // A session may re-assert the account it already holds without a password. Any other
       // account needs its password, just as a fresh login does -- will error if incorrect
-      if (!loggedIn || usr !== user.id) {
+      if (usr !== user.id) {
         await passwordAPI.checkPass(password, user.encryptedPassword);
       }
 
       req.session.usr = user.id;
-      req.session.loggedIn = true;
 
       return res.ok({ username: user.username });
 
@@ -78,9 +75,9 @@ module.exports = {
   },
 
   status: async function (req, res) {
-    const { usr: id, loggedIn: authenticated } = req.session;
+    const { usr: id } = req.session;
     // User is not logged in, get out of here
-    if (!authenticated || !id) {
+    if (!id) {
       return res.ok({
         authenticated: false,
       });
@@ -94,7 +91,7 @@ module.exports = {
       const status = {
         id,
         username,
-        authenticated,
+        authenticated: true,
         identities,
         email: email ?? null,
         promotional,
