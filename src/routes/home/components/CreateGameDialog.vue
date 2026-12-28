@@ -169,8 +169,8 @@ async function submitAiGame() {
   try {
     const gameId = await gameListStore.requestCreateAIGame();
     router.push(`/ai/${gameId}`);
-  } catch (err) {
-    handleError(err);
+  } catch {
+    handleError(t('home.failedToCreateAiGame'));
   }
 }
 </script>

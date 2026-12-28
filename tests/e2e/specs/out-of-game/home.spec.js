@@ -909,6 +909,18 @@ describe('Home - Create Game', () => {
       .should('not.contain', 'test game');
   });
 
+  it('Shows a readable error when an AI game cannot be created', () => {
+    cy.window()
+      .its('cuttle.gameListStore')
+      .then((store) => {
+        cy.stub(store, 'requestCreateAIGame').rejects(new Error('Could not create new vs AI game'));
+      });
+
+    cy.get('[data-cy=create-ai-game]').click();
+    cy.get('[data-cy=global-snackbar]').should('not.contain', 'Error:');
+    assertSnackbar('Failed to start a game against the AI', 'error');
+  });
+
   it('Does not create game without game name', () => {
     cy.get('[data-cy=create-game-btn]').click();
     cy.get('[data-cy=submit-create-game]').should('be.visible')
