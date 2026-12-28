@@ -110,17 +110,16 @@ module.exports = {
           sails.helpers.gameStates.validateTargetPNum(currentState, requestedMove, playedBy);
           return exits.success();
 
-        // Five and sevens require cards in deck
+        // Five and seven require another card in the deck, which still includes the played card here
         case 5:
-          if (!currentState.deck.length) {
+          if (currentState.deck.length < 2) {
             throw new BadRequestError('game.snackbar.oneOffs.emptyDeck');
           }
           return exits.success();
 
-        // Seven requires cards in deck
         case 7:
-          if (!currentState.deck.length) {
-            throw new BadRequestError('game.snackbar.oneOffs.sevenWithEmptyDeck');
+          if (currentState.deck.length < 2) {
+            throw new BadRequestError('game.snackbar.oneOffs.seven.oneCardInDeck');
           }
           return exits.success();
 
