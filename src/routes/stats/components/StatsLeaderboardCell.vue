@@ -5,7 +5,7 @@
     :title="`${username} ${menuHeader} ${t('stats.results')}`"
     :data-cy="`player-${playerRow.username}-week-${week}-results`"
   >
-    <template #activator="{ props: menuProps }">
+    <template #activator="slotProps">
       <v-chip
         :color="colorForScore"
         :variant="variant"
@@ -14,7 +14,8 @@
         rounded="sm"
         :data-cy="`week-${week}-points-${playerRow.username}`"
         v-bind="{
-          ...menuProps,
+          // BaseMenu is not typed yet, so describe what its activator slot passes
+          ...(slotProps as { props: Record<string, unknown> }).props,
         }"
       >
         {{ points }}
@@ -36,7 +37,7 @@
   </BaseMenu>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTheme } from 'vuetify';
@@ -46,32 +47,21 @@ defineOptions({
   name: 'StatsLeaderboardCell',
 });
 
-const props = defineProps({
-  playerRow: {
-    type: Object,
-    required: true,
-  },
-  week: {
-    type: [ Number, String ],
-    required: true,
-    validator: (val) => [ 'total', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 ].includes(val),
-  },
-  playersBeaten: {
-    type: String,
-    default: '',
-  },
-  playersLostTo: {
-    type: String,
-    default: '',
-  },
-  topTotalScores: {
-    type: Object,
-    required: true,
-  },
-  seasonName: {
-    type: String,
-    default: '',
-  },
+type Week = number | 'total';
+
+type PlayerRow = { username: string } & Record<`week_${Week}_${'wins' | 'points' | 'count'}`, number>;
+
+const props = withDefaults(defineProps<{
+  playerRow: PlayerRow;
+  week: Week;
+  playersBeaten?: string;
+  playersLostTo?: string;
+  topTotalScores: { first: number | null; second: number | null; third: number | null };
+  seasonName?: string;
+}>(), {
+  playersBeaten: '',
+  playersLostTo: '',
+  seasonName: '',
 });
 
 const { t } = useI18n();
