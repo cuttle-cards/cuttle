@@ -345,7 +345,15 @@
       "seesYourHand": "sieht deine Hand | sehen deine Hand",
       "seesTheirHand": "sieht diese Hand | sehen diese Hand",
       "ownsCard": "Diese Karte gehört {name}",
-      "youOwnCard": "Diese Karte gehört dir"
+      "youOwnCard": "Diese Karte gehört dir",
+      "stack": {
+        "open": "Zeigen, wer diesen Stapel bekommt",
+        "title": "Wer diesen Stapel bekommt",
+        "now": "Hat jetzt die Kontrolle",
+        "next": "Als Nächstes, wenn die oberste Karte entfernt wird",
+        "then": "Danach, wenn auch die Karte darüber entfernt wird",
+        "allScrapped": "Wenn alle Buben und Joker abgelegt werden"
+      }
     },
     "playbackControls": {
       "play": "Abspielen",

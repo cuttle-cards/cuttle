@@ -345,7 +345,15 @@
       "seesYourHand": "voit votre main | voient votre main",
       "seesTheirHand": "voit cette main | voient cette main",
       "ownsCard": "Cette carte appartient à {name}",
-      "youOwnCard": "Cette carte vous appartient"
+      "youOwnCard": "Cette carte vous appartient",
+      "stack": {
+        "open": "Voir qui récupère cette pile",
+        "title": "Qui récupère cette pile",
+        "now": "Contrôle actuel",
+        "next": "Ensuite, si la carte du dessus est retirée",
+        "then": "Puis, si la carte au-dessus est retirée aussi",
+        "allScrapped": "Si tous les Valets et jokers sont défaussés"
+      }
     },
     "playbackControls": {
       "play": "Lecture",

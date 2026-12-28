@@ -86,6 +86,7 @@
               side="opponent"
               column="points"
               :valid-target-ids="validTargetIds"
+              :can-inspect="canInspectStacks"
               :scuttled-from="scuttledFrom(card, opponent.pNum)"
               :transition-hooks="fieldHooks"
               @target-base="$emit('target-point-card', $event)"
@@ -111,6 +112,7 @@
               side="opponent"
               column="royals"
               :valid-target-ids="validTargetIds"
+              :can-inspect="canInspectStacks"
               :transition-hooks="fieldHooks"
               @target-base="$emit('target-face-card', $event)"
               @target-stealer="$emit('target-face-card', $event)"
@@ -166,6 +168,11 @@ const props = defineProps({
   },
   // Whether this opponent is a valid target as a player, as for a Four: the whole strip picks them
   validPlayerTarget: {
+    type: Boolean,
+    default: false,
+  },
+  // Whether clicking a stack lists who owns its cards
+  canInspectStacks: {
     type: Boolean,
     default: false,
   },

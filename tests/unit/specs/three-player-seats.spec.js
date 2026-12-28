@@ -10,6 +10,8 @@ import {
   initialOf,
   knownByMark,
   stackOwnerMarks,
+  StackTurn,
+  stackOrder,
   hasGlasses,
   isTargetable,
   stealTargetIds,
@@ -123,6 +125,36 @@ describe('Three-player seats', () => {
 
     it('skips a stacked card whose owner isn\'t recorded', () => {
       expect(stackOwnerMarks({ id: 'TH', owner: null, attachments: [ { id: 'JC' } ] }, 0, 3, usernameOf).size).toBe(0);
+    });
+  });
+
+  describe('stackOrder', () => {
+    const usernameOf = (pNum) => [ 'ana', 'ben', 'cy' ][pNum];
+    const jack = { id: 'JC', owner: 2 };
+    const joker = { id: 'XR', owner: 0 };
+    const topJack = { id: 'JS', owner: 1 };
+    const summary = (base, isPoints) =>
+      stackOrder(base, isPoints, 0, 3, usernameOf).map(({ card, turn, owner }) => [ card.id, turn, owner.name ]);
+
+    it('lists a point card\'s stack from the top down, its base last, which a Six returns', () => {
+      expect(summary({ id: 'TH', owner: 0, attachments: [ jack, joker, topJack ] }, true)).toEqual([
+        [ 'JS', StackTurn.NOW, 'ben' ],
+        [ 'XR', StackTurn.NEXT, 'ana' ],
+        [ 'JC', StackTurn.THEN, 'cy' ],
+        [ 'TH', StackTurn.ALL_SCRAPPED, 'ana' ],
+      ]);
+    });
+
+    it('never returns a Royal all at once, since a Six scraps it with its jokers', () => {
+      const attachments = [ { id: 'XB', owner: 2 }, { id: 'XR', owner: 1 } ];
+      expect(summary({ id: 'KS', owner: 0, attachments }, false).at(-1)).toEqual([ 'KS', StackTurn.THEN, 'ana' ]);
+    });
+
+    it('puts the base next under a single stealer', () => {
+      expect(summary({ id: 'TH', owner: 0, attachments: [ jack ] }, true)).toEqual([
+        [ 'JC', StackTurn.NOW, 'cy' ],
+        [ 'TH', StackTurn.NEXT, 'ana' ],
+      ]);
     });
   });
 

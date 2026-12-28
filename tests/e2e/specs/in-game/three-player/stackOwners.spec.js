@@ -91,6 +91,69 @@ describe('Owners of stacked cards on the three-player board', () => {
       .and('have.attr', 'data-owner', '0');
   });
 
+  describe('The stack menu', () => {
+    const menu = '[data-cy=stack-menu]';
+
+    // rows: [ card, turn, text ] from the top of the stack down
+    function assertMenu(rows) {
+      cy.get(menu).should('be.visible')
+        .find('[data-stack-row]')
+        .should('have.length', rows.length)
+        .each(($row, index) => {
+          const [ card, turn, owner ] = rows[index];
+          expect($row.attr('data-stack-row')).to.eq(card.id);
+          expect($row.attr('data-stack-turn')).to.eq(turn);
+          expect($row.find('.row-owner').text()).to.eq(owner);
+        });
+    }
+
+    it('Lists who gets an opponent\'s stack, in order, and closes on a click elsewhere', () => {
+      cy.get(`[data-opponent-face-card=${cardSelector(Card.JACK_OF_DIAMONDS)}]`).click();
+      assertMenu([
+        [ Card.JACK_OF_DIAMONDS, 'now', 'Player1' ],
+        [ Card.JACK_OF_HEARTS, 'next', 'Player2' ],
+        [ Card.FIVE_OF_HEARTS, 'allScrapped', 'You' ],
+      ]);
+      cy.get('#scrap').click({ force: true });
+      cy.get(menu).should('not.exist');
+    });
+
+    it('Opens from a tab, and closes on a second click on the stack', () => {
+      const base = `[data-player-point-card=${cardSelector(Card.SEVEN_OF_HEARTS)}]`;
+      cy.get(`${base} [data-owner]`).click();
+      assertMenu([
+        [ Card.JACK_OF_SPADES, 'now', 'You' ],
+        [ Card.JACK_OF_CLUBS, 'next', 'Player2' ],
+        [ Card.SEVEN_OF_HEARTS, 'allScrapped', 'Player1' ],
+      ]);
+      cy.get(`${base} [data-owner]`).click();
+      cy.get(menu).should('not.exist');
+    });
+
+    it('Opens from the keyboard, and gives focus back when it closes', () => {
+      // Forced, so the key goes to the stack itself, as a real one would, and not the card at its centre
+      cy.get(pointSlot(Card.SEVEN_OF_HEARTS)).focus()
+        .trigger('keydown', { key: 'Enter', force: true });
+      cy.get(`${menu} ol`).should('have.focus');
+      cy.focused().trigger('keydown', { key: 'Escape', force: true });
+      cy.get(menu).should('not.exist');
+      cy.get(pointSlot(Card.SEVEN_OF_HEARTS)).should('have.focus');
+    });
+
+    it('Stays shut for a card nobody has stolen, and while a card is selected', () => {
+      cy.get(`[data-opponent-point-card=${cardSelector(Card.FOUR_OF_SPADES)}]`).click();
+      cy.get(menu).should('not.exist');
+      cy.get(pointSlot(Card.FOUR_OF_SPADES)).should('not.have.attr', 'role');
+
+      cy.get(pointSlot(Card.SEVEN_OF_HEARTS)).should('have.attr', 'role', 'button');
+      cy.get(`[data-player-hand-card=${cardSelector(Card.TWO_OF_CLUBS)}]`).click();
+      cy.get('[data-move-choice=targetedOneOff]').click();
+      cy.get(pointSlot(Card.SEVEN_OF_HEARTS)).should('not.have.attr', 'role');
+      cy.get(`[data-player-point-card=${cardSelector(Card.SEVEN_OF_HEARTS)}]`).click();
+      cy.get(menu).should('not.exist');
+    });
+  });
+
   [
     [ 'desktop', 1440, 900 ],
     [ 'phone', 390, 844 ],

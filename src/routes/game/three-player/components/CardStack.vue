@@ -1,7 +1,15 @@
 <template>
   <div
-    :class="[ isPoints ? 'point-slot' : 'royal-slot', { 'glasses-slot': isGlasses } ]"
+    ref="slotEl"
+    :class="[ isPoints ? 'point-slot' : 'royal-slot', { 'glasses-slot': isGlasses, 'opens-menu': opensMenu } ]"
     :data-card-id="card.id"
+    :role="opensMenu ? 'button' : null"
+    :tabindex="opensMenu ? 0 : null"
+    :aria-label="opensMenu ? t('game.board.stack.open') : null"
+    :aria-expanded="opensMenu ? menuOpen : null"
+    @click="toggleMenu"
+    @keydown.enter.self.prevent="openMenuFromKeyboard"
+    @keydown.space.self.prevent="openMenuFromKeyboard"
   >
     <GameCard
       :suit="faceDownWhenTopdecked(card).suit"
@@ -15,7 +23,12 @@
       @click="$emit('target-base', card.id)"
     >
       <template #overlay>
-        <OwnerTab v-if="ownerMarks.has(card.id)" class="base-owner" :owner="ownerMarks.get(card.id)" />
+        <OwnerTab
+          v-if="ownerMarks.has(card.id)"
+          class="base-owner"
+          :owner="ownerMarks.get(card.id)"
+          :tooltip-disabled="menuOpen"
+        />
       </template>
     </GameCard>
     <TransitionGroup
@@ -36,26 +49,42 @@
         @click="$emit('target-stealer', stealer.id)"
       >
         <template #overlay>
-          <OwnerTab v-if="ownerMarks.has(stealer.id)" class="stealer-owner" :owner="ownerMarks.get(stealer.id)" />
+          <OwnerTab
+            v-if="ownerMarks.has(stealer.id)"
+            class="stealer-owner"
+            :owner="ownerMarks.get(stealer.id)"
+            :tooltip-disabled="menuOpen"
+          />
         </template>
       </GameCard>
     </TransitionGroup>
+    <StackMenu
+      v-if="opensMenu"
+      v-model="menuOpen"
+      :takes-focus="openedFromKeyboard"
+      :card="card"
+      :is-points="isPoints"
+      :target="slotEl"
+      :location="side === 'player' ? 'top' : 'bottom'"
+    />
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import Transitions from '_/utils/Transitions.json';
 import { useGameStore } from '@/stores/game';
 import GameCard from '@/routes/game/components/GameCard.vue';
 import OwnerTab from '@/routes/game/three-player/components/OwnerTab.vue';
+import StackMenu from '@/routes/game/three-player/components/StackMenu.vue';
 import { stackOwnerMarks } from '@/routes/game/three-player/seats';
 import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
 
 /**
  * A card on a seat's field with the stealers on it: a point card and its jacks and jokers, or a Royal
  * and its jokers. Every card but the top one has a tab naming its owner, so you can see who gets the
- * stack back. The seat sizes it with --stack-w and --stack-min
+ * stack back, and clicking the stack lists them in order. The seat sizes it with --stack-w and --stack-min
  */
 const props = defineProps({
   // The base, with its stealers in attachments, bottom to top
@@ -78,6 +107,11 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  // Whether clicking a stack may list its owners: not while a card is selected, when a click picks a target
+  canInspect: {
+    type: Boolean,
+    default: false,
+  },
   // The side a scuttling card slides in from
   scuttledFrom: {
     type: String,
@@ -92,6 +126,7 @@ const props = defineProps({
 
 defineEmits([ 'target-base', 'target-stealer' ]);
 
+const { t } = useI18n();
 const gameStore = useGameStore();
 const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
 
@@ -106,6 +141,40 @@ const ownerMarks = computed(() =>
     (pNum) => gameStore.playerAt(pNum)?.username,
   ),
 );
+
+const slotEl = ref(null);
+const menuOpen = ref(false);
+const openedFromKeyboard = ref(false);
+// Only a stolen card has owners to list
+const opensMenu = computed(() => props.canInspect && props.card.attachments?.length > 0);
+
+watch(opensMenu, (opens) => {
+  if (!opens) {
+    menuOpen.value = false;
+  }
+});
+
+// Returns focus to the stack from a menu opened with the keyboard
+watch(menuOpen, (isOpen) => {
+  if (!isOpen && openedFromKeyboard.value) {
+    openedFromKeyboard.value = false;
+    slotEl.value?.focus();
+  }
+});
+
+function toggleMenu() {
+  if (opensMenu.value) {
+    menuOpen.value = !menuOpen.value;
+  }
+}
+
+function openMenuFromKeyboard() {
+  if (!opensMenu.value) {
+    return;
+  }
+  openedFromKeyboard.value = true;
+  menuOpen.value = true;
+}
 
 // Such as data-opponent-point-card="10-2"
 function cardAttrs({ rank, suit }, kind) {
@@ -128,6 +197,15 @@ function cardAttrs({ rank, suit }, kind) {
     flex-grow: 0;
     // GameCard's mx-1 utility class sets its margins with !important
     margin: 0 !important;
+  }
+
+  &.opens-menu {
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid rgb(var(--v-theme-base-light));
+      outline-offset: 1px;
+    }
   }
 
   // Glasses lie sideways

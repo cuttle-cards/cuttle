@@ -43,6 +43,7 @@
                 :card="card"
                 side="player"
                 column="points"
+                :can-inspect="canInspectStacks"
                 :scuttled-from="scuttledFrom(card, gameStore.myPNum)"
                 :transition-hooks="fieldHooks"
               />
@@ -65,6 +66,7 @@
                 :card="card"
                 side="player"
                 column="royals"
+                :can-inspect="canInspectStacks"
                 :transition-hooks="fieldHooks"
               />
             </TransitionGroup>
@@ -175,6 +177,11 @@ const props = defineProps({
   targetingMoveDisplayName: {
     type: String,
     default: '',
+  },
+  // Whether clicking a stack lists who owns its cards
+  canInspectStacks: {
+    type: Boolean,
+    default: false,
   },
 });
 

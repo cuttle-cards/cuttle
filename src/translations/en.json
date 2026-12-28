@@ -346,7 +346,15 @@
       "seesYourHand": "sees your hand | see your hand",
       "seesTheirHand": "sees this hand | see this hand",
       "ownsCard": "{name} owns this card",
-      "youOwnCard": "You own this card"
+      "youOwnCard": "You own this card",
+      "stack": {
+        "open": "Show who gets this stack",
+        "title": "Who gets this stack",
+        "now": "In control now",
+        "next": "Next, if the top card is removed",
+        "then": "Then, if the card above is removed too",
+        "allScrapped": "If every Jack and Joker is scrapped"
+      }
     },
     "playbackControls": {
       "play": "Play",

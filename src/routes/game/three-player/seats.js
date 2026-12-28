@@ -110,6 +110,47 @@ export function stackOwnerMarks(base, viewerPNum, seatCount, usernameOf) {
   );
 }
 
+/** When a card's owner gets the stack it's in */
+export const StackTurn = Object.freeze({
+  // Its card is on top, so the stack is theirs now
+  NOW: 'now',
+  // Once the top card is removed
+  NEXT: 'next',
+  // Once each card above theirs is removed, one after another
+  THEN: 'then',
+  // Once every stealer is gone, as a Six does all at once
+  ALL_SCRAPPED: 'allScrapped',
+});
+
+/**
+ * Who gets a stack, in order: each of its cards from the top down, with its owner and when they get it.
+ * A Six scraps every stealer at once and returns a point card to its owner, but it scraps a Royal along
+ * with its jokers, so a Royal's owner only gets it back one joker at a time
+ * @param {object} base a point card or a Royal, with its stealers in attachments, bottom to top
+ * @param {boolean} isPoints whether the base is a point card
+ * @param {number} viewerPNum the seat the board is viewed from
+ * @param {number} seatCount how many seats the game has
+ * @param {(pNum: number) => string | null | undefined} usernameOf
+ * @returns {{ card: object, turn: string, owner: { pNum: number, initial: string, color: string, name: string } }[]}
+ */
+export function stackOrder(base, isPoints, viewerPNum, seatCount, usernameOf) {
+  const cards = [ base, ...(base.attachments ?? []) ].reverse();
+  const turnAt = (index) => {
+    if (index === 0) {
+      return StackTurn.NOW;
+    }
+    if (index === 1) {
+      return StackTurn.NEXT;
+    }
+    return isPoints && index === cards.length - 1 ? StackTurn.ALL_SCRAPPED : StackTurn.THEN;
+  };
+  return cards.map((card, index) => ({
+    card,
+    turn: turnAt(index),
+    owner: playerMark(card.owner, viewerPNum, seatCount, usernameOf),
+  }));
+}
+
 /**
  * Whether a player holds Glasses: an Eight among their Royals that isn't being topdecked by a Nine
  * @param {{ faceCards?: { id: string, rank: number }[] } | null} player

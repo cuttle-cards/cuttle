@@ -4,11 +4,15 @@
     :style="{ background: owner.color }"
     :aria-label="label"
     role="img"
-    tabindex="0"
     :data-owner="owner.pNum"
   >
     <!-- Not open-on-click, which would keep the click from the card this sits on -->
-    <v-tooltip activator="parent" location="top" :text="label" />
+    <v-tooltip
+      activator="parent"
+      location="top"
+      :disabled="tooltipDisabled"
+      :text="label"
+    />
     <span class="owner-initial" aria-hidden="true">{{ owner.initial }}</span>
   </span>
 </template>
@@ -29,6 +33,11 @@ const props = defineProps({
   owner: {
     type: Object,
     required: true,
+  },
+  // While the stack's menu is open, which says the same and more
+  tooltipDisabled: {
+    type: Boolean,
+    default: false,
   },
 });
 
