@@ -112,13 +112,13 @@ module.exports = {
 
         // Five and seven require another card in the deck, which still includes the played card here
         case 5:
-          if (currentState.deck.length < 2) {
+          if (currentState.deck.length <= 1) {
             throw new BadRequestError('game.snackbar.oneOffs.emptyDeck');
           }
           return exits.success();
 
         case 7:
-          if (currentState.deck.length < 2) {
+          if (currentState.deck.length <= 1) {
             throw new BadRequestError('game.snackbar.oneOffs.seven.oneCardInDeck');
           }
           return exits.success();

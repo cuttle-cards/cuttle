@@ -179,20 +179,18 @@ describe('Playing sevens at the end of the deck', () => {
   ].forEach(({ name, lastCard, expectedError }) => {
     describe(`Resolving a seven when the last card in the deck is a ${name}`, () => {
       beforeEach(() => {
-        cy.setupGameAsP1();
-        cy.loadGameFixture(1, {
-          p0Hand: [],
+        cy.setupGameAsP0();
+        cy.loadGameFixture(0, {
+          // The ace is left in hand so that a five would have a card to discard
+          p0Hand: [ Card.SEVEN_OF_CLUBS, Card.ACE_OF_CLUBS ],
           p0Points: [],
           p0FaceCards: [],
-          // The ace is left in hand so that a five would have a card to discard
-          p1Hand: [ Card.SEVEN_OF_CLUBS, Card.ACE_OF_CLUBS ],
+          p1Hand: [],
           p1Points: [],
           p1FaceCards: [],
-          topCard: Card.SIX_OF_HEARTS,
-          secondCard: lastCard,
+          topCard: lastCard,
           deck: [],
         });
-        cy.drawCardOpponent();
         assertDeckCount(1);
         cy.playOneOffAndResolveAsPlayer(Card.SEVEN_OF_CLUBS);
         cy.get(`[data-top-card=${lastCard.rank}-${lastCard.suit}]`).should('be.visible');
