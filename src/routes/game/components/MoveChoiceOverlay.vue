@@ -154,11 +154,6 @@ export default {
 
       switch (this.selectedCard.rank) {
         case 5:
-          if (noTopCard) {
-            oneOffDisabled = true;
-            oneOffDisabledExplanation = this.t('game.moves.disabledMove.emptyDeck');
-          }
-          break;
         case 7:
           if (noTopCard || (playingTopCard && noSecondCard)) {
             oneOffDisabled = true;
