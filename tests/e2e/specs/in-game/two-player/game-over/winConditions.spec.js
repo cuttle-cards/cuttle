@@ -250,6 +250,57 @@ describe('Stalemates', () => {
     goHomeJoinNewGame();
   });
 
+  it('Passes three times for a stalemate with rejected stalemate requests between passes', () => {
+    cy.setupGameAsP0();
+    cy.loadGameFixture(0, {
+      p0Hand: [ Card.SEVEN_OF_CLUBS ],
+      p0Points: [ Card.SEVEN_OF_DIAMONDS, Card.SEVEN_OF_HEARTS ],
+      p0FaceCards: [],
+      p1Hand: [],
+      p1Points: [],
+      p1FaceCards: [],
+      deck: [],
+    });
+
+    // First pass
+    cy.get('#turn-indicator').contains('YOUR TURN');
+    assertDeckCount(0);
+    cy.get('#deck').click();
+    cy.get('#turn-indicator').contains('OPPONENT\'S TURN');
+
+    // Opponent requests stalemate and player rejects
+    cy.stalemateOpponent();
+    cy.get('#opponent-requested-stalemate-dialog')
+      .should('be.visible')
+      .find('[data-cy=reject-stalemate]')
+      .click();
+    cy.get('#opponent-requested-stalemate-dialog').should('not.exist');
+
+    // Second pass
+    cy.passOpponent();
+    cy.get('#turn-indicator').contains('YOUR TURN');
+    cy.get('#game-over-dialog').should('not.exist');
+
+    // Player requests stalemate and opponent rejects
+    cy.get('#game-menu-activator').click();
+    cy.get('#game-menu').should('be.visible')
+      .get('[data-cy=stalemate-initiate]')
+      .click();
+    cy.get('#request-gameover-dialog')
+      .should('be.visible')
+      .get('[data-cy=request-gameover-confirm]')
+      .click();
+    cy.get('#waiting-for-opponent-stalemate-scrim').should('be.visible');
+    cy.rejectStalemateOpponent();
+    cy.get('#waiting-for-opponent-stalemate-scrim').should('not.exist');
+    cy.get('#game-over-dialog').should('not.exist');
+
+    // Third pass ends the game
+    cy.get('#deck').click();
+    assertStalemate();
+    goHomeJoinNewGame();
+  });
+
   describe('Requesting a stalemate', () => {
     it('Ends in stalemate when player requests stalemate and opponent agrees', () => {
       cy.setupGameAsP0();
