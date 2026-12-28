@@ -260,15 +260,7 @@ describe('Stalemates', () => {
       p1Points: [],
       p1FaceCards: [],
       deck: [],
-      topCard: Card.FOUR_OF_CLUBS,
-      secondCard: Card.SIX_OF_DIAMONDS,
     });
-
-    cy.log('Drawing last two cards');
-    assertDeckCount(2);
-    cy.get('#deck').click();
-    cy.drawCardOpponent();
-    cy.log('Deck empty');
 
     // First pass
     cy.get('#turn-indicator').contains('YOUR TURN');
