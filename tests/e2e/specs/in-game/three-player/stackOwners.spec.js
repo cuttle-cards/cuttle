@@ -94,15 +94,15 @@ describe('Owners of stacked cards on the three-player board', () => {
   describe('The stack menu', () => {
     const menu = '[data-cy=stack-menu]';
 
-    // rows: [ card, turn, text ] from the top of the stack down
+    // rows: [ card, ownership, owner ] from the top of the stack down
     function assertMenu(rows) {
       cy.get(menu).should('be.visible')
         .find('[data-stack-row]')
         .should('have.length', rows.length)
         .each(($row, index) => {
-          const [ card, turn, owner ] = rows[index];
+          const [ card, ownership, owner ] = rows[index];
           expect($row.attr('data-stack-row')).to.eq(card.id);
-          expect($row.attr('data-stack-turn')).to.eq(turn);
+          expect($row.attr('data-stack-ownership')).to.eq(ownership);
           expect($row.find('.row-owner').text()).to.eq(owner);
         });
     }

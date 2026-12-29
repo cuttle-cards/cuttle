@@ -110,8 +110,11 @@ export function stackOwnerMarks(base, viewerPNum, seatCount, usernameOf) {
   );
 }
 
-/** When a card's owner gets the stack it's in */
-export const StackTurn = Object.freeze({
+/**
+ * When a card's owner gets the stack it's in. StackMenu words each with the translation of the same
+ * name under game.board.stack, so keep the two in step
+ */
+export const StackOwnership = Object.freeze({
   // Its card is on top, so the stack is theirs now
   NOW: 'now',
   // Once the top card is removed
@@ -131,22 +134,26 @@ export const StackTurn = Object.freeze({
  * @param {number} viewerPNum the seat the board is viewed from
  * @param {number} seatCount how many seats the game has
  * @param {(pNum: number) => string | null | undefined} usernameOf
- * @returns {{ card: object, turn: string, owner: { pNum: number, initial: string, color: string, name: string } }[]}
+ * @returns {{
+ *   card: object,
+ *   ownership: string,
+ *   owner: { pNum: number, initial: string, color: string, name: string },
+ * }[]} ownership is a StackOwnership
  */
 export function stackOrder(base, isPoints, viewerPNum, seatCount, usernameOf) {
   const cards = [ base, ...(base.attachments ?? []) ].reverse();
-  const turnAt = (index) => {
+  const ownershipAt = (index) => {
     if (index === 0) {
-      return StackTurn.NOW;
+      return StackOwnership.NOW;
     }
     if (index === 1) {
-      return StackTurn.NEXT;
+      return StackOwnership.NEXT;
     }
-    return isPoints && index === cards.length - 1 ? StackTurn.ALL_SCRAPPED : StackTurn.THEN;
+    return isPoints && index === cards.length - 1 ? StackOwnership.ALL_SCRAPPED : StackOwnership.THEN;
   };
   return cards.map((card, index) => ({
     card,
-    turn: turnAt(index),
+    ownership: ownershipAt(index),
     owner: playerMark(card.owner, viewerPNum, seatCount, usernameOf),
   }));
 }

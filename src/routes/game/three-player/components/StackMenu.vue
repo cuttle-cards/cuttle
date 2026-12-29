@@ -18,17 +18,17 @@
         :aria-label="t('game.board.stack.title')"
       >
         <li
-          v-for="{ card: stacked, turn, owner } in order"
+          v-for="{ card: stacked, ownership, owner } in order"
           :key="stacked.id"
           class="stack-row"
           :data-stack-row="stacked.id"
-          :data-stack-turn="turn"
+          :data-stack-ownership="ownership"
         >
           <GameCard :suit="stacked.suit" :rank="stacked.rank" class="row-card" />
           <span class="row-initial" :style="{ background: owner.color }" aria-hidden="true">{{ owner.initial }}</span>
           <span class="row-text">
             <b class="row-owner">{{ nameOf(owner) }}</b>
-            <span>{{ t(`game.board.stack.${turn}`) }}</span>
+            <span>{{ t(`game.board.stack.${ownership}`) }}</span>
           </span>
         </li>
       </ol>
