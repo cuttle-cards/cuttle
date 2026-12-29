@@ -163,4 +163,69 @@ describe('Playing sevens at the end of the deck', () => {
     cy.get('[data-top-card=7-2]').click();
     cy.get('[data-move-choice=oneOff').should('have.class', 'v-card--disabled');
   });
+
+  // Fives and sevens both need a card left in the deck after they are played from it
+  [
+    {
+      name: 'five',
+      lastCard: Card.FIVE_OF_HEARTS,
+      expectedError: 'game.snackbar.oneOffs.emptyDeck',
+    },
+    {
+      name: 'seven',
+      lastCard: Card.SEVEN_OF_HEARTS,
+      expectedError: 'game.snackbar.oneOffs.seven.oneCardInDeck',
+    },
+  ].forEach(({ name, lastCard, expectedError }) => {
+    describe(`Resolving a seven when the last card in the deck is a ${name}`, () => {
+      beforeEach(() => {
+        cy.setupGameAsP0();
+        cy.loadGameFixture(0, {
+          // The ace is left in hand so that a five would have a card to discard
+          p0Hand: [ Card.SEVEN_OF_CLUBS, Card.ACE_OF_CLUBS ],
+          p0Points: [],
+          p0FaceCards: [],
+          p1Hand: [],
+          p1Points: [],
+          p1FaceCards: [],
+          topCard: lastCard,
+          deck: [],
+        });
+        assertDeckCount(1);
+        cy.playOneOffAndResolveAsPlayer(Card.SEVEN_OF_CLUBS);
+        cy.get(`[data-top-card=${lastCard.rank}-${lastCard.suit}]`).should('be.visible');
+      });
+
+      it(`Disables the one-off move choice for the ${name} in the client`, () => {
+        cy.get(`[data-top-card=${lastCard.rank}-${lastCard.suit}]`).click();
+        cy.get('[data-move-choice=points]').should('not.have.class', 'v-card--disabled');
+        cy.get('[data-move-choice=oneOff]').should('have.class', 'v-card--disabled');
+      });
+
+      it(`Rejects a request to play the ${name} as a one-off, and play continues`, () => {
+        // Bypass the move choice overlay and request the illegal move straight from the API
+        cy.window()
+          .its('cuttle.gameStore')
+          .then(async (store) => {
+            let error = null;
+            try {
+              await store.requestPlayOneOffSeven({ cardId: lastCard.id, index: 0 });
+            } catch (err) {
+              error = err;
+            }
+            expect(error, `server's rejection of the ${name} one-off`).to.eq(expectedError);
+          });
+
+        // The seven is still resolving, so the card can be played for points instead
+        cy.get(`[data-top-card=${lastCard.rank}-${lastCard.suit}]`).click();
+        cy.get('[data-move-choice=points]').click();
+        cy.get(`[data-player-point-card=${lastCard.rank}-${lastCard.suit}]`).should('be.visible');
+        assertDeckCount(0);
+
+        // Turn passes to the opponent, who has a legal move
+        cy.passOpponent();
+        cy.get('#turn-indicator').contains('YOUR TURN');
+      });
+    });
+  });
 });

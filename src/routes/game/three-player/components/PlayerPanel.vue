@@ -37,37 +37,16 @@
               class="card-row"
               v-bind="fieldHooks"
             >
-              <div
+              <CardStack
                 v-for="card in player.points"
                 :key="card.id"
-                class="point-slot"
-                :data-card-id="card.id"
-              >
-                <GameCard
-                  :suit="faceDownWhenTopdecked(card).suit"
-                  :rank="faceDownWhenTopdecked(card).rank"
-                  :data-player-point-card="`${card.rank}-${card.suit}`"
-                  :scuttled-by="card.scuttledBy"
-                  :scuttled-from="scuttledFrom(card, gameStore.myPNum)"
-                  controlled-by="player"
-                />
-                <TransitionGroup
-                  tag="div"
-                  :name="Transitions.SEAT_MOVE"
-                  class="jacks-container"
-                  v-bind="fieldHooks"
-                >
-                  <GameCard
-                    v-for="jack in card.attachments"
-                    :key="jack.id"
-                    :suit="faceDownWhenTopdecked(jack).suit"
-                    :rank="faceDownWhenTopdecked(jack).rank"
-                    :is-jack="true"
-                    :data-card-id="jack.id"
-                    :data-player-face-card="`${jack.rank}-${jack.suit}`"
-                  />
-                </TransitionGroup>
-              </div>
+                :card="card"
+                side="player"
+                column="points"
+                :can-inspect="canInspectStacks"
+                :scuttled-from="scuttledFrom(card, gameStore.myPNum)"
+                :transition-hooks="fieldHooks"
+              />
             </TransitionGroup>
           </CardArea>
         </div>
@@ -81,37 +60,15 @@
               class="card-row"
               v-bind="fieldHooks"
             >
-              <div
+              <CardStack
                 v-for="card in player.faceCards"
                 :key="card.id"
-                class="royal-slot"
-                :class="{ 'glasses-slot': isGlassesCard(card) }"
-                :data-card-id="card.id"
-              >
-                <GameCard
-                  :suit="faceDownWhenTopdecked(card).suit"
-                  :rank="faceDownWhenTopdecked(card).rank"
-                  :is-glasses="isGlassesCard(card)"
-                  :data-player-face-card="`${card.rank}-${card.suit}`"
-                />
-                <!-- Jokers that stole this Royal, and any that stole them in turn -->
-                <TransitionGroup
-                  tag="div"
-                  :name="Transitions.SEAT_MOVE"
-                  class="jacks-container"
-                  v-bind="fieldHooks"
-                >
-                  <GameCard
-                    v-for="stealer in card.attachments"
-                    :key="stealer.id"
-                    :suit="faceDownWhenTopdecked(stealer).suit"
-                    :rank="faceDownWhenTopdecked(stealer).rank"
-                    :is-jack="true"
-                    :data-card-id="stealer.id"
-                    :data-player-face-card="`${stealer.rank}-${stealer.suit}`"
-                  />
-                </TransitionGroup>
-              </div>
+                :card="card"
+                side="player"
+                column="royals"
+                :can-inspect="canInspectStacks"
+                :transition-hooks="fieldHooks"
+              />
             </TransitionGroup>
           </CardArea>
         </div>
@@ -169,12 +126,12 @@ import GameCard from '@/routes/game/components/GameCard.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 import TargetSelectionOverlay from '@/routes/game/components/TargetSelectionOverlay.vue';
 import CardArea from '@/routes/game/three-player/components/CardArea.vue';
+import CardStack from '@/routes/game/three-player/components/CardStack.vue';
 import SeatIdentity from '@/routes/game/three-player/components/SeatIdentity.vue';
 import GlassesWatchers from '@/routes/game/three-player/components/GlassesWatchers.vue';
 import { useKnownByMark } from '@/routes/game/composables/useKnownByMark';
 import { kingCount, turnStatusOf } from '@/routes/game/three-player/seats';
 import { Pile } from '@/routes/game/three-player/seatMoves';
-import { useTopdeckedCard } from '@/routes/game/three-player/composables/useTopdeckedCard';
 import {
   Direction,
   useScuttledFrom,
@@ -221,15 +178,17 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // Whether clicking a stack lists who owns its cards
+  canInspectStacks: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 defineEmits([ 'select-card', 'cancel-targeting' ]);
 
 const { t } = useI18n();
 const gameStore = useGameStore();
-const { isTopdeckedCard, faceDownWhenTopdecked } = useTopdeckedCard();
-// Glasses lie sideways, except while a Nine flips them face down on their way to the deck
-const isGlassesCard = (card) => card.rank === 8 && !isTopdeckedCard(card);
 const scuttledFrom = useScuttledFrom();
 const { markFor } = useKnownByMark();
 // A card with no move to another seat or pile: a draw comes down from the deck above and a played card
@@ -257,6 +216,9 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
   --slot-min: 0px;
   --slot-card-w: var(--own-field-w);
   --slot-w: max(var(--slot-card-w), var(--slot-min));
+  // Field cards, which CardStack sizes
+  --stack-w: var(--own-field-w);
+  --stack-min: var(--own-field-min);
 
   position: relative;
   display: flex;
@@ -373,8 +335,6 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
   min-width: 0;
 }
 
-.point-slot > .player-card,
-.royal-slot > .player-card,
 .panel-hand .hand-card {
   // GameCard sizes itself to the viewport; on this board the panel sizes it
   max-width: none;
@@ -383,45 +343,6 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
   flex-grow: 0;
   // GameCard's mx-1 utility class sets its margins with !important
   margin: 0 !important;
-}
-
-// A field card with its stack: a point card and its jacks, or a Royal and its jokers
-.point-slot,
-.royal-slot {
-  position: relative;
-  flex: 0 1 var(--own-field-w);
-  min-width: min(var(--own-field-min), var(--own-field-w));
-
-  & > .player-card {
-    width: 100%;
-  }
-
-  // Glasses lie sideways
-  &.glasses-slot {
-    flex-basis: calc(var(--own-field-w) * 1.45);
-    min-width: calc(min(var(--own-field-min), var(--own-field-w)) * 1.45);
-
-    & > .player-card {
-      height: auto;
-    }
-  }
-
-  // Stealers (jacks and jokers) sit half-size on the card's top-right corner, stacking downward
-  .jacks-container {
-    position: absolute;
-    right: -4px;
-    top: 0;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-
-    // GameCard sizes a stealer to the viewport on phones; here it stays half the card it sits on
-    & .jack {
-      width: 50%;
-      margin-bottom: -50%;
-    }
-  }
 }
 
 .hand-area {
