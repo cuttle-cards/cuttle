@@ -5,7 +5,7 @@
     :title="`${username} ${menuHeader} ${t('stats.results')}`"
     :data-cy="`player-${playerRow.username}-week-${week}-results`"
   >
-    <template #activator="slotProps">
+    <template #activator>
       <v-chip
         :color="colorForScore"
         :variant="variant"
@@ -13,10 +13,6 @@
         :class="colorForScore === 'base-light' ? 'text-base-dark' : 'text-base-light'"
         rounded="sm"
         :data-cy="`week-${week}-points-${playerRow.username}`"
-        v-bind="{
-          // BaseMenu is not typed yet, so describe what its activator slot passes
-          ...(slotProps as { props: Record<string, unknown> }).props,
-        }"
       >
         {{ points }}
       </v-chip>
