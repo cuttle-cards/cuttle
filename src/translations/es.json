@@ -343,7 +343,17 @@
       "glassesSeeYourHand": "Las Gafas de {name} ven tu mano",
       "glassesSeeTheirHand": "Las Gafas de {name} ven la mano de {owner}",
       "seesYourHand": "ve tu mano | ven tu mano",
-      "seesTheirHand": "ve esta mano | ven esta mano"
+      "seesTheirHand": "ve esta mano | ven esta mano",
+      "ownsCard": "Esta carta es de {name}",
+      "youOwnCard": "Esta carta es tuya",
+      "stack": {
+        "open": "Mostrar quién recibe esta pila",
+        "title": "Quién recibe esta pila",
+        "now": "Control actual",
+        "next": "Después, si se quita la carta superior",
+        "then": "Si se quitan las cartas de arriba",
+        "allScrapped": "Si se descartan todas las Jotas y los comodines"
+      }
     },
     "playbackControls": {
       "play": "Reproducir",

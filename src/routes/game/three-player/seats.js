@@ -63,6 +63,12 @@ export function initialOf(username) {
   return username ? Array.from(username)[0].toLocaleUpperCase() : '?';
 }
 
+// How a mark on a card names a player: their initial, in their seat colour as seen from viewerPNum
+function playerMark(pNum, viewerPNum, seatCount, usernameOf) {
+  const name = usernameOf(pNum) ?? '';
+  return { pNum, initial: initialOf(name), color: seatColor(pNum, viewerPNum, seatCount), name };
+}
+
 /**
  * The mark for a hand card only some players know (the server's knownBy), in the colour of the player
  * who knows it as seen from viewerPNum. At three players only one other player can privately know a
@@ -80,8 +86,76 @@ export function knownByMark(card, viewerPNum, seatCount, usernameOf) {
   if (pNum === undefined || card.isRevealed) {
     return null;
   }
-  const name = usernameOf(pNum) ?? '';
-  return { pNum, initial: initialOf(name), color: seatColor(pNum, viewerPNum, seatCount), name };
+  return playerMark(pNum, viewerPNum, seatCount, usernameOf);
+}
+
+/**
+ * The mark for each card in a stack that isn't on top, naming the player who owns it. The one nearest
+ * the top gets the stack if the top stealer is removed; the base's gets it once every stealer is. The
+ * top stealer needs no mark, since its owner is whoever's field the stack sits in
+ * @param {{ id: string, owner?: number, attachments?: { id: string, owner?: number }[] }} base a point
+ *   card or a Royal, with its stealers bottom to top
+ * @param {number} viewerPNum the seat the board is viewed from
+ * @param {number} seatCount how many seats the game has
+ * @param {(pNum: number) => string | null | undefined} usernameOf
+ * @returns {Map<string, { pNum: number, initial: string, color: string, name: string }>} by card id;
+ *   empty for a card nobody has stolen
+ */
+export function stackOwnerMarks(base, viewerPNum, seatCount, usernameOf) {
+  const buried = [ base, ...(base.attachments ?? []) ].slice(0, -1);
+  return new Map(
+    buried
+      .filter(({ owner }) => owner !== null && owner !== undefined)
+      .map(({ id, owner }) => [ id, playerMark(owner, viewerPNum, seatCount, usernameOf) ]),
+  );
+}
+
+/**
+ * When a card's owner gets the stack it's in. StackMenu words each with the translation of the same
+ * name under game.board.stack, so keep the two in step
+ */
+export const StackOwnership = Object.freeze({
+  // Its card is on top, so the stack is theirs now
+  NOW: 'now',
+  // Once the top card is removed
+  NEXT: 'next',
+  // Once each card above theirs is removed, one after another
+  THEN: 'then',
+  // Once every stealer is gone, as a Six does all at once
+  ALL_SCRAPPED: 'allScrapped',
+});
+
+/**
+ * Who gets a stack, in order: each of its cards from the top down, with its owner and when they get it.
+ * A Six scraps every stealer at once and returns a point card to its owner, but it scraps a Royal along
+ * with its jokers, so a Royal's owner only gets it back one joker at a time
+ * @param {object} base a point card or a Royal, with its stealers in attachments, bottom to top
+ * @param {boolean} isPoints whether the base is a point card
+ * @param {number} viewerPNum the seat the board is viewed from
+ * @param {number} seatCount how many seats the game has
+ * @param {(pNum: number) => string | null | undefined} usernameOf
+ * @returns {{
+ *   card: object,
+ *   ownership: string,
+ *   owner: { pNum: number, initial: string, color: string, name: string },
+ * }[]} ownership is a StackOwnership
+ */
+export function stackOrder(base, isPoints, viewerPNum, seatCount, usernameOf) {
+  const cards = [ base, ...(base.attachments ?? []) ].reverse();
+  const ownershipAt = (index) => {
+    if (index === 0) {
+      return StackOwnership.NOW;
+    }
+    if (index === 1) {
+      return StackOwnership.NEXT;
+    }
+    return isPoints && index === cards.length - 1 ? StackOwnership.ALL_SCRAPPED : StackOwnership.THEN;
+  };
+  return cards.map((card, index) => ({
+    card,
+    ownership: ownershipAt(index),
+    owner: playerMark(card.owner, viewerPNum, seatCount, usernameOf),
+  }));
 }
 
 /**
