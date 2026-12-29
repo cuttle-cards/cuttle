@@ -7,7 +7,7 @@
     max-width="320"
     @after-enter="focusList"
   >
-    <v-card color="base-light" class="stack-menu" data-cy="stack-menu">
+    <v-card color="base-dark" class="stack-menu" data-cy="stack-menu">
       <v-card-title class="stack-menu-title">
         {{ t('game.board.stack.title') }}
       </v-card-title>
@@ -104,9 +104,11 @@ function focusList() {
 </script>
 
 <style lang="scss" scoped>
+// Dark, so the cream cards stand out and the menu reads as separate from the stack it opens beside
 .stack-menu {
+  border: 2px solid rgba(var(--v-theme-base-light));
   // Stuck using important because vuetify applies it to these styles for cards
-  color: rgba(var(--v-theme-base-dark)) !important;
+  color: rgba(var(--v-theme-base-light)) !important;
 }
 
 .stack-menu-title {
@@ -129,7 +131,7 @@ function focusList() {
   padding: 6px 0;
 
   & + & {
-    border-top: 1px solid rgba(var(--v-theme-base-dark), 0.2);
+    border-top: 1px solid rgba(var(--v-theme-base-light), 0.25);
   }
 }
 
