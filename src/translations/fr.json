@@ -351,7 +351,7 @@
         "title": "Qui récupère cette pile",
         "now": "Contrôle actuel",
         "next": "Ensuite, si la carte du dessus est retirée",
-        "then": "Puis, si la carte au-dessus est retirée aussi",
+        "then": "Puis, si celle-ci est retirée aussi",
         "allScrapped": "Si tous les Valets et jokers sont défaussés"
       }
     },

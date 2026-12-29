@@ -351,7 +351,7 @@
         "title": "Quién recibe esta pila",
         "now": "Control actual",
         "next": "Después, si se quita la carta superior",
-        "then": "Luego, si también se quita la carta de arriba",
+        "then": "Luego, si esa también se quita",
         "allScrapped": "Si se descartan todas las Jotas y los comodines"
       }
     },
