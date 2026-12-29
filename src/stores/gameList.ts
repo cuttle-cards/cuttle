@@ -62,8 +62,8 @@ interface SocketResponse {
 }
 
 class GameSummary {
-  id: number | null;
-  name: string | null;
+  id: number;
+  name: string;
   numPlayers: number;
   status: number;
   isRanked: boolean;
@@ -71,8 +71,8 @@ class GameSummary {
   isOver: boolean;
 
   constructor(obj: GameListEntry) {
-    this.id = obj.id ? obj.id : null;
-    this.name = obj.name ? obj.name : null;
+    this.id = obj.id;
+    this.name = obj.name;
     this.numPlayers = obj.players?.length ?? 0;
     this.status = obj.status ?? GameStatus.ARCHIVED;
     this.isRanked = obj.isRanked ?? false;
