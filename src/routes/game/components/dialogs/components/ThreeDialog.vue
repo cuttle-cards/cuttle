@@ -13,7 +13,7 @@
           :cards="scrapWithoutThrees"
           data-selector-prefix="three-dialog"
           :selected-ids="selectedIds"
-          @select-card="(card: ScrapCard) => selectCard(card.id)"
+          @select-card="(card: GameCard) => selectCard(card.id)"
         />
       </div>
     </template>
@@ -38,20 +38,15 @@ import { useI18n } from 'vue-i18n';
 import BaseDialog from '@/components/BaseDialog.vue';
 import CardListSortable from '@/routes/game/components/CardListSortable.vue';
 import { useSelectCards } from '@/composables/useSelectCards';
+import type { GameCard } from '@/types/GameCard';
 
 defineOptions({ name: 'ThreeDialog' });
 
-interface ScrapCard {
-  id: string;
-  suit: number;
-  rank: number;
-}
-
 const props = withDefaults(defineProps<{
   modelValue: boolean;
-  oneOff?: ScrapCard | null;
+  oneOff?: GameCard | null;
   // list of card objects for available twos
-  scrap: ScrapCard[];
+  scrap: GameCard[];
 }>(), {
   oneOff: null,
 });
