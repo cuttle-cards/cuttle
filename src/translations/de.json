@@ -351,7 +351,7 @@
         "title": "Wer diesen Stapel bekommt",
         "now": "Hat jetzt die Kontrolle",
         "next": "Als Nächstes, wenn die oberste Karte entfernt wird",
-        "then": "Danach, wenn auch diese entfernt wird",
+        "then": "Wenn die Karten darüber entfernt werden",
         "allScrapped": "Wenn alle Buben und Joker abgelegt werden"
       }
     },

@@ -352,7 +352,7 @@
         "title": "Who gets this stack",
         "now": "In control now",
         "next": "Next, if the top card is removed",
-        "then": "Then, if that's removed too",
+        "then": "If the cards above are removed",
         "allScrapped": "If every Jack and Joker is scrapped"
       }
     },
