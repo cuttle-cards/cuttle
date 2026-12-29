@@ -343,7 +343,17 @@
       "glassesSeeYourHand": "Die Brille von {name} sieht deine Hand",
       "glassesSeeTheirHand": "Die Brille von {name} sieht die Hand von {owner}",
       "seesYourHand": "sieht deine Hand | sehen deine Hand",
-      "seesTheirHand": "sieht diese Hand | sehen diese Hand"
+      "seesTheirHand": "sieht diese Hand | sehen diese Hand",
+      "ownsCard": "Diese Karte gehört {name}",
+      "youOwnCard": "Diese Karte gehört dir",
+      "stack": {
+        "open": "Zeigen, wer diesen Stapel bekommt",
+        "title": "Wer diesen Stapel bekommt",
+        "now": "Hat jetzt die Kontrolle",
+        "next": "Als Nächstes, wenn die oberste Karte entfernt wird",
+        "then": "Wenn die Karten darüber entfernt werden",
+        "allScrapped": "Wenn alle Buben und Joker abgelegt werden"
+      }
     },
     "playbackControls": {
       "play": "Abspielen",
