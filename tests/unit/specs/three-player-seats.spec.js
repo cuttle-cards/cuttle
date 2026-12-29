@@ -9,6 +9,9 @@ import {
   kingCount,
   initialOf,
   knownByMark,
+  stackOwnerMarks,
+  StackOwnership,
+  stackOrder,
   hasGlasses,
   isTargetable,
   stealTargetIds,
@@ -97,6 +100,62 @@ describe('Three-player seats', () => {
 
     it('leaves a card everyone knows to the eye', () => {
       expect(knownByMark({ knownBy: [ 1 ], isRevealed: true }, 0, 3, usernameOf)).toBeNull();
+    });
+  });
+
+  describe('stackOwnerMarks', () => {
+    const usernameOf = (pNum) => [ 'ana', 'ben', 'cy' ][pNum];
+
+    it('marks every card in a stack but the top one with its owner, in their colour from the viewer\'s seat', () => {
+      const ten = {
+        id: 'TH',
+        owner: 0,
+        attachments: [ { id: 'JC', owner: 2 }, { id: 'XR', owner: 1 } ],
+      };
+      expect([ ...stackOwnerMarks(ten, 1, 3, usernameOf) ]).toEqual([
+        [ 'TH', { pNum: 0, initial: 'A', color: SEAT_COLORS[SeatRole.PREV], name: 'ana' } ],
+        [ 'JC', { pNum: 2, initial: 'C', color: SEAT_COLORS[SeatRole.NEXT], name: 'cy' } ],
+      ]);
+    });
+
+    it('gives no mark to a card nobody has stolen', () => {
+      expect(stackOwnerMarks({ id: 'TH', owner: 0, attachments: [] }, 0, 3, usernameOf).size).toBe(0);
+      expect(stackOwnerMarks({ id: 'TH', owner: 0 }, 0, 3, usernameOf).size).toBe(0);
+    });
+
+    it('skips a stacked card whose owner isn\'t recorded', () => {
+      expect(stackOwnerMarks({ id: 'TH', owner: null, attachments: [ { id: 'JC' } ] }, 0, 3, usernameOf).size).toBe(0);
+    });
+  });
+
+  describe('stackOrder', () => {
+    const usernameOf = (pNum) => [ 'ana', 'ben', 'cy' ][pNum];
+    const jack = { id: 'JC', owner: 2 };
+    const joker = { id: 'XR', owner: 0 };
+    const topJack = { id: 'JS', owner: 1 };
+    const summary = (base, isPoints) =>
+      stackOrder(base, isPoints, 0, 3, usernameOf)
+        .map(({ card, ownership, owner }) => [ card.id, ownership, owner.name ]);
+
+    it('lists a point card\'s stack from the top down, its base last, which a Six returns', () => {
+      expect(summary({ id: 'TH', owner: 0, attachments: [ jack, joker, topJack ] }, true)).toEqual([
+        [ 'JS', StackOwnership.NOW, 'ben' ],
+        [ 'XR', StackOwnership.NEXT, 'ana' ],
+        [ 'JC', StackOwnership.THEN, 'cy' ],
+        [ 'TH', StackOwnership.ALL_SCRAPPED, 'ana' ],
+      ]);
+    });
+
+    it('never returns a Royal all at once, since a Six scraps it with its jokers', () => {
+      const attachments = [ { id: 'XB', owner: 2 }, { id: 'XR', owner: 1 } ];
+      expect(summary({ id: 'KS', owner: 0, attachments }, false).at(-1)).toEqual([ 'KS', StackOwnership.THEN, 'ana' ]);
+    });
+
+    it('puts the base next under a single stealer', () => {
+      expect(summary({ id: 'TH', owner: 0, attachments: [ jack ] }, true)).toEqual([
+        [ 'JC', StackOwnership.NOW, 'cy' ],
+        [ 'TH', StackOwnership.NEXT, 'ana' ],
+      ]);
     });
   });
 

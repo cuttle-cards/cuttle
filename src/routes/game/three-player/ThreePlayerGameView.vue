@@ -38,6 +38,7 @@
         :size="size"
         :valid-target-ids="validTargetIdsOn(opponent.pNum)"
         :valid-player-target="validTargetPNums.includes(opponent.pNum)"
+        :can-inspect-stacks="canInspectStacks"
         @target-point-card="targetPointCard"
         @target-face-card="targetFaceCard"
         @target-player="targetPlayer"
@@ -63,6 +64,7 @@
         :card-selected-from-deck="cardSelectedFromDeck"
         :targeting="targeting"
         :targeting-move-display-name="targetingMoveDisplayName ?? ''"
+        :can-inspect-stacks="canInspectStacks"
         @select-card="selectCard"
         @cancel-targeting="clearSelection"
       />
@@ -146,6 +148,9 @@ const {
   targetFaceCard,
   targetPlayer,
 } = useMoveLogic();
+
+// With a card selected, a click on a stack picks it as a target rather than listing its owners
+const canInspectStacks = computed(() => !selectedCard.value && !cardSelectedFromDeck.value);
 
 /**
  * The one-off move was chosen. A Four, from your hand or from a Seven, needs a victim first, so it
