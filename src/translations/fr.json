@@ -644,16 +644,25 @@
       "message": "Un problème est survenu lors du chargement du classement. Actualisez la page ou sélectionnez une autre saison pour réessayer."
     },
     "siteUsage": "Utilisation du site",
+    "usageChart": {
+      "title": "Activité sur Cuttle : {season}",
+      "gamesPlayed": "Parties jouées",
+      "uniquePlayers": "Joueurs uniques"
+    },
     "weeklyRankings": "Classements hebdomadaires",
     "season": {
       "select": "Sélectionnez la saison",
       "champions": "Champions de la saison",
-      "tournamentBracket": "ici pour voir le tableau officiel du tournoi"
+      "tournamentBracket": "ici pour voir le tableau officiel du tournoi",
+      "tournamentVideo": "Vidéo du tournoi"
     },
     "winRate": "Taux de réussite",
-    "wins": "Gagne",
-    "losses": "Pertes",
+    "winRateDetails": "{winRate} ({wins} gagnés, {losses} perdus, {total} au total)",
+    "points": "Points",
+    "wins": "Victoires",
+    "losses": "Défaites",
     "results": "Résultats",
+    "none": "Aucun",
     "week": "Semaine",
     "selectMetric": "Sélectionnez une métrique",
     "selectWeeks": "Sélectionnez des semaines",

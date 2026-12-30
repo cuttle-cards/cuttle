@@ -137,19 +137,24 @@ const losses = computed(() => {
 });
 
 const winRateText = computed(() => {
-  return `${winRatePercentage.value} (${wins.value} Won, ${losses.value} Lost, ${weekCount.value} Total)`;
+  return t('stats.winRateDetails', {
+    winRate: winRatePercentage.value,
+    wins: wins.value,
+    losses: losses.value,
+    total: weekCount.value,
+  });
 });
 
 const menuHeader = computed(() => {
-  return props.week === 'total' ? props.seasonName : `Week ${props.week}`;
+  return props.week === 'total' ? props.seasonName : `${t('stats.week')} ${props.week}`;
 });
 
 const playersBeatenText = computed(() => {
-  return props.playersBeaten !== '' ? props.playersBeaten : 'None';
+  return props.playersBeaten !== '' ? props.playersBeaten : t('stats.none');
 });
 
 const playersLostToText = computed(() => {
-  return props.playersLostTo !== '' ? props.playersLostTo : 'None';
+  return props.playersLostTo !== '' ? props.playersLostTo : t('stats.none');
 });
 </script>
 

@@ -644,16 +644,25 @@
       "message": "Сталася проблема при завантаженні таблиці лідерів. Оновіть сторінку або виберіть інший сезон, щоб спробувати знову."
     },
     "siteUsage": "Використання сайту",
+    "usageChart": {
+      "title": "Активність у Cuttle: {season}",
+      "gamesPlayed": "Зіграно ігор",
+      "uniquePlayers": "Унікальні гравці"
+    },
     "weeklyRankings": "Тижневий рейтинг",
     "season": {
       "select": "Виберіть сезон",
       "champions": "Чемпіони сезону",
-      "tournamentBracket": "тут, щоб побачити офіційну турнірну сітку"
+      "tournamentBracket": "тут, щоб побачити офіційну турнірну сітку",
+      "tournamentVideo": "Відео турніру"
     },
     "winRate": "Коефіцієнт перемог",
+    "winRateDetails": "{winRate} (виграно: {wins}, програно: {losses}, усього: {total})",
+    "points": "Очки",
     "wins": "Перемоги",
     "losses": "Поразки",
     "results": "Результати",
+    "none": "Немає",
     "week": "Тиждень",
     "selectMetric": "Виберіть метрику",
     "selectWeeks": "Виберіть тижні",

@@ -644,16 +644,25 @@
       "message": "Beim Laden der Bestenliste ist ein Problem aufgetreten. Aktualisiere die Seite oder wähle eine andere Saison, um es erneut zu versuchen."
     },
     "siteUsage": "Seitenbenutzung",
+    "usageChart": {
+      "title": "Cuttle-Aktivität: {season}",
+      "gamesPlayed": "Gespielte Partien",
+      "uniquePlayers": "Verschiedene Spieler"
+    },
     "weeklyRankings": "Wöchentliche Ranglisten",
     "season": {
       "select": "Saison auswählen",
       "champions": "Saison-Champions",
-      "tournamentBracket": "hier, um das offizielle Turnier-Bracket zu sehen"
+      "tournamentBracket": "hier, um das offizielle Turnier-Bracket zu sehen",
+      "tournamentVideo": "Turniervideo"
     },
     "winRate": "Gewinnrate",
+    "winRateDetails": "{winRate} ({wins} gewonnen, {losses} verloren, {total} gesamt)",
+    "points": "Punkte",
     "wins": "Siege",
     "losses": "Niederlagen",
     "results": "Ergebnisse",
+    "none": "Keine",
     "week": "Woche",
     "selectMetric": "Metrik auswählen",
     "selectWeeks": "Wochen auswählen",

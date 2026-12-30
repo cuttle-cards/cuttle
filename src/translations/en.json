@@ -645,16 +645,25 @@
       "message": "There was a problem loading the leaderboard. Refresh the page or select another season to try again."
     },
     "siteUsage": "Site Usage",
+    "usageChart": {
+      "title": "Amount of Cuttle Played in {season}",
+      "gamesPlayed": "Games played",
+      "uniquePlayers": "Unique players"
+    },
     "weeklyRankings": "Weekly Rankings",
     "season": {
       "select": "Select Season",
       "champions": "Season Champions",
-      "tournamentBracket": "here to see the official tournament bracket"
+      "tournamentBracket": "here to see the official tournament bracket",
+      "tournamentVideo": "Tournament Video"
     },
     "winRate": "Win Rate",
+    "winRateDetails": "{winRate} ({wins} Won, {losses} Lost, {total} Total)",
+    "points": "Points",
     "wins": "Wins",
     "losses": "Losses",
     "results": "Results",
+    "none": "None",
     "week": "Week",
     "selectMetric": "Select Metric",
     "selectWeeks": "Select Weeks",

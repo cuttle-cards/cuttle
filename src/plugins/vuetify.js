@@ -1,6 +1,9 @@
 // Component imports are handled by autoImport: true in vite.config.mjs
 import { createVuetify } from 'vuetify';
 import { aliases, mdi } from 'vuetify/iconsets/mdi';
+import { createVueI18nAdapter } from 'vuetify/locale/adapters/vue-i18n';
+import { useI18n } from 'vue-i18n';
+import i18n from '@/plugins/i18n';
 
 import '@mdi/font/css/materialdesignicons.css';
 import 'vuetify/styles';
@@ -57,6 +60,9 @@ const cuttleTheme = {
 };
 
 export default createVuetify({
+  locale: {
+    adapter: createVueI18nAdapter({ i18n, useI18n }),
+  },
   icons: {
     defaultSet: 'mdi',
     aliases,
