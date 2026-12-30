@@ -13,6 +13,7 @@ import { sleep } from '../util/sleep';
 import { handleInGameEvents } from '@/plugins/sockets/inGameEvents';
 import { ROUTE_NAME_VS_AI } from '@/router';
 import { stealTargetIds } from '@/routes/game/three-player/seats';
+import { createGameCard } from '@/types/GameCard';
 
 /**
  * @returns number of queens a given player has
@@ -51,44 +52,6 @@ const setPlayers = (player) => {
     points: sortCards(player.points)?.map((card) => createGameCard(card)),
     faceCards: sortCards(player.faceCards)?.map((card) => createGameCard(card)),
   };
-};
-
-class GameCard {
-  constructor(card) {
-    const str_rank =
-      {
-        1: 'A',
-        11: 'J',
-        12: 'Q',
-        13: 'K',
-      }[card.rank] ?? card.rank;
-    const str_suit = [ '♣️', '♦️', '♥️', '♠️' ][card.suit];
-    this.createdAt = card.createdAt;
-    this.updatedAt = card.updatedAt;
-    this.id = card.id;
-    this.suit = card.suit;
-    this.rank = card.rank;
-    this.isFrozen = card.isFrozen;
-    // The pNum of the player who played the card, e.g. whose Two a counter is
-    this.owner = card.owner;
-    // Both players have seen this card, so it shows face up in a hidden hand or on the deck
-    this.isRevealed = card.isRevealed;
-    // The pNums of the players who have privately seen this card, through Glasses. Only sent for your
-    // own hand (every hand for a spectator), and never at two players
-    this.knownBy = card.knownBy;
-    this.name = str_rank + str_suit;
-    this.attachments = card.attachments?.map((attachment) => createGameCard(attachment));
-  }
-}
-const createGameCard = (card) => {
-  if (!card) {
-    return null;
-  }
-  // Short-circuit hidden cards to leave them as-is
-  if (card.isHidden) {
-    return card;
-  }
-  return new GameCard(card);
 };
 
 export const useGameStore = defineStore('game', () => {

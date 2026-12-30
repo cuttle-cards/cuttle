@@ -855,6 +855,17 @@ describe('Reauthenticating in game', () => {
     cy.get('[data-cy=login]').click();
     cy.get('#deck').should('be.visible');
   });
+
+  it('Leaves the game from the reauthenticate dialog', () => {
+    cy.clearCookies();
+    cy.reload();
+    cy.get('#reauthenticate-dialog').should('be.visible');
+    cy.get('[data-cy=reauthenticate-leave-game]').click();
+
+    // Leaving goes home, which sends logged out users to log in or sign up
+    cy.location('pathname').should('match', /^\/(login|signup)$/);
+    cy.get('#reauthenticate-dialog').should('not.exist');
+  });
 });
 
 describe('Reconnecting after game is over', () => {
