@@ -572,8 +572,8 @@
       "findGame": "Finde ein Spiel"
     },
     "multiplayerTitle": "Mehrspieler-Varianten",
-    "multiplayerText1": "Derzeit ist nur 2-Spieler-Cuttle verfügbar auf ",
-    "multiplayerText2": "Cuttle kann jedoch mit 2-4 Spielern gespielt werden. 3- und 4-Spieler-Cuttle haben jeweils leichte Regeländerungen, um die Spielbalance zu optimieren und das Tempo und die Atmosphäre zu verändern. Probier sie aus, wenn du das nächste Mal Cuttle in einer Gruppe spielst!",
+    "multiplayerText1": "2-Spieler-Cuttle und Cutthroat für 3 Spieler sind beide verfügbar auf ",
+    "multiplayerText2": "und am Tisch kann Cuttle mit 2-4 Spielern gespielt werden. 3- und 4-Spieler-Cuttle haben jeweils leichte Regeländerungen, um die Spielbalance zu optimieren und das Tempo und die Atmosphäre zu verändern. Probier sie aus, wenn du das nächste Mal Cuttle in einer Gruppe spielst!",
     "3Players": {
       "title": "3-Spieler-Cuttle: Cutthroat",
       "text": "Cutthroat ist eine extrem schnelle 1v1v1-Version von Cuttle, voller Verrat und entscheidender Momente!",
@@ -689,13 +689,13 @@
     }
   },
   "announcement": {
-    "activatorText": "Vierer, die drei Karten aufdecken",
-    "title": "Regel-Beta: Vierer decken drei Karten auf",
-    "heading": "Drei aufdecken, zwei abwerfen",
-    "paragraph": "Der Vierer ist die schwächste Karte im Spiel: ein schwacher Effekt auf einem niedrigen Rang mit wenig Punkten und kaum Versenkungswert. Und weil dein Gegner die beiden Karten aussuchte, verlor er immer nur seine zwei schlechtesten. Jetzt deckt dein Gegner drei Karten aus seiner Hand auf und du wählst, welche zwei er abwirft, sodass ein Vierer auch wirklich wehtun kann. Hat er genau drei Karten, werden alle drei aufgedeckt; hat er zwei oder weniger, wirft er ab, was er hat.",
-    "heading2": "Eine von vier Testregeln der Pik-Saison",
-    "paragraph2": "Das ist eine Beta und eine von vier Regelvarianten, die wir in der Pik-Saison testen — zwei Verbesserungen für Neuner und zwei für Vierer. Gegen Ende des Jahres stellen wir sie in einer Community-Umfrage zur Abstimmung. Den vollständigen Hintergrund zu allen vier findest du unter",
-    "patreonLink": "Die 4 und die 9 verbessern"
+    "activatorText": "Cutthroat Cuttle spielen",
+    "title": "Cutthroat",
+    "heading": "Drei Spieler, jeder Cuttler für sich",
+    "paragraph": "Cutthroat ist eine extrem schnelle 1v1v1-Version von Cuttle, und du kannst sie jetzt direkt hier spielen. Zum Sieg brauchst du nur 14 Punkte, und mit jedem König weniger. Zwei Joker kommen ins Deck, und jeder kann eine Royal-Karte eines Gegners stehlen. Pass auf deinen Rücken auf: Du musst zwei Gegner aufhalten, und beide wollen dich aufhalten.",
+    "heading2": "So spielst du",
+    "paragraph2": "Erstelle ein Spiel, wähle Cutthroat (3P) und lade zwei Freunde ein. Cutthroat-Spiele werden nie gewertet, dein Rang ist also sicher. Alles, was sich zu dritt ändert, findest du hier:",
+    "rulesLink": "die Cutthroat-Regeln"
   },
   "profile": {
     "myGames": "Meine Spiele",

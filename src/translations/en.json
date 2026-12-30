@@ -573,8 +573,8 @@
       "findGame": "Find a Game"
     },
     "multiplayerTitle": "Multiplayer Variants",
-    "multiplayerText1": "Presently only 2-player cuttle is available at ",
-    "multiplayerText2": "however Cuttle can be played with 2-4 players. 3 and 4-player Cuttle each have slight variations on the rules to optimize the game balance while changing the pace and the feel. Give them a try next time you're playing Cuttle in a group!",
+    "multiplayerText1": "2-player Cuttle and 3-player Cutthroat are both available at ",
+    "multiplayerText2": "and you can play Cuttle in person with 2-4 players. 3 and 4-player Cuttle each have slight variations on the rules to optimize the game balance while changing the pace and the feel. Give them a try next time you're playing Cuttle in a group!",
     "3Players": {
       "title": "3 Player Cuttle: Cutthroat",
       "text": "Cutthroat is a brutally fast-paced 1v1v1 version of Cuttle, full of betrayal and pivotal moments!",
@@ -690,13 +690,13 @@
     }
   },
   "announcement": {
-    "activatorText": "Reveal-Three Fours",
-    "title": "Rules Beta: Reveal-Three Fours",
-    "heading": "Reveal three, discard two",
-    "paragraph": "The Four is the weakest card in the game: a weak effect on a low rank with poor points and scuttling value. And because your opponent picked the two cards to discard, it always stripped their two worst ones. Now your opponent reveals three cards from their hand and you choose which two they discard, so a Four can take something that actually hurts. If they hold exactly three cards, all three are revealed; with two or fewer, they discard whatever they have.",
-    "heading2": "One of four Spades season trials",
-    "paragraph2": "This is a beta, and one of four rules variations we're trialling over the Spades season — two Nine buffs and two Four buffs. We'll put them to a community poll toward the end of the year to decide what stays. For the full context and reasoning behind all four, see",
-    "patreonLink": "Help refine the 4 and the 9"
+    "activatorText": "Play Cutthroat Cuttle",
+    "title": "Cutthroat",
+    "heading": "Three players, every Cuttler for themselves",
+    "paragraph": "Cutthroat is a brutally fast-paced 1v1v1 version of Cuttle, and you can now play it right here. You need just 14 points to win, and fewer with each King. Two Jokers join the deck, and each one can steal an opponent's Royal. Watch your back: you have two opponents to stop, and both of them are out to stop you.",
+    "heading2": "How to play",
+    "paragraph2": "Create a game, choose Cutthroat (3P), and get two friends to join. Cutthroat games are always casual, so your rank is safe. For everything that changes with three players, see",
+    "rulesLink": "the Cutthroat rules"
   },
   "profile": {
     "myGames": "My Games",
