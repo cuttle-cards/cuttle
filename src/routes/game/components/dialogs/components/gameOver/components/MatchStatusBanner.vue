@@ -26,7 +26,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useGameStore } from '@/stores/game.js';
-import { useGameHistoryStore } from '@/stores/gameHistory.js';
+import { useGameHistoryStore } from '@/stores/gameHistory';
 
 const gameStore = useGameStore();
 const gameHistoryStore = useGameHistoryStore();
