@@ -7,7 +7,6 @@ export const announcementData = {
   displayCards: [],
   imgSrc: '/img/announcement/cutthroat-board.jpg',
   startTime: '2026-12-30',
-  endTime: '2027-02-01',
   announcementText: [
     {
       heading: 'announcement.heading',
