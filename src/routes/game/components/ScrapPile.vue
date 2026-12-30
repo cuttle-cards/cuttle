@@ -18,11 +18,9 @@
           ref="scrap"
           class="d-flex flex-column align-center"
         >
-          <v-badge
+          <PileCountBadge
             v-if="scrap.length > 0"
-            :content="scrap.length"
-            inline
-            color="primary"
+            :count="scrap.length"
             class="scrap-count-badge"
             data-cy="scrap-count-badge"
           />
@@ -127,6 +125,7 @@ import MoveType from '_/utils/MoveType.json';
 import CardListSortable from '@/routes/game/components/CardListSortable.vue';
 import BaseDialog from '@/components/BaseDialog.vue';
 import GameCard from '@/routes/game/components/GameCard.vue';
+import PileCountBadge from '@/routes/game/components/PileCountBadge.vue';
 
 const props = defineProps({
   scrap: {
@@ -234,8 +233,8 @@ function openDialog(e) {
     & .scrap-count-badge {
       --card-max-height: 20vh;
       position: absolute;
-      top: calc(max(0px, (100% - var(--card-max-height)) / 2) - 8px);
-      right: calc(max(0px, (100% - var(--card-max-height) / 1.45) / 2) - 8px);
+      top: calc(max(0px, (100% - var(--card-max-height)) / 2) - var(--badge-size) * 0.4);
+      right: calc(max(0px, (100% - var(--card-max-height) / 1.45) / 2) - var(--badge-size) * 0.4);
       z-index: 20;
     }
 

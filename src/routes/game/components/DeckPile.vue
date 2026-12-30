@@ -14,11 +14,9 @@
         :data-revealed-top-card="`${topCard.rank}-${topCard.suit}`"
         class="revealed-top-card"
       />
-      <v-badge
+      <PileCountBadge
         v-if="deckLength > 0"
-        :content="deckLength"
-        inline
-        color="primary"
+        :count="deckLength"
         class="deck-count-badge"
         data-cy="deck-count-badge"
       />
@@ -86,6 +84,7 @@ import { useI18n } from 'vue-i18n';
 import { useGameStore } from '@/stores/game';
 import { useSnackbarStore } from '@/stores/snackbar';
 import GameCard from '@/routes/game/components/GameCard.vue';
+import PileCountBadge from '@/routes/game/components/PileCountBadge.vue';
 
 /**
  * The deck, shared by both boards: its count, Pass once it is empty, a revealed top card, and the top
@@ -122,6 +121,8 @@ watch(topCard, (newTopCard, oldTopCard) => {
 
 <style lang="scss" scoped>
 #deck {
+  // The top card of bg-deck.png is anchored top-left, and 149 of the image's 171px wide
+  --top-card-width: 87%;
   cursor: pointer;
   position: relative;
   display: flex;
@@ -133,7 +134,7 @@ watch(topCard, (newTopCard, oldTopCard) => {
   height: var(--deck-height, min(29vh, calc((25vw - 20px) * 1.3)));
   width: var(--deck-width, min(calc(29vh / 1.3), calc(25vw - 20px)));
   isolation: isolate;
-  // The count badge sits half off the deck's corner
+  // The count badge pokes out above the deck
   overflow: visible;
   transition: width var(--duration-fast) ease-in-out;
   contain: var(--contain-isolated);
@@ -238,21 +239,22 @@ watch(topCard, (newTopCard, oldTopCard) => {
       font-size: min(1em, calc(105cqw / var(--label-length)));
     }
   }
-  // Sits exactly on the top card of bg-deck.png, which is anchored top-left and 149 of its 171px wide
+  // Sits exactly on the top card of bg-deck.png
   & .revealed-top-card {
     position: absolute;
     top: 0;
     left: 0;
-    width: 87%;
+    width: var(--top-card-width);
     max-width: none;
     max-height: none;
     // GameCard's mx-1 utility class sets its margins with !important
     margin: 0 !important;
   }
+  // On the top card's corner, as the image is transparent in the deck's own corner
   .deck-count-badge {
     position: absolute;
-    top: -8px;
-    right: -8px;
+    top: calc(var(--badge-size) * -0.4);
+    right: calc(100% - var(--top-card-width) - var(--badge-size) * 0.4);
     z-index: 1;
   }
 }

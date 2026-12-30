@@ -263,6 +263,31 @@ export function assertScrapCount(count) {
   assertPileBadge('scrap-count-badge', count);
 }
 
+/**
+ * Asserts the deck and scrap count badges each sit on the top-right corner of their pile's cards,
+ * rather than off to the side. Needs at least one card in each pile
+ */
+export function assertPileBadgesOnCards() {
+  // The deck's top card is part of bg-deck.png: anchored top-left, and 149 of the image's 171px wide
+  assertBadgeOnCorner('deck-count-badge', '#deck', 149 / 171);
+  assertBadgeOnCorner('scrap-count-badge', '#scrap .scrap-card');
+}
+
+// Asserts a badge is centred on the top edge of a card, within its own width of the card's right edge
+function assertBadgeOnCorner(dataCy, cardSelector, cardWidthRatio = 1) {
+  cy.get(`[data-cy=${dataCy}] .v-badge__badge`).should('be.visible')
+    .and(([ badgeElement ]) => {
+      const badge = badgeElement.getBoundingClientRect();
+      const card = badgeElement.ownerDocument.querySelector(cardSelector).getBoundingClientRect();
+      const cardRight = card.left + card.width * cardWidthRatio;
+      const centerX = badge.left + badge.width / 2;
+      const centerY = badge.top + badge.height / 2;
+
+      expect(centerX, `${dataCy} center`).to.be.within(cardRight - badge.width, cardRight);
+      expect(centerY, `${dataCy} middle`).to.be.closeTo(card.top, badge.height / 2);
+    });
+}
+
 // Asserts the deck and scrap counts, when the fixture gives them
 function assertPilesMatchFixture(fixture) {
   if (fixture.scrap) {
