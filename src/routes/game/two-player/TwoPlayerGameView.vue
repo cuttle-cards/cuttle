@@ -31,9 +31,8 @@
           <div class="opponent-cards-container">
             <div id="opponent-hand-cards" class="d-flex justify-center align-start">
               <!-- One list for hidden and revealed cards. handKey keeps a card on the same node when revealed -->
-              <div v-if="$vuetify.display.xs" class="opponent-hand-wrapper">
-                <!-- No v-slide-group-item: it renders no element, so the cards couldn't animate -->
-                <v-slide-group :show-arrows="true" :class="{ 'fit-hidden-hand': !showOpponentHand }">
+              <div class="opponent-hand-wrapper">
+                <OpponentHandScroller :show-opponent-hand="showOpponentHand">
                   <TransitionGroup :name="Transitions.SLIDE_UP">
                     <GameCard
                       v-for="card in opponent.hand"
@@ -46,25 +45,8 @@
                       animate-flip
                     />
                   </TransitionGroup>
-                </v-slide-group>
+                </OpponentHandScroller>
               </div>
-              <TransitionGroup
-                v-else
-                tag="div"
-                :name="Transitions.SLIDE_UP"
-                class="opponent-hand-wrapper"
-              >
-                <GameCard
-                  v-for="card in opponent.hand"
-                  :key="card.handKey"
-                  :suit="card.suit ?? undefined"
-                  :rank="card.rank ?? undefined"
-                  :is-revealed="card.isRevealed"
-                  :data-opponent-hand-card="card.isHidden ? '' : `${card.rank}-${card.suit}`"
-                  class="opponent-hand-card"
-                  animate-flip
-                />
-              </TransitionGroup>
             </div>
           </div>
         </div>
@@ -320,6 +302,7 @@ import SpectatorListMenu from '@/routes/game/components/SpectatorListMenu.vue';
 import PlaybackControls from '@/routes/game/components/PlaybackControls.vue';
 import HandSizeBadge from '@/routes/game/components/HandSizeBadge.vue';
 import DeckPile from '@/routes/game/components/DeckPile.vue';
+import OpponentHandScroller from '@/routes/game/two-player/components/OpponentHandScroller.vue';
 import { useMoveLogic } from '@/routes/game/composables/useMoveLogic';
 
 export default {
@@ -331,6 +314,7 @@ export default {
     GameOverlays,
     HistoryDrawer,
     HistoryLog,
+    OpponentHandScroller,
     ScoreGoalToolTip,
     TargetSelectionOverlay,
     ScrapPile,
