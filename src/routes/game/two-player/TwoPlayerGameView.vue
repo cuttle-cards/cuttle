@@ -574,6 +574,8 @@ export default {
 // Styles //
 ////////////
 #game-view-wrapper {
+  // About 14% of the deck's width, which DeckPile sizes from the window
+  --pile-badge-size: clamp(20px, min(3.12vh, calc(3.5vw - 3px)), 32px);
   color: rgb(var(--v-theme-text-light));
   width: 100%;
   height: 100%;

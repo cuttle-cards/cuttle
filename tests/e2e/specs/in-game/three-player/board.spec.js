@@ -1,6 +1,11 @@
 import { Card } from '../../../fixtures/cards';
 import { myUser, opponentOne, playerOne, playerTwo } from '../../../fixtures/userFixtures';
-import { assertGameState, assertHistoryDrawerFollowsLog, threePlayerSeats } from '../../../support/helpers';
+import {
+  assertGameState,
+  assertHistoryDrawerFollowsLog,
+  assertPileBadgesOnCards,
+  threePlayerSeats,
+} from '../../../support/helpers';
 
 // Seat colours, relative to the viewer
 const NEXT_COLOR = 'rgb(77, 208, 225)';
@@ -314,6 +319,25 @@ describe('Three-player board', () => {
       cy.get('[data-opponent-seat=1] [data-opponent-face-card]').should('have.length', 3);
       assertBoardFits();
       assertCardsAreVisible();
+    });
+  });
+
+  it('Shows the deck and scrap counts on their cards at every screen size', () => {
+    cy.setupThreePlayerGame(0);
+    cy.loadGameFixture(0, {
+      ...oneCardEach,
+      scrap: [ Card.TEN_OF_HEARTS, Card.TEN_OF_SPADES, Card.THREE_OF_HEARTS ],
+    });
+
+    [
+      [ 1440, 900 ],
+      [ 768, 1024 ],
+      [ 390, 844 ],
+      [ 375, 667 ],
+      [ 844, 390 ],
+    ].forEach(([ width, height ]) => {
+      cy.viewport(width, height);
+      assertPileBadgesOnCards();
     });
   });
 

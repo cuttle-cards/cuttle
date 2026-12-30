@@ -1,4 +1,9 @@
-import { assertGameState, assertHistoryDrawerFollowsLog, playOutOfTurn } from '../../../support/helpers';
+import {
+  assertGameState,
+  assertHistoryDrawerFollowsLog,
+  assertPileBadgesOnCards,
+  playOutOfTurn,
+} from '../../../support/helpers';
 import { Card } from '../../../fixtures/cards';
 import en from '../../../../../src/translations/en.json';
 import es from '../../../../../src/translations/es.json';
@@ -74,8 +79,7 @@ describe('Game View Layout', () => {
         deck: [ Card.JACK_OF_CLUBS, Card.QUEEN_OF_CLUBS, Card.KING_OF_CLUBS ],
       });
 
-      cy.get('[data-cy=deck-count-badge] .v-badge__badge').should('be.visible');
-      cy.get('[data-cy=scrap-count-badge] .v-badge__badge').should('be.visible');
+      assertPileBadgesOnCards();
       cy.get('#scrap-header').should('be.visible');
 
       cy.document().then((document) => {
