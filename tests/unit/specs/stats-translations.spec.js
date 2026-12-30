@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSSRApp, h } from 'vue';
+import { computed, createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 
 vi.mock('@mdi/font/css/materialdesignicons.css', () => ({}));
@@ -63,13 +63,13 @@ describe('stats page translations', () => {
   });
 
   it('updates the week options when the language changes', () => {
-    const weekTitles = () => StatsLeaderboard.computed.weeks.call({ t }).map(({ title }) => title);
-    expect(weekTitles()).toHaveLength(13);
-    expect(weekTitles()[12]).toBe('Week 13');
+    const weeks = computed(() => StatsLeaderboard.computed.weeks.call({ t }));
+    expect(weeks.value).toHaveLength(13);
+    expect(weeks.value[12]).toEqual({ title: 'Week 13', value: 13 });
 
     i18n.global.locale.value = 'de';
 
-    expect(weekTitles()[12]).toBe('Woche 13');
+    expect(weeks.value[12]).toEqual({ title: 'Woche 13', value: 13 });
   });
 
   it.each([
@@ -80,12 +80,12 @@ describe('stats page translations', () => {
     [ 'ukr', 'Активність у Cuttle: Clubs 2022', 'Зіграно ігор', 'Унікальні гравці', 'Тиждень 1' ],
   ])('translates the usage chart to %s', (locale, title, gamesPlayed, uniquePlayers, week) => {
     i18n.global.locale.value = locale;
-    const { computed } = StatsUsageChart;
+    const chart = StatsUsageChart.computed;
     const vm = { t, theme: {}, season: { name: 'Clubs 2022', gameCounts: [ 3 ] } };
 
-    expect(computed.title.call(vm)).toBe(title);
-    expect(computed.labels.call(vm)).toEqual([ week ]);
-    expect(computed.dataSets.call(vm).map(({ label }) => label)).toEqual([ gamesPlayed, uniquePlayers ]);
+    expect(chart.title.call(vm)).toBe(title);
+    expect(chart.labels.call(vm)).toEqual([ week ]);
+    expect(chart.dataSets.call(vm).map(({ label }) => label)).toEqual([ gamesPlayed, uniquePlayers ]);
   });
 
   it.each([
