@@ -262,7 +262,7 @@ export default {
 .text-h2 {
   font-family: var(--font-heading);
   font-size: min(3.75rem, 10vw) !important;
-  line-height: 64px;
+  line-height: 1.07;
 }
 
 .text-h3 {
