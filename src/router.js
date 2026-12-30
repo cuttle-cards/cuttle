@@ -24,7 +24,7 @@ const mustBeAuthenticated = async (to, from, next) => {
     return next();
   }
   const isReturningUser = await authStore.getIsReturningUser();
-  if (isReturningUser === 'true') {
+  if (isReturningUser) {
     return next('/login');
   }
   return next('/signup');
