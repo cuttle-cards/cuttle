@@ -572,8 +572,8 @@
       "findGame": "Trouver une partie"
     },
     "multiplayerTitle": "Variantes multijoueurs",
-    "multiplayerText1": "Actuellement, seule la cuttle à 2 joueurs est disponible sur ",
-    "multiplayerText2": "cependant, Cuttle peut être joué avec 2 à 4 joueurs. Cuttle, pour 3 et 4 joueurs, présente de légères variations dans les règles pour optimiser l'équilibre et le rythme du jeu. Essayez-les la prochaine fois que vous jouerez à Cuttle en groupe!",
+    "multiplayerText1": "Cuttle à 2 joueurs et Coupe gorge à 3 joueurs sont tous deux disponibles sur ",
+    "multiplayerText2": "et, autour d'une table, Cuttle peut être joué avec 2 à 4 joueurs. Cuttle, pour 3 et 4 joueurs, présente de légères variations dans les règles pour optimiser l'équilibre et le rythme du jeu. Essayez-les la prochaine fois que vous jouerez à Cuttle en groupe!",
     "3Players": {
       "title": "Cuttle à 3 joueurs: Coupe gorge",
       "text": "Coupe gorge est une version 1v1v1, pleine de trahisons et de rebondissements.",
@@ -689,13 +689,13 @@
     }
   },
   "announcement": {
-    "activatorText": "Le Quatre qui révèle trois cartes",
-    "title": "Bêta des règles : le Quatre qui révèle trois cartes",
-    "heading": "Révéler trois, défausser deux",
-    "paragraph": "Le Quatre est la carte la plus faible du jeu : un effet peu puissant sur un rang bas, avec peu de points et une faible valeur de sabordage. Et comme votre adversaire choisissait les deux cartes à défausser, il se séparait toujours de ses deux plus mauvaises. Désormais votre adversaire révèle trois cartes de sa main et vous choisissez les deux qu'il défausse, et un Quatre peut donc emporter quelque chose qui compte vraiment. S'il a exactement trois cartes, les trois sont révélées ; s'il en a deux ou moins, il défausse ce qu'il a.",
-    "heading2": "L'une des quatre expérimentations de la saison des Piques",
-    "paragraph2": "Il s'agit d'une bêta, et de l'une des quatre variantes de règles que nous testerons pendant la saison des Piques : deux améliorations du Neuf et deux du Quatre. Nous les soumettrons à un vote de la communauté vers la fin de l'année pour décider de ce qui reste. Pour le contexte complet et le raisonnement derrière les quatre, voir",
-    "patreonLink": "Aidez-nous à affiner le 4 et le 9"
+    "activatorText": "Jouer à Cuttle Coupe gorge",
+    "title": "Coupe gorge",
+    "heading": "Trois joueurs, chaque Cuttler pour soi",
+    "paragraph": "Coupe gorge est une version 1v1v1 de Cuttle au rythme effréné, et vous pouvez maintenant y jouer ici même. Il suffit de 14 points pour gagner, et de moins encore avec chaque Roi. Deux Jokers rejoignent le paquet, et chacun peut voler une Figure à un adversaire. Surveillez vos arrières : vous avez deux adversaires à arrêter, et tous deux cherchent à vous arrêter.",
+    "heading2": "Comment jouer",
+    "paragraph2": "Créez une partie, choisissez Coupe gorge (3P) et invitez deux amis. Les parties de Coupe gorge ne sont jamais classées : votre rang ne risque rien. Pour tout ce qui change à trois joueurs, consultez",
+    "rulesLink": "les règles de Coupe gorge"
   },
   "profile": {
     "myGames": "Mes jeux",

@@ -572,8 +572,8 @@
       "findGame": "Encuentra una partida"
     },
     "multiplayerTitle": "Variantes multijugador",
-    "multiplayerText1": "Actualmente, solo está disponible Cuttle para 2 jugadores en ",
-    "multiplayerText2": "sin embargo, Cuttle se puede jugar con 2, 3 o 4 jugadores. Cuttle, para 3 y 4 jugadores, tiene ligeras variaciones en las reglas para optimizar el equilibrio del juego y al mismo tiempo cambiar el ritmo y la sensación. ¡Pruébalo la próxima vez que juegues a Cuttle en grupo!",
+    "multiplayerText1": "Cuttle para 2 jugadores y Cutthroat para 3 jugadores están disponibles en ",
+    "multiplayerText2": "y, en persona, Cuttle se puede jugar con 2, 3 o 4 jugadores. Cuttle, para 3 y 4 jugadores, tiene ligeras variaciones en las reglas para optimizar el equilibrio del juego y al mismo tiempo cambiar el ritmo y la sensación. ¡Pruébalo la próxima vez que juegues a Cuttle en grupo!",
     "3Players": {
       "title": "Cuttle para 3 jugadores: Cutthroat",
       "text": "Cutthroat es una versión 1 contra 1 contra 1 de ritmo brutal, llena de traición y momentos cruciales.",
@@ -689,13 +689,13 @@
     }
   },
   "announcement": {
-    "activatorText": "Cuatros que revelan tres",
-    "title": "Beta de reglas: Cuatros que revelan tres",
-    "heading": "Revela tres, descarta dos",
-    "paragraph": "El Cuatro es la carta más débil del juego: un efecto flojo en un rango bajo, con pocos puntos y escaso valor para hundir. Y como tu rival elegía las dos cartas a descartar, siempre se deshacía de sus dos peores. Ahora tu rival revela tres cartas de su mano y tú eliges cuáles dos descarta, así que un Cuatro puede llevarse algo que de verdad duela. Si tiene exactamente tres cartas, se revelan las tres; con dos o menos, descarta las que tenga.",
-    "heading2": "Una de cuatro pruebas de la temporada de Picas",
-    "paragraph2": "Esto es una beta, y una de cuatro variantes de reglas que probaremos durante la temporada de Picas: dos mejoras para el Nueve y dos para el Cuatro. Las someteremos a una votación de la comunidad hacia final de año para decidir qué se queda. Para conocer el contexto completo y el razonamiento de las cuatro, consulta",
-    "patreonLink": "Ayuda a refinar el 4 y el 9"
+    "activatorText": "Juega a Cutthroat Cuttle",
+    "title": "Cutthroat",
+    "heading": "Tres jugadores, cada Cuttler por su cuenta",
+    "paragraph": "Cutthroat es una versión de Cuttle 1 contra 1 contra 1 de ritmo brutal, y ya puedes jugarla aquí mismo. Solo necesitas 14 puntos para ganar, y menos con cada Rey. Dos comodines se suman al mazo, y cada uno puede robar una Figura de un rival. Cuídate las espaldas: tienes dos rivales que detener, y los dos quieren detenerte a ti.",
+    "heading2": "Cómo jugar",
+    "paragraph2": "Crea una partida, elige Cutthroat (3P) e invita a dos amigos. Las partidas de Cutthroat siempre son casuales, así que tu clasificación está a salvo. Para ver todo lo que cambia con tres jugadores, consulta",
+    "rulesLink": "las reglas de Cutthroat"
   },
   "profile": {
     "myGames": "Mis juegos",
