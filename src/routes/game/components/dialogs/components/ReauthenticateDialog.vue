@@ -32,7 +32,12 @@
       </template>
 
       <template #actions>
-        <v-btn variant="text" color="primary" @click="leaveGame">
+        <v-btn
+          variant="text"
+          color="primary"
+          data-cy="reauthenticate-leave-game"
+          @click="leaveGame"
+        >
           {{ t('game.dialogs.reauthentication.leaveGame') }}
         </v-btn>
         <v-btn

@@ -85,7 +85,7 @@ and 4h.
   - [**4a-6** — seat-aware animations](#4a-6-seat-aware-animations) ([#1561](https://github.com/cuttle-cards/cuttle/issues/1561)): cards on the
     three-player board animate from the seat they leave to the seat they reach.
   - [**4a-7** — jack ownership](#4a-7-jack-ownership) ([#1562](https://github.com/cuttle-cards/cuttle/issues/1562)): show who owns each
-    jack in a stack. Deferred, and not yet designed.
+    card in a stack, and who gets the stack back when its stealers are removed.
 - [**4b** — simplified game-over dialog](#4b-simplified-game-over-dialog) ([#1509](https://github.com/cuttle-cards/cuttle/issues/1509)): dropped; 2d
   generalizes the game-over dialog and rematch instead.
 - [**4c** — Go Home in the game menu](#4c-go-home-in-the-game-menu) ([#1510](https://github.com/cuttle-cards/cuttle/issues/1510)): replace concede and stalemate with Go Home.
@@ -1747,7 +1747,7 @@ don't hold it know it, everyone does. So one colour and one initial always suffi
 
 **Jacks.** As in 1v1, a stolen point card shows only its Jack, half-size on its top-right corner,
 with no "from" label: which strip the card sits in says who controls it, and the steal animation
-(4a-6) shows where it came from. Marking who owns each jack is deferred to 4a-7.
+(4a-6) shows where it came from. 4a-7 marks who owns each card in a stack.
 
 **Delivered as four PRs: a scaffold, the game view shell, the move logic composable, then the
 board.** The first three need no layout, so they land first and leave the board PR as board work
@@ -2014,12 +2014,24 @@ a Nine's topdeck leaves toward the deck from every seat; two-player animations a
 
 ##### 4a-7. Jack ownership
 
-**Deferred (decided).** The board (4a-3) shows a jack by the strip it sits in, which says who
-controls the stack. At three players a stack's jacks can belong to different players (each steal
-adds the thief's jack, and with jokers, 3d and 4e, a joker can steal a jack), so where the card
-sits says who controls the stack but not who owns each jack. How to show
-that is not designed yet: the board design deliberately has no "from" label on stolen cards. The
-first release ships without it.
+The board (4a-3) shows a jack by the strip it sits in, which says who controls the stack. At three
+players a stack's cards can belong to different players (each steal adds the thief's jack or joker),
+so where the stack sits doesn't say who gets it back when its top stealer is removed, or when every
+stealer is scrapped.
+
+**Built.** Two parts, both in `CardStack.vue`, which your panel and the opponents' strips share:
+
+- **Owner tabs.** Every card in a stack but the top one has a tab in its owner's seat colour with
+  their initial; the top one's owner is whoever's field the stack is in. The tab is squared off, since
+  a round disc already means a player can see a card (4a-5). It sits on a stealer's top-right corner
+  and low on the base's left edge, and stays visible over the green of a valid target.
+- **The stack menu.** Clicking a stack lists its cards from the top down, with who owns each and when
+  they'd get the stack. It opens only while no card is selected, since a click then picks a target. A
+  Six returns a stolen point card to its owner but scraps a stolen Royal, so only a point card's row
+  says its owner gets it once every stealer is scrapped.
+
+Two-player games have neither: ownership there just alternates down the stack. Covered by
+`tests/e2e/specs/in-game/three-player/stackOwners.spec.js`.
 
 **Depends on:** 4a-3.
 

@@ -13,7 +13,7 @@
           :cards="scrapWithoutThrees"
           data-selector-prefix="three-dialog"
           :selected-ids="selectedIds"
-          @select-card="(card) => selectCard(card.id)"
+          @select-card="(card: GameCard) => selectCard(card.id)"
         />
       </div>
     </template>
@@ -32,29 +32,23 @@
   </BaseDialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseDialog from '@/components/BaseDialog.vue';
 import CardListSortable from '@/routes/game/components/CardListSortable.vue';
 import { useSelectCards } from '@/composables/useSelectCards';
+import type { GameCard } from '@/types/GameCard';
 
 defineOptions({ name: 'ThreeDialog' });
 
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    required: true,
-  },
-  oneOff: {
-    type: Object,
-    default: null,
-  },
+const props = withDefaults(defineProps<{
+  modelValue: boolean;
+  oneOff?: GameCard | null;
   // list of card objects for available twos
-  scrap: {
-    type: Array,
-    required: true,
-  },
+  scrap: GameCard[];
+}>(), {
+  oneOff: null,
 });
 const emit = defineEmits([ 'resolveThree' ]);
 const { t } = useI18n();

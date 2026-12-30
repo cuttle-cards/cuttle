@@ -343,7 +343,17 @@
       "glassesSeeYourHand": "Les Lunettes de {name} voient votre main",
       "glassesSeeTheirHand": "Les Lunettes de {name} voient la main de {owner}",
       "seesYourHand": "voit votre main | voient votre main",
-      "seesTheirHand": "voit cette main | voient cette main"
+      "seesTheirHand": "voit cette main | voient cette main",
+      "ownsCard": "Cette carte appartient à {name}",
+      "youOwnCard": "Cette carte vous appartient",
+      "stack": {
+        "open": "Voir qui récupère cette pile",
+        "title": "Qui récupère cette pile",
+        "now": "Contrôle actuel",
+        "next": "Ensuite, si la carte du dessus est retirée",
+        "then": "Si les cartes au-dessus sont retirées",
+        "allScrapped": "Si tous les Valets et jokers sont défaussés"
+      }
     },
     "playbackControls": {
       "play": "Lecture",
