@@ -571,6 +571,13 @@
       "signUp": "Inicia sesión para jugar online",
       "findGame": "Encuentra una partida"
     },
+    "strategy": {
+      "title": "Estrategia",
+      "text": "¿Ya conoces las reglas y quieres ganar más partidas? Cada uno de nuestros videos de estrategia explica una idea clave en pocos minutos, y la guía escrita entra en más detalle.",
+      "videoTitle": "Lista de reproducción de estrategia de Cuttle",
+      "readGuide": "Leer la guía de estrategia",
+      "viewPlaylist": "Ver la lista en YouTube"
+    },
     "multiplayerTitle": "Variantes multijugador",
     "multiplayerText1": "Cuttle para 2 jugadores y Cutthroat para 3 jugadores están disponibles en ",
     "multiplayerText2": "y, en persona, Cuttle se puede jugar con 2, 3 o 4 jugadores. Cuttle, para 3 y 4 jugadores, tiene ligeras variaciones en las reglas para optimizar el equilibrio del juego y al mismo tiempo cambiar el ritmo y la sensación. ¡Pruébalo la próxima vez que juegues a Cuttle en grupo!",

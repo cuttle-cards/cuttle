@@ -571,6 +571,13 @@
       "signUp": "Inscrivez-vous pour jouer en ligne",
       "findGame": "Trouver une partie"
     },
+    "strategy": {
+      "title": "Stratégie",
+      "text": "Vous connaissez les règles et voulez gagner plus souvent ? Chacune de nos vidéos de stratégie explique une idée clé en quelques minutes, et le guide écrit entre davantage dans les détails.",
+      "videoTitle": "Playlist de vidéos de stratégie pour Cuttle",
+      "readGuide": "Lire le guide de stratégie",
+      "viewPlaylist": "Voir la playlist sur YouTube"
+    },
     "multiplayerTitle": "Variantes multijoueurs",
     "multiplayerText1": "Cuttle à 2 joueurs et Coupe gorge à 3 joueurs sont tous deux disponibles sur ",
     "multiplayerText2": "et, autour d'une table, Cuttle peut être joué avec 2 à 4 joueurs. Cuttle, pour 3 et 4 joueurs, présente de légères variations dans les règles pour optimiser l'équilibre et le rythme du jeu. Essayez-les la prochaine fois que vous jouerez à Cuttle en groupe!",
