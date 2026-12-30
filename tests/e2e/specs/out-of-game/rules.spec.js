@@ -25,4 +25,16 @@ describe('Rules Page', () => {
     cy.get('[data-cy="close-preview-gif"]').click();
     cy.get('[data-cy-preview-gif="King"').should('not.exist');
   });
+
+  it('Displays the strategy playlist with links to the guide and playlist', () => {
+    const playlistId = 'PL2vm1Qf9KrkXERayG3EQRfbAEn10eAJSI';
+    cy.get('#navItem_strategy').should('contain', 'Strategy');
+    cy.get('[data-cy=strategy-playlist] iframe')
+      .should('have.attr', 'src', `https://www.youtube.com/embed/videoseries?list=${playlistId}`);
+    cy.get('[data-cy=strategy-guide-link]')
+      .should('have.attr', 'href')
+      .and('include', 'Cuttle-Strategy-Guide');
+    cy.get('[data-cy=strategy-playlist-link]')
+      .should('have.attr', 'href', `https://www.youtube.com/playlist?list=${playlistId}`);
+  });
 });

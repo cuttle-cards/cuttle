@@ -167,6 +167,54 @@
             </v-row>
           </section>
 
+          <!-- Strategy -->
+          <section
+            v-if="!isInModal"
+            id="strategy"
+            v-intersect="intersectConfig"
+            class="section"
+            data-cy="strategy-section"
+          >
+            <v-row class="flex-column align-start">
+              <h1 class="text-h2 text-base-light section-title">
+                {{ t('rules.strategy.title') }}
+              </h1>
+              <p class="d-block text-lg">
+                {{ t('rules.strategy.text') }}
+              </p>
+              <div class="w-100 my-4">
+                <BaseVideo
+                  :source="strategyLinks.playlistEmbed"
+                  :title="t('rules.strategy.videoTitle')"
+                  data-cy="strategy-playlist"
+                />
+              </div>
+              <div class="d-flex flex-wrap ga-4">
+                <v-btn
+                  :href="strategyLinks.guide"
+                  target="_blank"
+                  rel="noopener"
+                  color="primary"
+                  prepend-icon="mdi-book-open-variant"
+                  data-cy="strategy-guide-link"
+                >
+                  {{ t('rules.strategy.readGuide') }}
+                </v-btn>
+                <v-btn
+                  :href="strategyLinks.playlist"
+                  target="_blank"
+                  rel="noopener"
+                  variant="outlined"
+                  color="base-light"
+                  prepend-icon="mdi-youtube"
+                  data-cy="strategy-playlist-link"
+                >
+                  {{ t('rules.strategy.viewPlaylist') }}
+                </v-btn>
+              </div>
+            </v-row>
+          </section>
+
           <!-- Rules for 3-4 Players -->
           <section id="multiplayer" v-intersect="intersectConfig" class="section">
             <v-row>
@@ -331,7 +379,7 @@ import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth';
 import STANDARD_RULES from '_/utils/variants/standard.json';
 import { useThemedLogo } from '@/composables/themedLogo';
-import { rules, royals, oneOffs, faq, sectionTitles, multiplayer } from './data/rulesData';
+import { rules, royals, oneOffs, faq, sectionTitles, multiplayer, strategyLinks } from './data/rulesData';
 import RulesNav from './components/RulesNav.vue';
 import RuleParagraph from './components/RuleParagraph.vue';
 import RulePreview from '@/routes/rules/components/RulePreview.vue';
@@ -406,6 +454,7 @@ export default {
     this.sectionTitles = sectionTitles;
     this.faq = faq;
     this.multiplayer = multiplayer;
+    this.strategyLinks = strategyLinks;
 
     // Scrolling
     this.scrollOptions = {

@@ -162,9 +162,18 @@ const sectionTitles = [
   { id:'actions', title: 'rules.actions.title', href: '#actions' },
   { id:'royals', title: 'rules.royals.title', href: '#royals' },
   { id:'oneoffs', title: 'rules.oneoffs.title', href: '#oneoffs' },
+  { id: 'strategy', title: 'rules.strategy.title', href: '#strategy' },
   { id: 'multiplayer', title: 'rules.multiplayerTitle', href: '#multiplayer' },
   { id:'faq', title: 'rules.faq.title', href: '#faq' },
   { id: 'tournaments', title: 'rules.tournaments.title', href: '#tournaments' },
 ];
 
-export { rules,  oneOffs, royals, faq, sectionTitles, multiplayer };
+const STRATEGY_PLAYLIST_ID = 'PL2vm1Qf9KrkXERayG3EQRfbAEn10eAJSI';
+
+const strategyLinks = {
+  playlistEmbed: `https://www.youtube.com/embed/videoseries?list=${STRATEGY_PLAYLIST_ID}`,
+  playlist: `https://www.youtube.com/playlist?list=${STRATEGY_PLAYLIST_ID}`,
+  guide: 'https://airy-hub-b86.notion.site/Cuttle-Strategy-Guide-38d4b28a9232804e8e33cdbcd6243f30',
+};
+
+export { rules,  oneOffs, royals, faq, sectionTitles, multiplayer, strategyLinks };

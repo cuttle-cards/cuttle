@@ -4,7 +4,8 @@
       <iframe
         class="video-container__video"
         :src="source"
-        title="Cuttle Game Tutorial -- Youtube Player"
+        :title="title"
+        loading="lazy"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowfullscreen
       />
@@ -20,6 +21,10 @@ export default {
     source: {
       type: String,
       required: true,
+    },
+    title: {
+      type: String,
+      default: 'Cuttle Game Tutorial -- Youtube Player',
     },
   },
 };
