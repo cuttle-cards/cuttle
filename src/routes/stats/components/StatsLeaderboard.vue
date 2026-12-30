@@ -89,6 +89,12 @@ export default {
     noSeasonRankingsExist() {
       return !this.season || !this.season.rankings || this.season.rankings.length === 0;
     },
+    weeks() {
+      return Array.from({ length: 13 }, (_week, index) => ({
+        title: `${this.t('stats.week')} ${index + 1}`,
+        value: index + 1,
+      }));
+    },
     tableColumns() {
       if (this.noSeasonRankingsExist) {
         return [];
@@ -97,12 +103,12 @@ export default {
         { title: this.t('global.player'), value: 'username', minWidth: 160, align: 'center' },
         { title: this.t('stats.seasonTotal'), align: 'center', children: [
           {
-            title: 'Points',
+            title: this.t('stats.points'),
             value: `week_total_points`,
             align: 'center',
           },
           {
-            title: 'Wins',
+            title: this.t('stats.wins'),
             value: `week_total_wins`,
             align: 'center',
           },
@@ -113,12 +119,12 @@ export default {
             align: 'center',
             children: [
               {
-                title: 'Points',
+                title: this.t('stats.points'),
                 value: `week_${weekNum}_points`,
                 align: 'center',
               },
               {
-                title: 'Wins',
+                title: this.t('stats.wins'),
                 value: `week_${weekNum}_wins`,
                 align: 'center',
               },
@@ -306,24 +312,6 @@ export default {
     seasonName() {
       return this.season.name;
     },
-  },
-  created() {
-    // Define non-reactive attributes for selection options
-    this.weeks = [
-      { title: `${this.t('stats.week')} 1`, value: 1 },
-      { title: `${this.t('stats.week')} 2`, value: 2 },
-      { title: `${this.t('stats.week')} 3`, value: 3 },
-      { title: `${this.t('stats.week')} 4`, value: 4 },
-      { title: `${this.t('stats.week')} 5`, value: 5 },
-      { title: `${this.t('stats.week')} 6`, value: 6 },
-      { title: `${this.t('stats.week')} 7`, value: 7 },
-      { title: `${this.t('stats.week')} 8`, value: 8 },
-      { title: `${this.t('stats.week')} 9`, value: 9 },
-      { title: `${this.t('stats.week')} 10`, value: 10 },
-      { title: `${this.t('stats.week')} 11`, value: 11 },
-      { title: `${this.t('stats.week')} 12`, value: 12 },
-      { title: `${this.t('stats.week')} 13`, value: 13 },
-    ];
   },
   methods: {
     playersByResult(username, result, weekNum) {
