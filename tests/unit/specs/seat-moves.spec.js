@@ -147,6 +147,14 @@ describe('Seat moves', () => {
       expect(slideToward(0, Pile.SCRAP, 0, 3)).toEqual({ x: SLIDE_DISTANCE, y: UP });
     });
 
+    it('heads right for either pile when they sit beside your panel', () => {
+      [ Pile.DECK, Pile.SCRAP ].forEach((pile) => {
+        expect(slideToward(1, pile, 0, 3, true)).toEqual({ x: SLIDE_DISTANCE, y: DOWN });
+        expect(slideToward(2, pile, 0, 3, true)).toEqual({ x: SLIDE_DISTANCE, y: DOWN });
+        expect(slideToward(0, pile, 0, 3, true)).toEqual({ x: SLIDE_DISTANCE, y: 0 });
+      });
+    });
+
     it('follows the seat the board is viewed from', () => {
       // From p1, p2 is the next seat on top and p0 the previous seat in the middle
       expect(slideToward(2, 0, 1, 3)).toEqual({ x: 0, y: DOWN });

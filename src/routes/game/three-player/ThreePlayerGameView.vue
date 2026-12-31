@@ -6,6 +6,7 @@
       `size-${size}`,
       {
         'is-landscape': isLandscape,
+        'has-side-piles': hasSidePiles,
         'has-history-rail': showHistoryRail,
         'has-playback-controls': gameHistoryStore.showPlaybackControls,
       },
@@ -59,6 +60,7 @@
         :color="seatColor(gameStore.myPNum, gameStore.myPNum, gameStore.seatCount)"
         :size="size"
         :landscape="isLandscape"
+        :side-piles="hasSidePiles"
         :is-spectating="isSpectating"
         :selected-card="selectedCard"
         :card-selected-from-deck="cardSelectedFromDeck"
@@ -116,8 +118,10 @@ import { provideSeatTransitions } from '@/routes/game/three-player/composables/u
 /**
  * The seat-based board for three-player games: one full-width strip per opponent, next seat
  * clockwise on top, then the deck and scrap, then your own panel. History is a rail from 1280px
- * and a drawer below that; on phone each strip stacks its hand above its field. On a phone held
- * sideways the strips sit side by side instead, with the deck and scrap between them
+ * and a drawer below that; on phone each strip stacks its hand above its field. On a tablet or desktop
+ * window wider than it is tall, the deck and scrap sit beside your panel instead of on a row of their
+ * own, which leaves that row's height to the cards. On a phone held sideways the strips sit side by
+ * side, with the deck and scrap between them
  */
 const { t } = useI18n();
 const gameStore = useGameStore();
@@ -166,9 +170,6 @@ function oneOff() {
   playOneOff();
 }
 
-// Cards enter from and leave toward the seat or pile at the other end of their move
-provideSeatTransitions();
-
 const isSpectating = computed(() => gameHistoryStore.isSpectating);
 // A window too short to stack every seat, such as a phone held sideways
 const LANDSCAPE_MAX_HEIGHT = 600;
@@ -186,6 +187,11 @@ const size = computed(() => {
   }
   return showHistoryRail.value ? 'desktop' : 'tablet';
 });
+// A wide window is short of height rather than width, so the deck and scrap give up their own row
+const hasSidePiles = computed(() => size.value !== 'phone' && display.width.value > display.height.value);
+
+// Cards enter from and leave toward the seat or pile at the other end of their move
+provideSeatTransitions(hasSidePiles);
 </script>
 
 <style lang="scss" scoped>
@@ -278,6 +284,80 @@ const size = computed(() => {
     padding: 12px;
     padding-bottom: calc(12px + var(--playback-room));
     gap: 12px;
+  }
+
+  // The deck and scrap in a column beside your panel. An opponent's hand and field cards are one size,
+  // the largest that their share of the height and the strip's width allow; a strip's cards shrink from
+  // there once it holds more than eight. Your cards take the height that leaves
+  &.has-side-piles {
+    --chrome: 312px;
+    // The board column's width, and the part of a strip's that its cards can't use
+    --column-w: calc(100vw - 308px);
+    --strip-chrome: 400px;
+    --opp-hand-w: min(160px, calc(var(--fit-height) * 0.16), calc((var(--column-w) - var(--strip-chrome)) / 8));
+    --opp-field-w: var(--opp-hand-w);
+    --opp-field-min: 38px;
+    // The width of a card of yours, were your hand and field cards to split the height evenly
+    --own-share: calc((var(--fit-height) - var(--opp-hand-w) * 2.9) / 2.8);
+    // Wide enough for the two cards a Seven reveals
+    --seven-card-width: min(110px, var(--opp-hand-w));
+    --piles-column: calc(var(--seven-card-width) * 2 + 24px);
+    // Seven of them fit across your panel
+    --own-hand-w: min(180px, calc(var(--own-share) * 1.1), calc((var(--column-w) - var(--piles-column) - 124px) / 7));
+    --own-field-w: min(calc(var(--own-hand-w) * 0.9), calc(var(--own-share) * 0.9));
+    // Stacked, the two fit your panel's height
+    --deck-height: min(170px, calc((var(--own-hand-w) + var(--own-field-w)) * 0.7 + 8px));
+    --deck-width: calc(var(--deck-height) / 1.3);
+    --scrap-height: var(--deck-height);
+    --scrap-width: calc(var(--scrap-height) / 1.4);
+
+    .board-column {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--piles-column);
+      // Not auto, which would squeeze the strips rather than scroll, as they clip their own overflow
+      grid-template-rows: repeat(3, max-content);
+      // Any height the cards can't use goes between the seats
+      align-content: space-between;
+    }
+
+    .board-column > [data-opponent-seat] {
+      grid-column: 1 / -1;
+    }
+
+    .piles {
+      grid-area: 3 / 2;
+      flex-direction: column;
+      gap: 24px;
+
+      // Within the column, which would clip a longer line
+      & :deep(#deck.reveal-top-two .seven-reveal-label) {
+        top: -8px;
+        max-width: var(--piles-column);
+        font-size: 18px;
+        line-height: 1.2;
+      }
+    }
+
+    #player-panel {
+      grid-area: 3 / 1;
+    }
+
+    // Every seat is left of the scrap, so cards come in from there, and a Three's choice leaves for there
+    & :deep(#scrap .scrap-card.scrap-enter-from) {
+      transform: rotate(0deg) translateX(-100px);
+    }
+    & :deep(#scrap .threes-player-leave-to) {
+      transform: translate(-200px, 50px);
+    }
+    & :deep(#scrap .threes-opponent-leave-to) {
+      transform: translate(-200px, -200px);
+    }
+  }
+
+  &.has-side-piles.size-tablet {
+    --chrome: 292px;
+    --column-w: calc(100vw - 24px);
+    --strip-chrome: 324px;
   }
 
   // About the design's sizes on a 844px-tall phone. A long field doesn't shrink sideways: it scrolls within its strip

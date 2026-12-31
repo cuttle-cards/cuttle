@@ -37,7 +37,15 @@
     <!-- Hand: card backs, and revealed cards face up. handKey keeps a card on the same node when revealed.
          Draws come up from the deck below; discards head down to the scrap -->
     <div class="strip-section strip-hand">
-      <span v-if="!isPhone" class="strip-label">{{ t('game.board.hand') }}</span>
+      <div v-if="!isPhone" class="strip-label">
+        {{ t('game.board.hand') }}
+        <HandSizeBadge
+          :count="opponent.hand.length"
+          variant="light"
+          class="strip-hand-size"
+          data-cy="opponent-hand-size"
+        />
+      </div>
       <CardArea :empty="opponent.hand.length === 0" :label="isPhone ? t('game.board.hand') : ''">
         <TransitionGroup
           tag="div"
@@ -59,13 +67,6 @@
           />
         </TransitionGroup>
       </CardArea>
-      <HandSizeBadge
-        v-if="!isPhone"
-        :count="opponent.hand.length"
-        variant="light"
-        class="strip-hand-size"
-        data-cy="opponent-hand-size"
-      />
     </div>
     <div v-if="!isPhone" class="strip-divider" />
 
@@ -287,8 +288,8 @@ function targetPlayer(event) {
   width: 100%;
 }
 
-// The opponent's hand size: a slimmer chip than yours (20px tall), which fits the room below their
-// hand cards
+// The opponent's hand size: a slimmer chip than yours (20px tall), which fits the hand's label row on
+// desktop and tablet, leaving the strip's whole height to its cards
 .opponent-strip .strip-hand-size {
   position: static;
   padding: 0 6px;
@@ -303,11 +304,10 @@ function targetPlayer(event) {
   }
 }
 
-// On desktop and tablet it sits below the hand, in the room the taller field cards leave, so a strip
-// with field cards grows no taller
-.strip-hand .strip-hand-size {
-  align-self: flex-start;
-  margin-top: auto;
+// As a normal-case chip at full strength, rather than part of the label
+.strip-label .strip-hand-size {
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 // On phone it sits beside the score in the header row, as yours does
@@ -336,6 +336,11 @@ function targetPlayer(event) {
   min-width: 0;
 }
 
+// Keeps a full-size card's height as a crowded strip's cards shrink, so the seats below don't move
+.opponent-strip:not(.size-phone) .strip-hand .card-area {
+  min-height: calc(var(--opp-hand-w) * 1.45);
+}
+
 // --slot-w is worked out where it's declared, so it's set again for the hand's narrower cards
 .strip-hand {
   --slot-card-w: var(--opp-hand-w);
@@ -344,10 +349,16 @@ function targetPlayer(event) {
   --slot-w: max(var(--slot-card-w), var(--slot-min));
 }
 
+// As tall as the hand size in the hand's label row, so every section's cards start level
 .strip-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
   font-size: 11px;
   letter-spacing: 0.08em;
-  opacity: 0.7;
+  // Not opacity, which would fade the hand size too
+  color: rgba(var(--v-theme-text-light), 0.7);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -405,6 +416,13 @@ function targetPlayer(event) {
   flex-grow: 0;
   // GameCard's mx-1 utility class sets its margins with !important
   margin: 0 !important;
+}
+
+// A face is a little shorter than the back whose slot it fills: at the top of the slot rather than its
+// middle, it lines up with the field cards beside it
+.card-row .hand-card :deep(.face-card) {
+  object-fit: contain;
+  object-position: top;
 }
 
 .card-row .hand-card {

@@ -1669,6 +1669,15 @@ don't fit at 390px, but two stacked strips do.
   `POINTS` at 70px and `ROYALS`, then your hand centred below at 84px. Next to a 5-card
   hand an opponent strip has room for about five 90px field cards; a bigger field needs smaller
   cards or a second row.
+- **Wide windows (decided).** From 600px up, a window wider than it is tall puts the deck and scrap in
+  a column right of your panel, the deck above the scrap, rather than on a row of their own. Card
+  sizes there are limited by height, and that row cost as much of it as a strip. An opponent's hand
+  and field cards are also one size: hands reach seven cards while points and Royals rarely pass
+  two each, so the 60px hand cards of the design gave the most-used area the smallest cards. At
+  1440×900 an opponent's hand cards went from 57px wide to 92px (78px with a full hand and three
+  field cards). Cards in the strip shrink once it holds more than about eight, and it keeps its
+  height as they do. A taller-than-wide window, such as a tablet held upright, is short of width
+  instead, so it keeps the piles' row and the design's sizes.
 - **Phone.** One column. The top bar adds a History button, which opens History as a drawer, in
   place of the rail. Each opponent strip has a header row (name, seat, `points/goal`), a hand row
   of 46px cards with `n in hand`, and a field row of 60px point cards (30px Jacks), a divider,
@@ -1689,9 +1698,9 @@ don't fit at 390px, but two stacked strips do.
 - **Opponents' hand sizes (decided).** Each opponent strip shows its hand size with the same
   `n/limit` badge as your panel, not `HAND · n` or `n in hand`, in a light variant (base-light
   background, base-dark text) that stands out on the strip's darker panel, and a little slimmer
-  (20px tall). On desktop and tablet it sits below the hand cards, in the room the taller field
-  cards leave, so a strip with field cards grows no taller; the hand section keeps its `HAND`
-  label. Below the score in the identity column was tried first, but with the `Their turn` chip
+  (20px tall). On desktop and tablet it sits beside the hand section's `HAND` label, so the cards
+  get the strip's whole height. It was below the hand cards while those were smaller than the field
+  cards. Below the score in the identity column was tried first, but with the `Their turn` chip
   that column grew a fourth row and the board overflowed at 1280×720 and 1024×768. On phone it
   sits beside the score in the header row, as yours does.
 - **Your field's alignment (decided).** On desktop and tablet your points and Royals are centred on
@@ -1996,6 +2005,8 @@ scrap, you), which phone and desktop share. A card whose move stays with one sea
   yours, straight on, whether or not the drawn card was revealed on the deck. The deck sits left of
   the scrap, but the piles are centred, so it is below and to the right of an opponent's hand on
   desktop: a slide in from the left would point the wrong way. Hands ignore moves from the deck.
+  On a wide window, where the piles sit right of your panel, your draws come straight in from the
+  right, and every other move to or from a pile heads right too.
 - **The scuttler (decided)** slides a short 12px from the scuttling seat's side, rather than the full
   32px, which would clip it at the edge of the sideways-scrolling field.
 - **Discards.** The Four's and Five's discards leave the hand toward the scrap. At three players the

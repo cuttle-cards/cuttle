@@ -2,12 +2,12 @@ import { Card } from '../../../fixtures/cards';
 import { threePlayerSeats } from '../../../support/helpers';
 
 // The page plays from p2, so p0 (whose turn it is first) is the next seat, in the top strip, and p1
-// the previous seat, in the middle strip. The deck sits left of the scrap, between the strips and your panel
+// the previous seat, in the middle strip. On this wide window the deck and scrap sit right of your panel
 const seats = threePlayerSeats(2);
 const SLIDE = 32;
 const UP = -SLIDE;
 const DOWN = SLIDE;
-const DECK = -SLIDE;
+const DECK = SLIDE;
 const SCRAP = SLIDE;
 
 const fixture = {
@@ -132,7 +132,7 @@ describe('Seat-aware animations on the three-player board', () => {
 
       assertSlide(leavingPointCard(yourPanel, Card.EIGHT_OF_DIAMONDS, 'data-player-point-card'), {
         x: DECK,
-        y: UP,
+        y: 0,
       });
     });
 
@@ -156,13 +156,21 @@ describe('Seat-aware animations on the three-player board', () => {
   });
 
   describe('Draws', () => {
-    it('Bring an opponent\'s card up from the deck below, and yours down from above', () => {
+    it('Bring an opponent\'s card up from the deck below, and yours in from the deck on the right', () => {
       opponentDraws(0);
       assertSlide(`${topStrip} .hand-card.seat-move-enter-active`, { x: 0, y: DOWN });
 
       opponentDraws(1);
       assertSlide(`${middleStrip} .hand-card.seat-move-enter-active`, { x: 0, y: DOWN });
 
+      cy.get('#deck').click();
+      assertSlide(`${yourPanel} .hand-card.seat-move-enter-active`, { x: DECK, y: 0 });
+    });
+
+    it('Bring your card down from above on a window taller than it is wide', () => {
+      cy.viewport(768, 1024);
+      opponentDraws(0);
+      opponentDraws(1);
       cy.get('#deck').click();
       assertSlide(`${yourPanel} .hand-card.seat-move-enter-active`, { x: 0, y: UP });
     });
@@ -183,7 +191,7 @@ describe('Seat-aware animations on the three-player board', () => {
     });
 
     // p1 plays the Nine, the turn before the page's, so the page is next to draw
-    it('Bring a revealed card straight down into your hand', () => {
+    it('Bring a revealed card straight across into your hand', () => {
       cy.loadGameFixture(2, { ...fixture, p1Hand: [ Card.NINE_OF_SPADES, Card.ACE_OF_HEARTS ] });
       opponentDraws(0);
       cy.recoverSessionOpponent(seats[1]);
@@ -197,7 +205,7 @@ describe('Seat-aware animations on the three-player board', () => {
       cy.get('#deck').click();
       assertSlide(
         `${yourPanel} .hand-card.seat-move-enter-active[data-player-hand-card="${cardSelector(Card.EIGHT_OF_DIAMONDS)}"]`,
-        { x: 0, y: UP },
+        { x: DECK, y: 0 },
       );
     });
   });
