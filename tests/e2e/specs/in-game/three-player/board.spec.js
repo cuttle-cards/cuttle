@@ -306,6 +306,9 @@ describe('Three-player board', () => {
 
   [
     [ 'desktop', 1440, 900 ],
+    [ 'large desktop', 1920, 1080 ],
+    [ 'small desktop', 1280, 720 ],
+    [ 'landscape tablet', 1024, 768 ],
     [ 'phone', 390, 844 ],
     [ 'small phone', 375, 667 ],
     [ 'landscape phone', 844, 390 ],
@@ -319,6 +322,36 @@ describe('Three-player board', () => {
       cy.get('[data-opponent-seat=1] [data-opponent-face-card]').should('have.length', 3);
       assertBoardFits();
       assertCardsAreVisible();
+    });
+  });
+
+  it('Puts the piles beside your panel on a wide window, and shows opponents\' hands as large as their fields', () => {
+    cy.setupThreePlayerGame(0);
+    cy.loadGameFixture(0, fixture);
+    const rect = (win, selector) => win.document.querySelector(selector).getBoundingClientRect();
+
+    [
+      [ 1920, 1080 ],
+      [ 1440, 900 ],
+      [ 1024, 768 ],
+    ].forEach(([ width, height ]) => {
+      cy.viewport(width, height);
+      cy.window().should((win) => {
+        const panel = rect(win, '#player-panel');
+        [ '#deck', '#scrap' ].forEach((pile) => {
+          expect(rect(win, pile).left, `${pile} left`).to.be.at.least(panel.right);
+          expect(rect(win, pile).top, `${pile} top`).to.be.at.least(panel.top);
+        });
+        const handCard = rect(win, '[data-opponent-seat="1"] .hand-card');
+        const pointCard = rect(win, '[data-opponent-seat="1"] [data-opponent-point-card]');
+        expect(handCard.width, 'hand card width').to.be.closeTo(pointCard.width, 1);
+      });
+    });
+
+    // A window taller than it is wide keeps the piles on a row of their own
+    cy.viewport(768, 1024);
+    cy.window().should((win) => {
+      expect(rect(win, '#deck').bottom, 'deck bottom').to.be.at.most(rect(win, '#player-panel').top);
     });
   });
 
@@ -359,8 +392,9 @@ describe('Three-player board', () => {
   it('Gives up the room kept for points before shrinking an opponent\'s hand on desktop', () => {
     cy.viewport(1440, 900);
     cy.setupThreePlayerGame(0);
-    cy.loadGameFixture(0, noPoints);
-    cy.get('[data-opponent-seat=1] [data-opponent-face-card]').should('have.length', 3);
+    // One royal: with the room kept for points, more than the strip can hold at full size
+    cy.loadGameFixture(0, { ...noPoints, p1FaceCards: [ Card.KING_OF_CLUBS ] });
+    cy.get('[data-opponent-seat=1] [data-opponent-face-card]').should('have.length', 1);
     // p2's two hand cards have room to spare, so they show a hand card's full width
     cy.get('[data-opponent-seat=2] .hand-card').first()
       .then(($fullCard) => {

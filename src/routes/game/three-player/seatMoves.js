@@ -14,7 +14,8 @@ export const Pile = Object.freeze({
 export const SLIDE_DISTANCE = 32;
 
 // The board's rows, top to bottom: next seat, previous seat, then the deck and scrap, then you.
-// Phone and desktop stack them in the same order
+// Phone and desktop stack them in the same order, except that a wide window puts the deck and scrap
+// beside you, on your right
 const ROW_BY_ROLE = {
   [SeatRole.NEXT]: 0,
   [SeatRole.PREV]: 1,
@@ -26,6 +27,8 @@ const PILE_COLUMN = {
   [Pile.DECK]: -1,
   [Pile.SCRAP]: 1,
 };
+// On your right, the deck sits above the scrap, so both are the same way from every seat
+const SIDE_PILE_POSITION = { row: ROW_BY_ROLE[SeatRole.YOU], column: 1 };
 
 /**
  * @param {Array} players the store's players, each with hand, points and faceCards (and the stealers on them)
@@ -87,9 +90,9 @@ export function diffMoves(before, after, { topdeckedCardId = null, lastEventChan
   return moves;
 }
 
-function position(location, viewerPNum, seatCount) {
+function position(location, viewerPNum, seatCount, sidePiles) {
   if (location === Pile.DECK || location === Pile.SCRAP) {
-    return { row: PILE_ROW, column: PILE_COLUMN[location] };
+    return sidePiles ? SIDE_PILE_POSITION : { row: PILE_ROW, column: PILE_COLUMN[location] };
   }
   return { row: ROW_BY_ROLE[seatRole(location, viewerPNum, seatCount)], column: 0 };
 }
@@ -101,12 +104,13 @@ function position(location, viewerPNum, seatCount) {
  * @param {number | string} to a seat's pNum, or a Pile
  * @param {number} viewerPNum the seat the board is viewed from
  * @param {number} seatCount how many seats the game has
+ * @param {boolean} sidePiles whether the deck and scrap sit beside your panel rather than above it
  * @returns {{ x: number, y: number } | null} the offset in px, or null when the two places share a row
  * and column (the same seat)
  */
-export function slideToward(from, to, viewerPNum, seatCount) {
-  const start = position(from, viewerPNum, seatCount);
-  const end = position(to, viewerPNum, seatCount);
+export function slideToward(from, to, viewerPNum, seatCount, sidePiles = false) {
+  const start = position(from, viewerPNum, seatCount, sidePiles);
+  const end = position(to, viewerPNum, seatCount, sidePiles);
   const x = Math.sign(end.column - start.column) * SLIDE_DISTANCE;
   const y = Math.sign(end.row - start.row) * SLIDE_DISTANCE;
   if (x === 0 && y === 0) {

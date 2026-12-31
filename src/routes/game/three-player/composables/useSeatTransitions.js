@@ -1,4 +1,4 @@
-import { inject, provide, watch } from 'vue';
+import { inject, provide, toValue, watch } from 'vue';
 import { useGameStore } from '@/stores/game';
 import {
   cardLocations,
@@ -16,6 +16,7 @@ export const Direction = Object.freeze({
   UP: { x: 0, y: -1 },
   DOWN: { x: 0, y: 1 },
   LEFT: { x: -1, y: 0 },
+  RIGHT: { x: 1, y: 0 },
 });
 
 /**
@@ -24,8 +25,11 @@ export const Direction = Object.freeze({
  *
  * The moves are worked out in a pre-flush watcher, which runs before the board re-renders, so they are
  * ready by the time its TransitionGroups start a card's enter or leave
+ *
+ * @param {import('vue').MaybeRefOrGetter<boolean>} sidePiles whether the deck and scrap sit beside your
+ * panel rather than above it
  */
-export function provideSeatTransitions() {
+export function provideSeatTransitions(sidePiles = false) {
   const gameStore = useGameStore();
   let moves = new Map();
 
@@ -55,9 +59,8 @@ export function provideSeatTransitions() {
       return null;
     }
     // A card enters from where it was, and leaves toward where it's going
-    return phase === 'enter'
-      ? slideToward(move.to, move.from, gameStore.myPNum, gameStore.seatCount)
-      : slideToward(move.from, move.to, gameStore.myPNum, gameStore.seatCount);
+    const [ here, there ] = phase === 'enter' ? [ move.to, move.from ] : [ move.from, move.to ];
+    return slideToward(here, there, gameStore.myPNum, gameStore.seatCount, toValue(sidePiles));
   }
 
   provide(SEAT_TRANSITIONS, { offsetFor });
@@ -78,7 +81,7 @@ function setOffset(el, { x, y }) {
  * A leaving card can't re-render its own style once it's out of the list, which is why the offsets go
  * on in a hook rather than a binding.
  *
- * @param {{ enter: { x: number, y: number }, leave: { x: number, y: number } }} defaults
+ * @param {import('vue').MaybeRefOrGetter<{ enter: object, leave: object }>} defaults a Direction for each
  * @param {{ ignoreFrom?: Array<number | string> }} options moves starting from these places use the
  * list's own direction
  */
@@ -87,8 +90,8 @@ export function useSeatTransitionHooks(defaults, { ignoreFrom = [] } = {}) {
   const scaled = ({ x, y }) => ({ x: x * SLIDE_DISTANCE, y: y * SLIDE_DISTANCE });
 
   return {
-    onBeforeEnter: (el) => setOffset(el, offsetFor(el, 'enter', ignoreFrom) ?? scaled(defaults.enter)),
-    onBeforeLeave: (el) => setOffset(el, offsetFor(el, 'leave', ignoreFrom) ?? scaled(defaults.leave)),
+    onBeforeEnter: (el) => setOffset(el, offsetFor(el, 'enter', ignoreFrom) ?? scaled(toValue(defaults).enter)),
+    onBeforeLeave: (el) => setOffset(el, offsetFor(el, 'leave', ignoreFrom) ?? scaled(toValue(defaults).leave)),
   };
 }
 

@@ -2,7 +2,10 @@
   <section
     id="player-panel"
     class="player-panel"
-    :class="[`size-${size}`, { 'is-landscape': landscape, 'my-turn': gameStore.isPlayersTurn }]"
+    :class="[
+      `size-${size}`,
+      { 'is-landscape': landscape, 'has-side-piles': sidePiles, 'my-turn': gameStore.isPlayersTurn },
+    ]"
     :style="{ '--seat-color': color }"
   >
     <div class="panel-top">
@@ -158,6 +161,11 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // The deck and scrap sit on your right, rather than above you
+  sidePiles: {
+    type: Boolean,
+    default: false,
+  },
   isSpectating: {
     type: Boolean,
     default: false,
@@ -194,9 +202,10 @@ const { markFor } = useKnownByMark();
 // A card with no move to another seat or pile: a draw comes down from the deck above and a played card
 // leaves upward, as at two players; a field card comes up from the hand and leaves left.
 // Every draw comes straight down, a revealed one included: the deck sits roughly above your centred
-// hand, so the deck's offset left of the scrap would only skew it
+// hand, so the deck's offset left of the scrap would only skew it. With the piles beside your panel,
+// it comes straight in from the right instead
 const handHooks = useSeatTransitionHooks(
-  { enter: Direction.UP, leave: Direction.UP },
+  () => ({ enter: props.sidePiles ? Direction.RIGHT : Direction.UP, leave: Direction.UP }),
   { ignoreFrom: [ Pile.DECK ] },
 );
 const fieldHooks = useSeatTransitionHooks({ enter: Direction.DOWN, leave: Direction.LEFT });
@@ -269,6 +278,12 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
 
 .size-tablet .panel-top {
   --identity-w: 140px;
+}
+
+// Wide enough for the Glasses lines to stay on one line each: wrapped, two of them outgrow the field's
+// cards on a short window, and the board scrolls
+.player-panel.has-side-piles .panel-top {
+  --identity-w: 220px;
 }
 
 .panel-identity {
@@ -376,6 +391,11 @@ const turnStatus = computed(() => turnStatusOf(gameStore.myPNum, gameStore.whose
   & .hand-card:last-child {
     margin-right: auto !important;
   }
+}
+
+// A full hand fills the panel here, so your hand size fits in the room below the cards, clear of the last
+.player-panel.has-side-piles > .hand-size-badge {
+  bottom: 1px;
 }
 
 .size-phone {
