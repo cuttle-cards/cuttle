@@ -10,53 +10,16 @@ const io = require('sails.io.js')(require('socket.io-client'));
 io.sails.url = Cypress.env('apiUrl');
 io.sails.useCORSRouteToGetCookie = false;
 
-// TODO #1198: clean this up to remove the unused slugs
 const transformGameUrl = (api, slug, gameId = null) => {
-
   switch (slug) {
-    case 'rematch': 
-      return gameId ? Cypress.Promise.resolve(`/api/game/${gameId}/rematch`)  :
-        cy
-          .window()
-          .its('cuttle.gameStore.id')
-          .then((gameId) => `/api/game/${gameId}/rematch`);
+    case 'move':
+    case 'rematch':
     case 'spectate':
-      return gameId ? Cypress.Promise.resolve(`/api/game/${gameId}/spectate`) :
+      return gameId ? Cypress.Promise.resolve(`/api/game/${gameId}/${slug}`) :
         cy
           .window()
           .its('cuttle.gameStore.id')
-          .then((gameId) => `/api/game/${gameId}/spectate`);
-    case 'draw':
-    case 'points':
-    case 'faceCard':
-    case 'scuttle':
-    case 'untargetedOneOff':
-    case 'targetedOneOff':
-    case 'jack':
-    case 'counter':
-    case 'declineCounter':
-    case 'resolve':
-    case 'resolveThree':
-    case 'resolveFive':
-    case 'revealFour':
-    case 'discardFour':
-    case 'discardToHandLimit':
-    case 'seven/points':
-    case 'seven/scuttle':
-    case 'seven/faceCard':
-    case 'seven/jack':
-    case 'seven/untargetedOneOff':
-    case 'seven/targetedOneOff':
-    case 'pass':
-    case 'concede':
-    case 'stalemate':
-    case 'stalemate-accept':
-    case 'stalemate-reject':
-      return gameId ? Cypress.Promise.resolve(`/api/game/${gameId}/move/`) :
-        cy
-          .window()
-          .its('cuttle.gameStore.id')
-          .then((gameId) => `/api/game/${gameId}/move/`);
+          .then((gameId) => `/api/game/${gameId}/${slug}`);
     default:
       return Cypress.Promise.resolve(`/api/${api}/${slug}`);
   }
@@ -329,7 +292,7 @@ Cypress.Commands.add('recoverSessionOpponent', (userFixture) => {
 
 Cypress.Commands.add('drawCardOpponent', (gameId = null) => {
   const moveType = MoveType.DRAW;
-  cy.makeSocketRequest('game', 'draw', { moveType }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { moveType }, 'POST', gameId);
 });
 
 /**
@@ -341,7 +304,7 @@ Cypress.Commands.add('playPointsOpponent', (card, gameId = null) => {
   }
   const cardId = card.id;
   const moveType = MoveType.POINTS;
-  cy.makeSocketRequest('game', 'points', { moveType, cardId }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { moveType, cardId }, 'POST', gameId);
 });
 
 /**
@@ -354,11 +317,11 @@ Cypress.Commands.add('playPointsSpectator', (card) => {
 
   const moveType = MoveType.POINTS;
   const cardId = card.id;
-  cy.makeSocketRequest('game', 'points', { moveType, cardId });
+  cy.makeSocketRequest('game', 'move', { moveType, cardId });
 });
 
 Cypress.Commands.add('playPointsById', (cardId, gameId = null) => {
-  cy.makeSocketRequest('game', 'points', { cardId, moveType: MoveType.POINTS }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { cardId, moveType: MoveType.POINTS }, 'POST', gameId);
 });
 
 /**
@@ -370,7 +333,7 @@ Cypress.Commands.add('playOneOffSpectator', (card) => {
   }
   const moveType = MoveType.ONE_OFF;
   const cardId = card.id;
-  cy.makeSocketRequest('game', 'untargetedOneOff', { moveType, cardId });
+  cy.makeSocketRequest('game', 'move', { moveType, cardId });
 });
 
 /**
@@ -383,7 +346,7 @@ Cypress.Commands.add('playFaceCardOpponent', (card) => {
 
   const cardId = card.id;
   const moveType = MoveType.FACE_CARD;
-  cy.makeSocketRequest('game', 'faceCard', { moveType, cardId });
+  cy.makeSocketRequest('game', 'move', { moveType, cardId });
 });
 
 /**
@@ -403,7 +366,7 @@ Cypress.Commands.add('playJackOpponent', (card, target) => {
   const cardId = card.id;
   const targetId = target.id;
 
-  cy.makeSocketRequest('game', 'jack', {
+  cy.makeSocketRequest('game', 'move', {
     moveType,
     cardId,
     targetId,
@@ -424,7 +387,7 @@ Cypress.Commands.add('scuttleOpponent', (card, target, gameId = null) => {
   }
 
   const moveType = MoveType.SCUTTLE;
-  cy.makeSocketRequest('game', 'scuttle', {
+  cy.makeSocketRequest('game', 'move', {
     moveType,
     cardId: card.id,
     targetId: target.id,
@@ -459,7 +422,7 @@ Cypress.Commands.add('playOneOffOpponent', (card, gameId = null, targetPNum = nu
 
   const moveType = MoveType.ONE_OFF;
   withFourTarget(card, { moveType, cardId: card.id }, targetPNum).then((body) => {
-    cy.makeSocketRequest('game', 'untargetedOneOff', body, 'POST', gameId);
+    cy.makeSocketRequest('game', 'move', body, 'POST', gameId);
   });
 });
 
@@ -477,7 +440,7 @@ Cypress.Commands.add('playTargetedOneOffOpponent', (card, target) => {
   }
 
   const moveType = MoveType.ONE_OFF;
-  cy.makeSocketRequest('game', 'targetedOneOff', {
+  cy.makeSocketRequest('game', 'move', {
     moveType,
     targetId: target.id,
     cardId: card.id,
@@ -494,7 +457,7 @@ Cypress.Commands.add('counterOpponent', (card, gameId = null) => {
 
   const moveType = MoveType.COUNTER;
   const cardId = card.id;
-  cy.makeSocketRequest('game', 'counter', { moveType, cardId }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { moveType, cardId }, 'POST', gameId);
 });
 
 /**
@@ -503,13 +466,13 @@ Cypress.Commands.add('counterOpponent', (card, gameId = null) => {
  */
 Cypress.Commands.add('declineCounterOpponent', (gameId = null) => {
   const moveType = MoveType.DECLINE_COUNTER;
-  cy.makeSocketRequest('game', 'declineCounter', { moveType }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { moveType }, 'POST', gameId);
 });
 
 Cypress.Commands.add('resolveFiveOpponent', (card) => {
   const moveType = MoveType.RESOLVE_FIVE;
   const cardId = card?.id ?? null;
-  cy.makeSocketRequest('game', 'resolveFive', { moveType, cardId });
+  cy.makeSocketRequest('game', 'move', { moveType, cardId });
 });
 
 Cypress.Commands.add('resolveThreeOpponent', (card) => {
@@ -519,12 +482,12 @@ Cypress.Commands.add('resolveThreeOpponent', (card) => {
 
   const moveType = MoveType.RESOLVE_THREE;
   const cardId = card.id;
-  cy.makeSocketRequest('game', 'resolveThree', { moveType, cardId });
+  cy.makeSocketRequest('game', 'move', { moveType, cardId });
 });
 
 Cypress.Commands.add('resolveOpponent', (gameId = null) => {
   const moveType = MoveType.RESOLVE;
-  cy.makeSocketRequest('game', 'resolve', { moveType }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { moveType }, 'POST', gameId);
 });
 
 /**
@@ -532,7 +495,7 @@ Cypress.Commands.add('resolveOpponent', (gameId = null) => {
  * @param cards {suit: number, rank: number}[]
  */
 Cypress.Commands.add('discardToHandLimitOpponent', (...cards) => {
-  cy.makeSocketRequest('game', 'discardToHandLimit', {
+  cy.makeSocketRequest('game', 'move', {
     moveType: MoveType.DISCARD_TO_HAND_LIMIT,
     discardedCards: cards.map((card) => card.id),
   });
@@ -544,7 +507,7 @@ Cypress.Commands.add('discardToHandLimitOpponent', (...cards) => {
  * @param cards {suit: number, rank: number}[]
  */
 Cypress.Commands.add('revealFourOpponent', (...cards) => {
-  cy.makeSocketRequest('game', 'revealFour', {
+  cy.makeSocketRequest('game', 'move', {
     moveType: MoveType.REVEAL_FOUR,
     fourRevealedCards: cards.map((card) => card.id),
   });
@@ -555,7 +518,7 @@ Cypress.Commands.add('revealFourOpponent', (...cards) => {
  * @param cards {suit: number, rank: number}[]
  */
 Cypress.Commands.add('discardFourOpponent', (...cards) => {
-  cy.makeSocketRequest('game', 'discardFour', {
+  cy.makeSocketRequest('game', 'move', {
     moveType: MoveType.DISCARD_FOUR,
     discardedCards: cards.map((card) => card.id),
   });
@@ -575,7 +538,7 @@ Cypress.Commands.add('playPointsFromSevenOpponent', (card) => {
   });
 
   const cardId = card.id;
-  cy.makeSocketRequest('game', 'seven/points', {
+  cy.makeSocketRequest('game', 'move', {
     moveType: MoveType.SEVEN_POINTS,
     cardId,
   });
@@ -596,7 +559,7 @@ Cypress.Commands.add('playFaceCardFromSevenOpponent', (card) => {
   });
 
   const cardId = card.id;
-  cy.makeSocketRequest('game', 'seven/faceCard', {
+  cy.makeSocketRequest('game', 'move', {
     moveType: MoveType.SEVEN_FACE_CARD,
     cardId,
   });
@@ -618,7 +581,7 @@ Cypress.Commands.add('scuttleFromSevenOpponent', (card, target) => {
     name: 'Opponent scuttles from seven',
     message: printCard(card),
   });
-  cy.makeSocketRequest('game', 'seven/scuttle', {
+  cy.makeSocketRequest('game', 'move', {
     moveType: MoveType.SEVEN_SCUTTLE,
     cardId: card.id,
     targetId: target.id,
@@ -646,7 +609,7 @@ Cypress.Commands.add('playJackFromSevenOpponent', (card, target) => {
   const cardId = card.id;
   const targetId = target.id;
 
-  cy.makeSocketRequest('game', 'seven/jack', {
+  cy.makeSocketRequest('game', 'move', {
     moveType: MoveType.SEVEN_JACK,
     cardId,
     targetId,
@@ -665,7 +628,7 @@ Cypress.Commands.add('sevenDiscardOpponent', (card) => {
   });
 
   const cardId = card.id;
-  cy.makeSocketRequest('game', 'seven/jack', {
+  cy.makeSocketRequest('game', 'move', {
     moveType: MoveType.SEVEN_DISCARD,
     cardId,
   });
@@ -686,7 +649,7 @@ Cypress.Commands.add('playOneOffFromSevenOpponent', (card, targetPNum = null) =>
   });
 
   withFourTarget(card, { moveType: MoveType.SEVEN_ONE_OFF, cardId: card.id }, targetPNum).then((body) => {
-    cy.makeSocketRequest('game', 'seven/untargetedOneOff', body);
+    cy.makeSocketRequest('game', 'move', body);
   });
 });
 
@@ -705,7 +668,7 @@ Cypress.Commands.add('playTargetedOneOffFromSevenOpponent', (card, target) => {
 
   const cardId = card.id;
   const targetId = target.id;
-  cy.makeSocketRequest('game', 'seven/targetedOneOff', {
+  cy.makeSocketRequest('game', 'move', {
     moveType: MoveType.SEVEN_ONE_OFF,
     cardId,
     targetId,
@@ -715,26 +678,26 @@ Cypress.Commands.add('playTargetedOneOffFromSevenOpponent', (card, target) => {
 Cypress.Commands.add('passOpponent', (gameId = null) => {
   cy.log('Opponent Passes');
   const moveType = MoveType.PASS;
-  cy.makeSocketRequest('game', 'pass', { moveType }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { moveType }, 'POST', gameId);
 });
 
 Cypress.Commands.add('concedeOpponent', (gameId = null) => {
-  cy.makeSocketRequest('game', 'concede', { moveType: MoveType.CONCEDE }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { moveType: MoveType.CONCEDE }, 'POST', gameId);
 });
 
 Cypress.Commands.add('stalemateOpponent', (gameId = null) => {
   cy.log('Opponent requests stalemate');
-  cy.makeSocketRequest('game', 'stalemate', { moveType: MoveType.STALEMATE_REQUEST }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { moveType: MoveType.STALEMATE_REQUEST }, 'POST', gameId);
 });
 
 Cypress.Commands.add('acceptStalemateOpponent', (gameId = null) => {
   cy.log('Opponent accepts stalemate');
-  cy.makeSocketRequest('game', 'stalemate-accept', { moveType: MoveType.STALEMATE_ACCEPT }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { moveType: MoveType.STALEMATE_ACCEPT }, 'POST', gameId);
 });
 
 Cypress.Commands.add('rejectStalemateOpponent', (gameId = null) => {
   cy.log('Opponent rejects stalemate request');
-  cy.makeSocketRequest('game', 'stalemate-reject', { moveType: MoveType.STALEMATE_REJECT }, 'POST', gameId);
+  cy.makeSocketRequest('game', 'move', { moveType: MoveType.STALEMATE_REJECT }, 'POST', gameId);
 });
 
 Cypress.Commands.add('reconnectOpponent', (opponent) => {
