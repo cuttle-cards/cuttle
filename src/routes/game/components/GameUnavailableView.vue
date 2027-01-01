@@ -11,31 +11,23 @@
   </div>
 </template>
 
-<script>
-import { mapStores } from 'pinia';
+<script setup lang="ts">
+import { computed } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import { useGameStore } from '@/stores/game';
 import ReauthenticateDialog from '@/routes/game/components/dialogs/components/ReauthenticateDialog.vue';
 import GameUnavailableOverlay from '@/routes/game/components/GameUnavailableOverlay.vue';
 
-export default {
-  name: 'GameUnavailable',
-  components: { ReauthenticateDialog, GameUnavailableOverlay },
-  computed: {
-    ...mapStores(useAuthStore, useGameStore),
-    unavailableGame() {
-      return !this.gameStore.id;
-    },
-    mustReauthenticate: {
-      get() {
-        return this.authStore.mustReauthenticate;
-      },
-      set(val) {
-        this.authStore.mustReauthenticate = val;
-      },
-    },
+const authStore = useAuthStore();
+const gameStore = useGameStore();
+
+const unavailableGame = computed(() => !gameStore.id);
+const mustReauthenticate = computed({
+  get: () => authStore.mustReauthenticate,
+  set: (val: boolean) => {
+    authStore.mustReauthenticate = val;
   },
-};
+});
 </script>
 
 <style scoped>
