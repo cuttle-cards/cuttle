@@ -50,60 +50,45 @@
   </BaseDialog>
 </template>
 
-<script>
-import { mapStores } from 'pinia';
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useGameStore } from '@/stores/game';
 import BaseDialog from '@/components/BaseDialog.vue';
-import { useI18n } from 'vue-i18n';
 
-export default {
-  name: 'OpponentRequestedStalemateDialog',
-  components: {
-    BaseDialog,
+const props = defineProps<{
+  modelValue?: boolean;
+}>();
+
+const { t } = useI18n();
+const gameStore = useGameStore();
+
+const loadingAccept = ref(false);
+const loadingReject = ref(false);
+const show = computed({
+  get: () => props.modelValue,
+  set: () => {
+    // do nothing - parent controls whether dialog is open
   },
-  props: {
-    modelValue: Boolean,
-  },
-  setup() {
-    const { t } = useI18n();
-    return { t };
-  },
-  data() {
-    return {
-      loadingAccept: false,
-      loadingReject: false,
-    };
-  },
-  computed: {
-    ...mapStores(useGameStore),
-    show: {
-      get() {
-        return this.modelValue;
-      },
-      set() {
-        // do nothing - parent controls whether dialog is open
-      },
-    },
-  },
-  methods: {
-    async acceptStalemate() {
-      this.loadingAccept = true;
-      try {
-        await this.gameStore.acceptStalemate();
-      } finally {
-        this.loadingAccept = false;
-        this.show = false;
-      }
-    },
-    async rejectStalemate() {
-      this.loadingReject = true;
-      try {
-        await this.gameStore.rejectStalemate();
-      } finally {
-        this.loadingReject = false;
-        this.show = false;
-      }
-    },
-  },
-};
+});
+
+async function acceptStalemate() {
+  loadingAccept.value = true;
+  try {
+    await gameStore.acceptStalemate();
+  } finally {
+    loadingAccept.value = false;
+    show.value = false;
+  }
+}
+
+async function rejectStalemate() {
+  loadingReject.value = true;
+  try {
+    await gameStore.rejectStalemate();
+  } finally {
+    loadingReject.value = false;
+    show.value = false;
+  }
+}
 </script>
