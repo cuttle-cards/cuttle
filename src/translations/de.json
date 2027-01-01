@@ -121,6 +121,7 @@
       "skipsDiscarding": "{opponentUsername} Überspringt Das Ablegen",
       "isRevealingForFour": "{opponentUsername} Deckt Drei Karten Auf",
       "isChoosingFourDiscards": "{opponentUsername} Wählt Zwei Karten, Die Du Abwerfen Musst",
+      "isChoosingDiscards": "{opponentUsername} Wählt Zwei Karten Zum Abwerfen",
       "choosingFromScrap": "{opponentUsername} Wählt Eine Karte Aus Dem Ablagestapel",
       "playingFromDeck": "{opponentUsername} Spielt Aus Dem Stapel",
       "mustDiscardJack": "{opponentUsername} Muss Einen Buben Oder Joker Ablegen",

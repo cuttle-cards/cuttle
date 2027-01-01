@@ -21,7 +21,7 @@
 
     <BaseOverlay
       id="waiting-for-opponent-counter-scrim"
-      v-model="gameStore.waitingForOpponentToCounter"
+      v-model="showCounter"
       persistent
       scrim="base-dark"
     >
@@ -53,7 +53,7 @@
 
     <BaseOverlay
       id="waiting-for-opponent-discard-scrim"
-      v-model="gameStore.waitingForOpponentToDiscard"
+      v-model="showDiscard"
       persistent
     >
       <template #header>
@@ -63,7 +63,7 @@
 
     <BaseOverlay
       id="waiting-for-opponent-reveal-four-scrim"
-      v-model="gameStore.waitingForOpponentToRevealForFour"
+      v-model="showRevealForFour"
       persistent
     >
       <template #header>
@@ -73,11 +73,11 @@
 
     <BaseOverlay
       id="waiting-for-opponent-choose-four-discards-scrim"
-      v-model="gameStore.waitingForOpponentToChooseFourDiscards"
+      v-model="showChooseFourDiscards"
       persistent
     >
       <template #header>
-        {{ t('game.overlays.isChoosingFourDiscards', { opponentUsername: actingUsername }) }}
+        {{ choosingFourDiscardsMessage }}
       </template>
       <div id="four-revealed-scrim-cards">
         <GameCard
@@ -92,7 +92,7 @@
 
     <BaseOverlay
       id="waiting-for-opponent-resolve-three-scrim"
-      v-model="gameStore.waitingForOpponentToPickFromScrap"
+      v-model="showPickFromScrap"
       persistent
     >
       <template #header>
@@ -121,7 +121,7 @@
 
     <BaseOverlay
       id="waiting-for-opponent-stalemate-scrim"
-      v-model="gameStore.waitingForOpponentToStalemate"
+      v-model="showStalemate"
     >
       <template #header>
         {{ t('game.overlays.consideringStalemate', { opponentUsername: actingUsername }) }}
@@ -152,6 +152,7 @@
 import { mapStores } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { useGameStore } from '@/stores/game';
+import { useGameHistoryStore } from '@/stores/gameHistory';
 
 import BaseOverlay from '@/components/BaseOverlay.vue';
 import MoveChoiceOverlay from '@/routes/game/components/MoveChoiceOverlay.vue';
@@ -189,7 +190,51 @@ export default {
     };
   },
   computed: {
-    ...mapStores(useGameStore),
+    ...mapStores(useGameStore, useGameHistoryStore),
+    // The waitingForOpponent flags are false while the watched seat is the one choosing. A spectator
+    // has no choice to make, so they get the waiting overlay then too
+    isSpectating() {
+      return this.gameHistoryStore.isSpectating;
+    },
+    showCounter() {
+      return this.gameStore.waitingForOpponentToCounter || (this.isSpectating && this.gameStore.myTurnToCounter);
+    },
+    showDiscard() {
+      const { waitingForOpponentToDiscard, showResolveFour, showResolveFive, showDiscardToHandLimit } =
+        this.gameStore;
+      return (
+        waitingForOpponentToDiscard ||
+        (this.isSpectating && (showResolveFour || showResolveFive || showDiscardToHandLimit))
+      );
+    },
+    showRevealForFour() {
+      return (
+        this.gameStore.waitingForOpponentToRevealForFour || (this.isSpectating && this.gameStore.revealingForFour)
+      );
+    },
+    showChooseFourDiscards() {
+      return (
+        this.gameStore.waitingForOpponentToChooseFourDiscards ||
+        (this.isSpectating && this.gameStore.choosingFourDiscards)
+      );
+    },
+    showPickFromScrap() {
+      return this.gameStore.waitingForOpponentToPickFromScrap || (this.isSpectating && this.gameStore.pickingFromScrap);
+    },
+    showStalemate() {
+      return (
+        this.gameStore.waitingForOpponentToStalemate ||
+        (this.isSpectating && this.gameStore.consideringOpponentStalemateRequest)
+      );
+    },
+    showPlayFromDeck() {
+      return this.gameStore.waitingForOpponentToPlayFromDeck || (this.isSpectating && this.gameStore.playingFromDeck);
+    },
+    choosingFourDiscardsMessage() {
+      // "For you to discard" would be wrong for someone watching
+      const key = this.isSpectating ? 'isChoosingDiscards' : 'isChoosingFourDiscards';
+      return this.t(`game.overlays.${key}`, { opponentUsername: this.actingUsername });
+    },
     waitingForGameToStart() {
       return !this.gameStore.allPlayersReady;
     },
@@ -214,12 +259,12 @@ export default {
     // The seven's player must discard a jack or joker when neither revealed card has anything to steal
     showWaitingForOpponentToDiscardJackFromDeck() {
       return (
-        this.gameStore.waitingForOpponentToPlayFromDeck && this.gameStore.mustDiscardFromSeven(this.gameStore.whoseTurn)
+        this.showPlayFromDeck && this.gameStore.mustDiscardFromSeven(this.gameStore.whoseTurn)
       );
     },
     showWaitingForOpponentToPlayFromDeck() {
       return (
-        this.gameStore.waitingForOpponentToPlayFromDeck && !this.showWaitingForOpponentToDiscardJackFromDeck
+        this.showPlayFromDeck && !this.showWaitingForOpponentToDiscardJackFromDeck
       );
     },
     opponentDiscardingText() {

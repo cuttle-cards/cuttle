@@ -121,6 +121,7 @@
       "skipsDiscarding": "{opponentUsername} Пропускає Скидання",
       "isRevealingForFour": "{opponentUsername} Відкриває Три Карти",
       "isChoosingFourDiscards": "{opponentUsername} Обирає Дві Карти, Які Ви Відкинете",
+      "isChoosingDiscards": "{opponentUsername} Обирає Дві Карти Для Скидання",
       "choosingFromScrap": "{opponentUsername} Обирає Карту зі Стісу Скинутих",
       "playingFromDeck": "{opponentUsername} Грає з Колоди",
       "mustDiscardJack": "{opponentUsername} Повинен Скинути Валета Або Джокера",
