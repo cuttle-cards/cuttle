@@ -761,40 +761,10 @@ export const useGameStore = defineStore('game', () => {
   }
   function transformGameUrl(slug) {
     switch (slug) {
-      case 'draw':
-      case 'points':
-      case 'faceCard':
-      case 'scuttle':
-      case 'untargetedOneOff':
-      case 'targetedOneOff':
-      case 'jack':
-      case 'joker':
-      case 'counter':
-      case 'declineCounter':
-      case 'resolve':
-      case 'resolveThree':
-      case 'resolveFour':
-      case 'resolveFive':
-      case 'revealFour':
-      case 'discardFour':
-      case 'discardToHandLimit':
-      case 'seven/points':
-      case 'seven/scuttle':
-      case 'seven/faceCard':
-      case 'seven/jack':
-      case 'seven/joker':
-      case 'seven/untargetedOneOff':
-      case 'seven/targetedOneOff':
-      case 'pass':
-      case 'concede':
-      case 'stalemate':
-      case 'stalemate-accept':
-      case 'stalemate-reject':
-        return `/api/game/${id.value}/move`;
-      case 'rematch':
-        return `/api/game/${id.value}/rematch`;
+      case 'move':
       case 'move/ai':
-        return `/api/game/${id.value}/move/ai`;
+      case 'rematch':
+        return `/api/game/${id.value}/${slug}`;
       default:
         return `/api/game/${slug}`;
     }
@@ -939,25 +909,25 @@ export const useGameStore = defineStore('game', () => {
 
   async function requestDrawCard() {
     const moveType = MoveType.DRAW;
-    await makeSocketRequest('draw', { moveType });
+    await makeSocketRequest('move', { moveType });
   }
   async function requestPlayPoints(cardIdArg) {
     const moveType = MoveType.POINTS;
-    await makeSocketRequest('points', { moveType, cardId: cardIdArg });
+    await makeSocketRequest('move', { moveType, cardId: cardIdArg });
   }
   async function requestPlayFaceCard(cardIdArg) {
     const moveType = MoveType.FACE_CARD;
-    await makeSocketRequest('faceCard', { moveType, cardId: cardIdArg });
+    await makeSocketRequest('move', { moveType, cardId: cardIdArg });
   }
   async function requestScuttle(cardData) {
     const moveType = MoveType.SCUTTLE;
     const { cardId, targetId } = cardData;
-    await makeSocketRequest('scuttle', { moveType, cardId, targetId });
+    await makeSocketRequest('move', { moveType, cardId, targetId });
   }
   // targetPNum names a four's victim, and is left out for every other untargeted one-off
   async function requestPlayOneOff(cardIdArg, targetPNum) {
     const moveType = MoveType.ONE_OFF;
-    await makeSocketRequest('untargetedOneOff', {
+    await makeSocketRequest('move', {
       moveType,
       cardId: cardIdArg,
       ...(targetPNum !== undefined && { targetPNum }),
@@ -966,81 +936,81 @@ export const useGameStore = defineStore('game', () => {
   }
   async function requestPlayTargetedOneOff({ cardId, targetId }) {
     const moveType = MoveType.ONE_OFF;
-    await makeSocketRequest('targetedOneOff', { moveType, cardId, targetId });
+    await makeSocketRequest('move', { moveType, cardId, targetId });
   }
   async function requestPlayJack({ cardId, targetId }) {
     const moveType = MoveType.JACK;
-    await makeSocketRequest('jack', { moveType, cardId, targetId });
+    await makeSocketRequest('move', { moveType, cardId, targetId });
   }
   async function requestPlayJoker({ cardId, targetId }) {
-    await makeSocketRequest('joker', { moveType: MoveType.JOKER, cardId, targetId });
+    await makeSocketRequest('move', { moveType: MoveType.JOKER, cardId, targetId });
   }
   // Legacy: only reachable from the four-discard dialog, which only appears when replaying a
   // pre-3.0.0 game. The server no longer accepts the move and answers 400.
   async function requestDiscard({ cardId1, cardId2 }) {
     const moveType = MoveType.RESOLVE_FOUR;
     const reqData = cardId2 ? { moveType, cardId1, cardId2 } : { moveType, cardId1 };
-    await makeSocketRequest('resolveFour', reqData);
+    await makeSocketRequest('move', reqData);
   }
   async function requestRevealFour(cardIds) {
-    await makeSocketRequest('revealFour', {
+    await makeSocketRequest('move', {
       moveType: MoveType.REVEAL_FOUR,
       fourRevealedCards: cardIds,
     });
   }
   async function requestDiscardFour(cardIds) {
-    await makeSocketRequest('discardFour', {
+    await makeSocketRequest('move', {
       moveType: MoveType.DISCARD_FOUR,
       discardedCards: cardIds,
     });
   }
   async function requestDiscardToHandLimit(cardIds) {
-    await makeSocketRequest('discardToHandLimit', {
+    await makeSocketRequest('move', {
       moveType: MoveType.DISCARD_TO_HAND_LIMIT,
       discardedCards: cardIds,
     });
   }
   async function requestResolve() {
     const moveType = MoveType.RESOLVE;
-    await makeSocketRequest('resolve', { moveType });
+    await makeSocketRequest('move', { moveType });
   }
   async function requestResolveThree(cardIdArg) {
     const moveType = MoveType.RESOLVE_THREE;
-    await makeSocketRequest('resolveThree', { moveType, cardId: cardIdArg });
+    await makeSocketRequest('move', { moveType, cardId: cardIdArg });
   }
   async function requestResolveFive(cardIdArg) {
     const moveType = MoveType.RESOLVE_FIVE;
-    await makeSocketRequest('resolveFive', { moveType, cardId: cardIdArg });
+    await makeSocketRequest('move', { moveType, cardId: cardIdArg });
   }
   async function requestCounter(twoId) {
     const moveType = MoveType.COUNTER;
-    await makeSocketRequest('counter', { moveType, cardId: twoId });
+    await makeSocketRequest('move', { moveType, cardId: twoId });
   }
   // Passes the chance to counter to the next in line. Only someone before the last in line may decline
   async function requestDeclineCounter() {
     const moveType = MoveType.DECLINE_COUNTER;
-    await makeSocketRequest('declineCounter', { moveType });
+    await makeSocketRequest('move', { moveType });
   }
   async function requestPlayPointsSeven({ cardId, index }) {
-    await makeSocketRequest('seven/points', { moveType: MoveType.SEVEN_POINTS, cardId, index });
+    await makeSocketRequest('move', { moveType: MoveType.SEVEN_POINTS, cardId, index });
   }
   async function requestScuttleSeven({ cardId, index, targetId }) {
-    await makeSocketRequest('seven/scuttle', { moveType: MoveType.SEVEN_SCUTTLE, cardId, index, targetId });
+    await makeSocketRequest('move', { moveType: MoveType.SEVEN_SCUTTLE, cardId, index, targetId });
   }
   async function requestPlayJackSeven({ cardId, index, targetId }) {
-    await makeSocketRequest('seven/jack', { moveType: MoveType.SEVEN_JACK, cardId, index, targetId });
+    await makeSocketRequest('move', { moveType: MoveType.SEVEN_JACK, cardId, index, targetId });
   }
   async function requestPlayJokerSeven({ cardId, index, targetId }) {
-    await makeSocketRequest('seven/joker', { moveType: MoveType.SEVEN_JOKER, cardId, index, targetId });
+    await makeSocketRequest('move', { moveType: MoveType.SEVEN_JOKER, cardId, index, targetId });
   }
   async function requestResolveSevenDoubleJacks({ cardId, index }) {
-    await makeSocketRequest('seven/jack', { moveType: MoveType.SEVEN_DISCARD, cardId, index });
+    await makeSocketRequest('move', { moveType: MoveType.SEVEN_DISCARD, cardId, index });
   }
   async function requestPlayFaceCardSeven({ index, cardId }) {
-    await makeSocketRequest('seven/faceCard', { moveType: MoveType.SEVEN_FACE_CARD, cardId, index });
+    await makeSocketRequest('move', { moveType: MoveType.SEVEN_FACE_CARD, cardId, index });
   }
   async function requestPlayOneOffSeven({ cardId, index, targetPNum }) {
-    await makeSocketRequest('seven/untargetedOneOff', {
+    await makeSocketRequest('move', {
       moveType: MoveType.SEVEN_ONE_OFF,
       cardId,
       index,
@@ -1048,7 +1018,7 @@ export const useGameStore = defineStore('game', () => {
     });
   }
   async function requestPlayTargetedOneOffSeven({ cardId, index, targetId }) {
-    await makeSocketRequest('seven/targetedOneOff', {
+    await makeSocketRequest('move', {
       moveType: MoveType.SEVEN_ONE_OFF,
       cardId,
       targetId,
@@ -1057,19 +1027,19 @@ export const useGameStore = defineStore('game', () => {
   }
   async function requestPass() {
     const moveType = MoveType.PASS;
-    await makeSocketRequest('pass', { moveType });
+    await makeSocketRequest('move', { moveType });
   }
   async function requestConcede() {
-    await makeSocketRequest('concede', { moveType: MoveType.CONCEDE });
+    await makeSocketRequest('move', { moveType: MoveType.CONCEDE });
   }
   async function requestStalemate() {
-    await makeSocketRequest('stalemate', { moveType: MoveType.STALEMATE_REQUEST });
+    await makeSocketRequest('move', { moveType: MoveType.STALEMATE_REQUEST });
   }
   async function acceptStalemate() {
-    await makeSocketRequest('stalemate-accept', { moveType: MoveType.STALEMATE_ACCEPT });
+    await makeSocketRequest('move', { moveType: MoveType.STALEMATE_ACCEPT });
   }
   async function rejectStalemate() {
-    await makeSocketRequest('stalemate-reject', { moveType: MoveType.STALEMATE_REJECT });
+    await makeSocketRequest('move', { moveType: MoveType.STALEMATE_REJECT });
   }
   async function requestRematch({ gameId: gameIdArg, rematch = true }) {
     await makeSocketRequest('rematch', { gameId: gameIdArg, rematch });
