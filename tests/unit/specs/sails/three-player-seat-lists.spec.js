@@ -85,9 +85,9 @@ describe('Three-player seat lists', () => {
       const { body } = await players[3].agent.get('/api/game').expect(200);
       expect(body.openGames).to.have.length(1);
       expect(body.openGames[0].players).to.deep.eq([
-        { username: 'player0' },
-        { username: 'player1' },
-        { username: 'player2' },
+        { username: 'player0', pNum: 0 },
+        { username: 'player1', pNum: 1 },
+        { username: 'player2', pNum: 2 },
       ]);
       expect(body.openGames[0]).not.to.have.any.keys('p0', 'p1', 'p2');
       expect(JSON.stringify(body)).not.to.include('encryptedPassword');
@@ -96,7 +96,10 @@ describe('Three-player seat lists', () => {
     it('Lists only the filled seats', async () => {
       await createGame({ status: GameStatus.CREATED, p2: null });
       const { body } = await players[3].agent.get('/api/game').expect(200);
-      expect(body.openGames[0].players).to.deep.eq([ { username: 'player0' }, { username: 'player1' } ]);
+      expect(body.openGames[0].players).to.deep.eq([
+        { username: 'player0', pNum: 0 },
+        { username: 'player1', pNum: 1 },
+      ]);
     });
   });
 
@@ -142,6 +145,19 @@ describe('Three-player seat lists', () => {
   });
 
   describe('Listing spectatable games', () => {
+    it('Sends player names without the user records', async () => {
+      await createGame();
+      const { body } = await players[3].agent.get('/api/game').expect(200);
+      const [ entry ] = body.spectatableGames;
+      expect(entry.players).to.deep.eq([
+        { username: 'player0', pNum: 0 },
+        { username: 'player1', pNum: 1 },
+        { username: 'player2', pNum: 2 },
+      ]);
+      expect(entry).not.to.have.any.keys('p0', 'p1', 'p2');
+      expect(JSON.stringify(body)).not.to.include('encryptedPassword');
+    });
+
     it('Sends each game\'s rule set', async () => {
       await createGame();
       await createGame({ playerCount: 2 });

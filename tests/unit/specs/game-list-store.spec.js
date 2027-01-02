@@ -15,7 +15,7 @@ const openGame = (id, overrides = {}) => ({
   name: `Game ${id}`,
   status: GameStatus.CREATED,
   isRanked: false,
-  players: [ { username: 'alice' } ],
+  players: [ { username: 'alice', pNum: 0 } ],
   ruleSet,
   ...overrides,
 });
@@ -36,7 +36,7 @@ describe('gameList store', () => {
 
   describe('requestGameList', () => {
     it('Summarizes open and spectatable games and keeps current games as sent', async () => {
-      // Spectatable games are sent without their players
+      // A game without players is listed as empty
       const { players: _players, ...spectatableGame } = openGame(2, { status: GameStatus.STARTED, isRanked: true });
       const currentGame = { id: 3, name: 'Game 3', canArchive: true, opponents: [ { id: 9, username: 'bob' } ] };
       respondWith('get', {
@@ -48,10 +48,10 @@ describe('gameList store', () => {
       await store.requestGameList();
 
       expect(store.openGames).toEqual([
-        { id: 1, name: 'Game 1', numPlayers: 1, status: GameStatus.CREATED, isRanked: false, ruleSet, isOver: false },
+        { id: 1, name: 'Game 1', players: [ { username: 'alice', pNum: 0 } ], status: GameStatus.CREATED, isRanked: false, ruleSet, isOver: false },
       ]);
       expect(store.spectateGames).toEqual([
-        { id: 2, name: 'Game 2', numPlayers: 0, status: GameStatus.STARTED, isRanked: true, ruleSet, isOver: false },
+        { id: 2, name: 'Game 2', players: [], status: GameStatus.STARTED, isRanked: true, ruleSet, isOver: false },
       ]);
       expect(store.myCurrentGames).toEqual([ currentGame ]);
     });
@@ -88,15 +88,19 @@ describe('gameList store', () => {
       expect(store.myCurrentGames).toEqual([ { id: 2 } ]);
     });
 
-    it('Keeps the player count between zero and the number of seats', () => {
-      store.joinGame({ gameId: 1, newStatus: GameStatus.CREATED });
-      store.joinGame({ gameId: 1, newStatus: GameStatus.CREATED });
-      expect(store.openGames[0].numPlayers).toBe(2);
+    it('Lists players in seat order as they join and leave', () => {
+      const alice = { username: 'alice', pNum: 0 };
+      const bob = { username: 'bob', pNum: 1 };
+      store.otherLeftGame(1, 0);
+      expect(store.openGames[0].players).toEqual([]);
 
-      store.otherLeftGame(1);
-      store.otherLeftGame(1);
-      store.otherLeftGame(1);
-      expect(store.openGames[0].numPlayers).toBe(0);
+      store.joinGame({ gameId: 1, newPlayer: bob, newStatus: GameStatus.CREATED });
+      store.joinGame({ gameId: 1, newPlayer: alice, newStatus: GameStatus.CREATED });
+      store.joinGame({ gameId: 1, newPlayer: alice, newStatus: GameStatus.CREATED });
+      expect(store.openGames[0].players).toEqual([ alice, bob ]);
+
+      store.otherLeftGame(1, 0);
+      expect(store.openGames[0].players).toEqual([ bob ]);
     });
 
     it('Updates status and ranked only on the matching game', () => {
@@ -112,8 +116,8 @@ describe('gameList store', () => {
     it('Ignores games it does not know', () => {
       store.gameStarted(99);
       store.gameFinished(99);
-      store.joinGame({ gameId: 99, newStatus: GameStatus.STARTED });
-      store.otherLeftGame(99);
+      store.joinGame({ gameId: 99, newPlayer: { username: 'bob', pNum: 1 }, newStatus: GameStatus.STARTED });
+      store.otherLeftGame(99, 0);
 
       expect(store.openGames).toHaveLength(2);
       expect(store.spectateGames).toHaveLength(0);

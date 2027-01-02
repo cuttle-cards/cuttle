@@ -362,7 +362,7 @@ describe('Home - Game List', () => {
       // Manually re-enable join button to confirm backend rejects request
       cy.window()
         .its('cuttle.gameListStore')
-        .then((store) => store.otherLeftGame(gameData.gameId));
+        .then((store) => store.otherLeftGame(gameData.gameId, 1));
       cy.contains('[data-cy-join-game]', 'Join Casual')
         .should('not.be.disabled')
         .click()
@@ -727,14 +727,14 @@ describe('Home - Create Game', () => {
     cy.get('[data-cy=game-list-item]')
       .should('have.length', 1)
       .should('include.text', 'test game')
-      .should('include.text', '1 / 2 players');
+      .should('include.text', `vs ${myUser.username}`);
 
     // Test store
     cy.window()
       .its('cuttle.gameListStore.openGames')
       .then((games) => {
         expect(games.length).to.eq(1, 'Expect exactly 1 game in store');
-        expect(games[0].numPlayers).to.eq(1, 'Expect 1 players in game in store');
+        expect(games[0].players).to.have.length(1, 'Expect 1 player in game in store');
         expect(games[0].status).to.eq(GameStatus.CREATED, 'Expect game to have status CREATED');
       });
   });
@@ -764,13 +764,13 @@ describe('Home - Create Game', () => {
     cy.get('[data-cy=game-list-item]')
       .should('have.length', 1)
       .should('include.text', 'test game')
-      .should('include.text', '1 / 2 players');
+      .should('include.text', `vs ${myUser.username}`);
     // Test store
     cy.window()
       .its('cuttle.gameListStore.openGames')
       .then((games) => {
         expect(games.length).to.eq(1, 'Expect exactly 1 game in store');
-        expect(games[0].numPlayers).to.eq(1, 'Expect 1 player in gameLists game in store');
+        expect(games[0].players).to.have.length(1, 'Expect 1 player in game in store');
         expect(games[0].status).to.eq(GameStatus.CREATED, 'Expect game to have status CREATED');
         expect(games[0].isRanked).to.eq(false, 'Expect game to be ranked');
       });
@@ -802,14 +802,14 @@ describe('Home - Create Game', () => {
     cy.get('[data-cy=game-list-item]')
       .should('have.length', 1)
       .should('include.text', 'test game')
-      .should('include.text', '1 / 2 players');
+      .should('include.text', `vs ${myUser.username}`);
 
     // Test store
     cy.window()
       .its('cuttle.gameListStore.openGames')
       .then((games) => {
         expect(games.length).to.eq(1, 'Expect exactly 1 game in store');
-        expect(games[0].numPlayers).to.eq(1, 'Expect 1 player in gameLists game in store');
+        expect(games[0].players).to.have.length(1, 'Expect 1 player in game in store');
         expect(games[0].status).to.eq(GameStatus.CREATED, 'Expect game to have status CREATED');
         expect(games[0].isRanked).to.eq(true, 'Expect game to be ranked');
       });
@@ -863,7 +863,7 @@ describe('Home - Create Game', () => {
     cy.get('[data-cy=game-list-item]')
       .should('have.length', 1)
       .should('include.text', 'cutthroat game')
-      .should('include.text', '1 / 3 players');
+      .should('include.text', `vs ${myUser.username}`);
     cy.window()
       .its('cuttle.gameListStore.openGames')
       .then((games) => {
@@ -1103,13 +1103,13 @@ describe('Home - Three-player games', () => {
     cy.signupOpponent(playerOne);
     cy.createGameOpponent('Cutthroat Game', false, 3).then(({ gameId }) => {
       cy.subscribeOpponent(gameId);
-      cy.contains('[data-cy=game-list-item]', 'Cutthroat Game').should('contain', '1 / 3 players');
+      cy.contains('[data-cy=game-list-item]', 'Cutthroat Game').should('contain', `vs ${playerOne.username}`);
       cy.get('[data-cy=game-list-item-cutthroat]').should('exist');
 
       // A two-player game would be full now; this one still has a seat
       cy.signupOpponent(playerTwo);
       cy.subscribeOpponent(gameId);
-      cy.contains('[data-cy=game-list-item]', 'Cutthroat Game').should('contain', '2 / 3 players');
+      cy.contains('[data-cy=game-list-item]', 'Cutthroat Game').should('contain', `${playerOne.username} vs ${playerTwo.username}`);
       cy.get(`[data-cy-join-game=${gameId}]`).should('not.be.disabled')
         .click();
       cy.location('pathname').should('contain', `/lobby/${gameId}`);
@@ -1119,7 +1119,7 @@ describe('Home - Three-player games', () => {
   it('Leaves two-player games unmarked', () => {
     setup();
     cy.createGamePlayer({ gameName: 'Two Player Game', isRanked: false });
-    cy.contains('[data-cy=game-list-item]', 'Two Player Game').should('contain', '0 / 2 players');
+    cy.contains('[data-cy=game-list-item]', 'Two Player Game').should('contain', 'Empty');
     cy.get('[data-cy=game-list-item-cutthroat]').should('not.exist');
   });
 

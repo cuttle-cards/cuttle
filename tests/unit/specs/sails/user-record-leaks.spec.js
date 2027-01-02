@@ -53,7 +53,7 @@ describe('User records sent to clients', () => {
     const { body } = await players[1].agent.get('/api/game').expect(200);
 
     const [ openGame ] = body.openGames;
-    expect(openGame.players).to.deep.eq([ { username: 'player0' } ]);
+    expect(openGame.players).to.deep.eq([ { username: 'player0', pNum: 0 } ]);
     expect(openGame).not.to.have.property('p0');
     expect(JSON.stringify(body)).not.to.include('encryptedPassword');
   });

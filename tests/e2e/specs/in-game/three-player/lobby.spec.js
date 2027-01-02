@@ -115,11 +115,11 @@ describe('Joining a three-player game from the home page', () => {
       cy.readyOpponent(gameId);
 
       cy.vueRoute('/');
-      cy.get('[data-cy=game-list-item]').should('include.text', '1 / 3 players');
+      cy.get('[data-cy=game-list-item]').should('include.text', `vs ${playerOne.username}`);
       cy.recoverSessionOpponent(playerTwo);
       cy.subscribeOpponent(gameId);
       // Still joinable with one seat left
-      cy.get('[data-cy=game-list-item]').should('include.text', '2 / 3 players');
+      cy.get('[data-cy=game-list-item]').should('include.text', `${playerOne.username} vs ${playerTwo.username}`);
       cy.get(`[data-cy-join-game=${gameId}]`).should('not.be.disabled');
 
       cy.get(`[data-cy-join-game=${gameId}]`).click();

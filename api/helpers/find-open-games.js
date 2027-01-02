@@ -25,7 +25,7 @@ module.exports = {
         const seats = seatsOf(game);
         const players = seats
           .filter((pNum) => game[`p${pNum}`])
-          .map((pNum) => ({ username: game[`p${pNum}`].username }));
+          .map((pNum) => ({ username: game[`p${pNum}`].username, pNum }));
         const formattedGame = {
           ...game,
           players,
