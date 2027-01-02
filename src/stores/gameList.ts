@@ -16,14 +16,19 @@ export interface RuleSet {
   deckIds: string[];
 }
 
+export interface GameListPlayer {
+  username: string;
+  pNum: number;
+}
+
 // A game as sent by the list response and the gameCreated event
 export interface GameListEntry {
   id: number;
   name: string;
   status?: number;
   isRanked?: boolean;
-  // Only sent for open games
-  players?: { username: string }[];
+  // Every seated player, in seat order
+  players?: GameListPlayer[];
   ruleSet: RuleSet;
 }
 
@@ -64,7 +69,7 @@ interface SocketResponse {
 class GameSummary {
   id: number;
   name: string;
-  numPlayers: number;
+  players: GameListPlayer[];
   status: number;
   isRanked: boolean;
   ruleSet: RuleSet;
@@ -73,7 +78,7 @@ class GameSummary {
   constructor(obj: GameListEntry) {
     this.id = obj.id;
     this.name = obj.name;
-    this.numPlayers = obj.players?.length ?? 0;
+    this.players = obj.players ?? [];
     this.status = obj.status ?? GameStatus.ARCHIVED;
     this.isRanked = obj.isRanked ?? false;
     // Every list response and gameCreated event carries the game's resolved rule set
@@ -138,18 +143,20 @@ export const useGameListStore = defineStore('gameList', () => {
     }
   }
 
-  function joinGame(data: { gameId: number; newStatus: number }): void {
+  function joinGame(data: { gameId: number; newPlayer: GameListPlayer; newStatus: number }): void {
     const updatedGame = findOpenGame(data.gameId);
     if (updatedGame) {
-      updatedGame.numPlayers = Math.min(updatedGame.ruleSet.playerCount, updatedGame.numPlayers + 1);
+      // Replace whoever was listed in that seat, so a repeated event can't list a player twice
+      const others = updatedGame.players.filter(({ pNum }) => pNum !== data.newPlayer.pNum);
+      updatedGame.players = [ ...others, data.newPlayer ].sort((first, second) => first.pNum - second.pNum);
       updatedGame.status = data.newStatus;
     }
   }
 
-  function otherLeftGame(gameId: number): void {
+  function otherLeftGame(gameId: number, pNum: number): void {
     const updatedGame = findOpenGame(gameId);
     if (updatedGame) {
-      updatedGame.numPlayers = Math.max(0, updatedGame.numPlayers - 1);
+      updatedGame.players = updatedGame.players.filter((player) => player.pNum !== pNum);
     }
   }
 

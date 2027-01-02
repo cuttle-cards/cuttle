@@ -9,10 +9,10 @@
           <p v-if="isCurrent && opponents.length > 0" class="text-base-dark" data-cy="current-game-list-item-opponent">
             {{ t('home.versus') }} {{ opponentNames }}
           </p>
-          <p v-else-if="isJoinable" class="text-base-dark">
-            {{ readyText }} {{ t('home.players') }}
+          <p v-else-if="!isCurrent" class="text-base-dark" data-cy="game-list-item-players">
+            {{ playersText }}
           </p>
-          <!-- In every mode, after the player count or opponents -->
+          <!-- In every mode, after the players or opponents -->
           <CutthroatChip v-if="isCutthroat" :rule-set="ruleSet" :data-cy="`${rootDataCy}-cutthroat`" />
         </div>
       </v-col>
@@ -144,9 +144,10 @@ const props = defineProps({
     type: Number,
     default: GameStatus.CREATED,
   },
-  numPlayers: {
-    type: Number,
-    default: 0,
+  // join and spectate: every seated player, in seat order
+  players: {
+    type: Array,
+    default: () => [],
   },
   // spectate
   disableSpectate: {
@@ -189,11 +190,21 @@ const rootDataCy = computed(() => (isCurrent.value ? 'current-game-list-item' : 
 const modeIcon = computed(() => (props.isRanked ? 'mdi-sword-cross' : 'mdi-coffee-outline'));
 const seatCount = computed(() => props.ruleSet.playerCount);
 const isCutthroat = computed(() => seatCount.value === 3);
-const readyText = computed(() => `${props.numPlayers} / ${seatCount.value}`);
+// "Empty", "vs Alice", "Alice vs Bob", "Alice vs Bob vs Carol"
+const playersText = computed(() => {
+  const names = props.players.map(({ username }) => username);
+  if (names.length === 0) {
+    return t('home.empty');
+  }
+  if (names.length === 1) {
+    return `${t('home.versus')} ${names[0]}`;
+  }
+  return names.join(` ${t('home.versus')} `);
+});
 const joinButtonText = computed(
   () => `${t('home.join')} ${props.isRanked ? t('global.ranked') : t('global.casual')}`,
 );
-const gameIsFull = computed(() => props.numPlayers >= seatCount.value || props.status !== GameStatus.CREATED);
+const gameIsFull = computed(() => props.players.length >= seatCount.value || props.status !== GameStatus.CREATED);
 
 // "Alice", "Alice and Bob", "Alice, Bob and Carol"
 const opponentNames = computed(() => {
@@ -281,7 +292,7 @@ async function archive() {
     line-height: 1;
     margin: 3px auto;
   }
-  // The player count or opponents, then the cutthroat chip, wrapping under them when narrow. After
+  // The players or opponents, then the cutthroat chip, wrapping under them when narrow. After
   // the rule above, whose auto margins would center the text in the row
   &__details {
     display: flex;

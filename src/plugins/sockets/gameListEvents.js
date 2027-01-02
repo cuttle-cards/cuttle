@@ -40,7 +40,7 @@ export function handleLeftGame(evData) {
   if (evData.id === gameStore.id) {
     gameStore.playerLeft(evData.pNum);
   } else {
-    gameListStore.otherLeftGame(evData.id);
+    gameListStore.otherLeftGame(evData.id, evData.pNum);
   }
 }
 
