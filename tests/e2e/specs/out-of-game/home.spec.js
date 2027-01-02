@@ -362,7 +362,7 @@ describe('Home - Game List', () => {
       // Manually re-enable join button to confirm backend rejects request
       cy.window()
         .its('cuttle.gameListStore')
-        .then((store) => store.otherLeftGame(gameData.gameId));
+        .then((store) => store.otherLeftGame(gameData.gameId, 1));
       cy.contains('[data-cy-join-game]', 'Join Casual')
         .should('not.be.disabled')
         .click()
