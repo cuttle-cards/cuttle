@@ -121,6 +121,7 @@
       "skipsDiscarding": "{opponentUsername} Skips Discarding",
       "isRevealingForFour": "{opponentUsername} Is Revealing Three Cards",
       "isChoosingFourDiscards": "{opponentUsername} Is Choosing Two Cards For You To Discard",
+      "isChoosingDiscards": "{opponentUsername} Is Choosing Two Cards To Discard",
       "choosingFromScrap": "{opponentUsername} Is Choosing A Card From The Scrap Pile",
       "playingFromDeck": "{opponentUsername} Is Playing From The Deck",
       "mustDiscardJack": "{opponentUsername} Must Discard A Jack Or Joker",

@@ -121,6 +121,7 @@
       "skipsDiscarding": "{opponentUsername} Omite el Descarte",
       "isRevealingForFour": "{opponentUsername} Está Revelando Tres Cartas",
       "isChoosingFourDiscards": "{opponentUsername} Está Eligiendo Dos Cartas Para Que Descartes",
+      "isChoosingDiscards": "{opponentUsername} Está Eligiendo Dos Cartas Para Descartar",
       "choosingFromScrap": "{opponentUsername} Está Eligiendo una Carta del Montón de Descarte",
       "playingFromDeck": "{opponentUsername} Está Jugando Desde el Mazo",
       "mustDiscardJack": "{opponentUsername} Debe Descartar una Jota o un Comodín",

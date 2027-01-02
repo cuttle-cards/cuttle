@@ -1,45 +1,48 @@
 <template>
   <div class="game-dialogs">
-    <CounterDialog
-      :model-value="showCounterDialog"
-      :one-off="gameStore.oneOff"
-      :target="gameStore.oneOffTarget"
-      :twos-in-hand="twosInHand"
-      :last-in-line="gameStore.lastInLineToCounter"
-      @resolve="resolve"
-      @counter="counter($event)"
-    />
-    <CannotCounterDialog
-      :model-value="showCannotCounterDialog"
-      :one-off="gameStore.oneOff"
-      :opponent-queen-count="stackTopQueenCount"
-      :target="gameStore.oneOffTarget"
-      :stack-top-username="stackTopUsername"
-      :last-in-line="gameStore.lastInLineToCounter"
-      @resolve="resolve"
-    />
+    <!-- Move choices belong to the players. Spectators see the matching overlay in GameOverlays instead -->
+    <template v-if="!isSpectating">
+      <CounterDialog
+        :model-value="showCounterDialog"
+        :one-off="gameStore.oneOff"
+        :target="gameStore.oneOffTarget"
+        :twos-in-hand="twosInHand"
+        :last-in-line="gameStore.lastInLineToCounter"
+        @resolve="resolve"
+        @counter="counter($event)"
+      />
+      <CannotCounterDialog
+        :model-value="showCannotCounterDialog"
+        :one-off="gameStore.oneOff"
+        :opponent-queen-count="stackTopQueenCount"
+        :target="gameStore.oneOffTarget"
+        :stack-top-username="stackTopUsername"
+        :last-in-line="gameStore.lastInLineToCounter"
+        @resolve="resolve"
+      />
 
-    <FourDialog :model-value="gameStore.showResolveFour" @discard="discard" />
-    <FourRevealDialog :model-value="gameStore.revealingForFour" @reveal="revealFour" />
-    <FourDiscardDialog :model-value="gameStore.choosingFourDiscards" @discard="discardFour" />
-    <FiveDialog v-if="gameStore.showResolveFive" @resolve-five="resolveFive" />
-    <DiscardToHandLimitDialog
-      :model-value="gameStore.showDiscardToHandLimit"
-      @discard="discardToHandLimit"
-    />
+      <FourDialog :model-value="gameStore.showResolveFour" @discard="discard" />
+      <FourRevealDialog :model-value="gameStore.revealingForFour" @reveal="revealFour" />
+      <FourDiscardDialog :model-value="gameStore.choosingFourDiscards" @discard="discardFour" />
+      <FiveDialog v-if="gameStore.showResolveFive" @resolve-five="resolveFive" />
+      <DiscardToHandLimitDialog
+        :model-value="gameStore.showDiscardToHandLimit"
+        @discard="discardToHandLimit"
+      />
 
-    <ThreeDialog
-      :model-value="pickingFromScrap"
-      :one-off="gameStore.oneOff"
-      :scrap="scrap"
-      @resolve-three="resolveThree($event)"
-    />
-    <SevenDoubleJacksDialog
-      :model-value="showSevenDoubleJacksDialog"
-      :top-card="topCard"
-      :second-card="secondCard"
-      @resolve-seven-double-jacks="resolveSevenDoubleJacks($event)"
-    />
+      <ThreeDialog
+        :model-value="pickingFromScrap"
+        :one-off="gameStore.oneOff"
+        :scrap="scrap"
+        @resolve-three="resolveThree($event)"
+      />
+      <SevenDoubleJacksDialog
+        :model-value="showSevenDoubleJacksDialog"
+        :top-card="topCard"
+        :second-card="secondCard"
+        @resolve-seven-double-jacks="resolveSevenDoubleJacks($event)"
+      />
+    </template>
     <GameOverDialog
       v-if="gameIsOver"
       :model-value="gameIsOver"
@@ -47,7 +50,10 @@
       :stalemate="stalemate"
     />
     <ReauthenticateDialog :model-value="mustReauthenticate" />
-    <OpponentRequestedStalemateDialog :model-value="consideringOpponentStalemateRequest" />
+    <OpponentRequestedStalemateDialog
+      v-if="!isSpectating"
+      :model-value="consideringOpponentStalemateRequest"
+    />
   </div>
 </template>
 
@@ -55,6 +61,7 @@
 import { mapStores } from 'pinia';
 import { useGameStore } from '@/stores/game';
 import { useAuthStore } from '@/stores/auth';
+import { useGameHistoryStore } from '@/stores/gameHistory';
 import CannotCounterDialog from './components/CannotCounterDialog.vue';
 import CounterDialog from './components/CounterDialog.vue';
 import FourDialog from './components/FourDialog.vue';
@@ -87,7 +94,10 @@ export default {
   },
   emits: [ 'clear-selection', 'handle-error' ],
   computed: {
-    ...mapStores(useGameStore, useAuthStore),
+    ...mapStores(useGameStore, useAuthStore, useGameHistoryStore),
+    isSpectating() {
+      return this.gameHistoryStore.isSpectating;
+    },
     gameIsOver() {
       return this.gameStore.gameIsOver;
     },

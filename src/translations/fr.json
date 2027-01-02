@@ -121,6 +121,7 @@
       "skipsDiscarding": "{opponentUsername} Passe la Défausse",
       "isRevealingForFour": "{opponentUsername} Révèle Trois Cartes",
       "isChoosingFourDiscards": "{opponentUsername} Choisit Deux Cartes Que Vous Devez Défausser",
+      "isChoosingDiscards": "{opponentUsername} Choisit Deux Cartes À Défausser",
       "choosingFromScrap": "{opponentUsername} Choisit une Carte de la Pile de Défausse",
       "playingFromDeck": "{opponentUsername} Joue Depuis le Paquet",
       "mustDiscardJack": "{opponentUsername} Doit Défausser un Valet ou un Joker",

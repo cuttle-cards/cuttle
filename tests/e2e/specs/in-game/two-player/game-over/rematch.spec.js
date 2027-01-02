@@ -625,7 +625,10 @@ describe('Spectating Rematches', () => {
       cy.get('[data-cy=player-username]').should('contain', playerTwo.username);
       cy.recoverSessionOpponent(playerOne);
       cy.stalemateOpponent();
-      cy.get('#opponent-requested-stalemate-dialog').should('be.visible');
+      // A spectator is shown that a player is deciding, never the player's own dialog
+      cy.get('#waiting-for-opponent-stalemate-scrim').should('be.visible')
+        .and('contain', playerTwo.username);
+      cy.get('#opponent-requested-stalemate-dialog').should('not.exist');
       cy.recoverSessionOpponent(playerTwo);
       cy.acceptStalemateOpponent();
 
@@ -664,8 +667,8 @@ describe('Spectating Rematches', () => {
 
       cy.get('[data-cy=opponent-match-result] [data-cy-result-img=lost]').should('be.visible');
 
-      // The stalemate dialog should disappear
-      cy.get('#opponent-requested-stalemate-dialog').should('not.exist');
+      // The stalemate overlay should disappear
+      cy.get('#waiting-for-opponent-stalemate-scrim').should('not.exist');
 
       // Go home
       cy.get('[data-cy=gameover-rematch').should('not.exist');

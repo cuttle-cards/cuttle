@@ -191,7 +191,10 @@ describe('Spectating Games', () => {
     cy.get('#waiting-for-opponent-counter-scrim').should('not.exist');
 
     cy.playOneOffSpectator(Card.ACE_OF_DIAMONDS);
-    cy.get('#cannot-counter-dialog').should('be.visible');
+    // A spectator is shown that a player is deciding, never the player's own dialog
+    cy.get('#waiting-for-opponent-counter-scrim').should('be.visible')
+      .and('contain', playerOne.username);
+    cy.get('#cannot-counter-dialog').should('not.exist');
     cy.recoverSessionOpponent(playerOne);
     cy.resolveOpponent();
 

@@ -413,7 +413,8 @@ describe('Rewatching finished games', () => {
 
         // Step forward to state 3: opponent counters
         cy.get('[data-cy=step-forward]').click();
-        cy.get('#counter-dialog').should('be.visible');
+        cy.get('#waiting-for-opponent-counter-scrim').should('be.visible');
+        cy.get('#counter-dialog').should('not.exist');
 
         // Step forward to state 4: player counters back
         cy.get('[data-cy=step-forward]').click();
